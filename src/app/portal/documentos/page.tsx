@@ -6,6 +6,7 @@ import { formatDataBR, Loading, PageHeader } from "@/components/portal/ui";
 
 interface DocumentoPortal {
   id: string;
+  siteId: string | null;
   type: string;
   originalName: string;
   url: string;
@@ -160,9 +161,22 @@ export default function DocumentosPage() {
     <div className="bg-white dark:bg-gray-800 min-h-screen">
       <PageHeader
         title="Documentos"
-        subtitle={`Olá, ${session.name} — ARTs, certificados e anexos liberados para o portal`}
-      />      <main className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
-        <div className="mb-4">
+        subtitle={`Olá, ${session.name} — arquivos liberados pela EngeServ para sua empresa`}
+      />
+      <main className="p-4 md:p-6 lg:p-8 max-w-7xl mx-auto">
+        <div className="mb-6 rounded-xl border border-cyan-200 bg-cyan-50 p-4 text-sm text-cyan-950 dark:border-cyan-900/60 dark:bg-cyan-950/30 dark:text-cyan-100">
+          <p className="font-semibold">Documentos da sua empresa</p>
+          <p className="mt-1 text-cyan-900/80 dark:text-cyan-100/80">
+            Esta área mostra somente os arquivos vinculados ao cliente autenticado. Documentos de outras empresas não ficam disponíveis nesta sessão.
+          </p>
+        </div>
+        <div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">Biblioteca técnica</p>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{filteredDocumentos.length} de {documentos.length} documento(s) disponível(is)</p>
+            </div>
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="flex flex-wrap gap-3">
             <div>
               <label className="text-xs font-medium text-slate-500 uppercase tracking-wider mb-1 block">Tipo</label>
@@ -207,8 +221,10 @@ export default function DocumentosPage() {
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Digite o nome do documento"
-                className="px-3 py-1.5 rounded border border-slate-200 focus:border-navy focus:ring-navy/20 text-sm w-full"
+                className="px-3 py-2 rounded-lg border border-slate-200 bg-white text-sm text-slate-900 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20 dark:border-slate-600 dark:bg-slate-900 dark:text-white w-full sm:w-64"
               />
+            </div>
+          </div>
             </div>
           </div>
         </div>
@@ -241,6 +257,7 @@ export default function DocumentosPage() {
                 href={doc.url}
                 target="_blank"
                 rel="noopener noreferrer"
+                aria-label={`Abrir ${doc.originalName}`}
                 className="group flex items-center gap-4 p-4 rounded-xl border border-slate-200 bg-white hover:shadow-md hover:border-navy/30 transition-all dark:border-slate-800 dark:bg-gray-800"
               >
                 <div className="w-12 h-12 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center flex-shrink-0">
@@ -275,7 +292,7 @@ export default function DocumentosPage() {
                   <div className="flex items-center gap-3 mt-1 text-xs text-slate-500">
                     <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800">{getTypeLabel(doc.type)}</span>
                     <span>{formatFileSize(doc.sizeBytes)}</span>
-                    {doc.site && <span>Frente: {doc.site}</span>}
+                    <span>{doc.site ? `Frente: ${doc.site}` : "Sem frente definida"}</span>
                     <span>{formatDataBR(doc.createdAt)}</span>
                   </div>
                 </div>

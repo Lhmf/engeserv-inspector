@@ -41,6 +41,8 @@ export default function LaudoDetalhePage() {
   const [laudo, setLaudo] = useState<LaudoDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [downloadState, setDownloadState] = useState<"idle" | "loading" | "error">("idle");
+  const [downloadMessage, setDownloadMessage] = useState<string | null>(null);
 
   useEffect(() => {
     async function init() {
@@ -188,8 +190,39 @@ export default function LaudoDetalhePage() {
     }
   };
 
-  const downloadPdf = () => {
-    window.location.assign(`/api/portal/laudos/${laudo.id}/pdf`);
+  const downloadPdf = async () => {
+    setDownloadState("loading");
+    setDownloadMessage(null);
+    try {
+      const response = await fetch(`/api/portal/laudos/${laudo.id}/pdf`, { credentials: "include" });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => null) as { code?: string; error?: string } | null;
+        if (response.status === 409 || payload?.code === "EMISSION_BLOCKED_UNVALIDATED_ENGINEERING") {
+          setDownloadMessage("O PDF definitivo ficará disponível após a validação técnica da EngeServ. O laudo permanece acessível em modo de consulta.");
+        } else if (response.status === 401) {
+          router.replace("/portal/login");
+          return;
+        } else {
+          setDownloadMessage("Não foi possível gerar o PDF agora. Tente novamente em alguns instantes.");
+        }
+        setDownloadState("error");
+        return;
+      }
+
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = objectUrl;
+      anchor.download = `laudo-${laudo.reportNumber}.pdf`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      URL.revokeObjectURL(objectUrl);
+      setDownloadState("idle");
+    } catch {
+      setDownloadState("error");
+      setDownloadMessage("Não foi possível conectar ao serviço de PDF. Tente novamente.");
+    }
   };
 
   return (
@@ -221,11 +254,18 @@ export default function LaudoDetalhePage() {
               <button
                 type="button"
                 onClick={downloadPdf}
-                className="inline-flex items-center rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90"
+                disabled={downloadState === "loading"}
+                className="inline-flex items-center rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white hover:bg-navy/90 disabled:cursor-wait disabled:opacity-60"
               >
-                Baixar PDF
+                {downloadState === "loading" ? "Gerando PDF..." : "Baixar PDF definitivo"}
               </button>
             </div>
+
+            {downloadMessage && (
+              <div role="status" className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-900/20 dark:text-amber-100">
+                {downloadMessage}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>

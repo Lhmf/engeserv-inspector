@@ -1,5 +1,12 @@
 # PROJECT CONTEXT
 
+## Atualização de 2026-11-01
+- O template HTML oficial agora seleciona perfil por tipo/descrição do equipamento, preservando a identidade EngeServ e evitando reutilizar o diagrama de pulverizador em vasos, bombas, caldeiras, tanques ou tubulações sem asset específico.
+- A capa, a segunda página, o índice, seções e conclusão usam o perfil do equipamento; o documento informa o resultado técnico sem afirmar `APTO` quando a conclusão ainda está indeterminada.
+- O PDF local demonstrativo foi revisado visualmente: 29 páginas físicas, cabeçalho iniciando na página 4 e paginação final consistente com o total gerado.
+- O Portal agora trata o `409` de engenharia na própria tela de laudo, sem expor JSON bruto ao cliente; o usuário recebe a orientação de que o PDF definitivo depende da validação técnica.
+- O plano de entrega dos próximos 15 dias está em `docs/DELIVERY_PLAN_15_DAYS.md`.
+
 ## Lote F3 em andamento
 - Foram adicionadas validações de tipo, extensão e tamanho para fotos e documentos; endpoints de debug bcrypt e listagem administrativa foram removidos (`410`), e o seed administrativo aceita o código somente no cabeçalho `Authorization`.
 - A matriz Playwright inclui capturas da tela interna e do Portal em tema claro, tema escuro e viewport `390x844`; os artefatos ficam em `docs/demo/f3/`.

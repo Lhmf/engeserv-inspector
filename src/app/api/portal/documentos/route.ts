@@ -25,6 +25,7 @@ export async function GET(req: NextRequest) {
 
     const formatted = documentos.map((d) => ({
       id: d.id,
+      siteId: d.site?.id ?? null,
       type: d.type,
       originalName: d.originalName,
       url: d.url,
