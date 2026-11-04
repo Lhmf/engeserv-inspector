@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import net from 'node:net';
 import { spawnSync } from 'node:child_process';
+import EmbeddedPostgres from 'embedded-postgres';
 
 const root = process.cwd();
 const workdir = 'C:/Users/luizh/AppData/Local/Temp/opencode/prismadir';
@@ -32,6 +34,52 @@ function safeHost(url) {
   } catch {
     return '(URL inválida)';
   }
+}
+
+function isLocalDatabase(url) {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
+  } catch {
+    return false;
+  }
+}
+
+function isPortOpen(port) {
+  return new Promise((resolve) => {
+    const socket = net.createConnection({ host: '127.0.0.1', port });
+    const finish = (open) => {
+      socket.destroy();
+      resolve(open);
+    };
+    socket.once('connect', () => finish(true));
+    socket.once('error', () => finish(false));
+    socket.setTimeout(1000, () => finish(false));
+  });
+}
+
+async function ensureLocalPostgres(url) {
+  if (!isLocalDatabase(url)) return null;
+  const parsed = new URL(url);
+  const port = Number(parsed.port || 5432);
+  if (await isPortOpen(port)) return null;
+
+  const databaseDir = path.join(root, '.tmp', 'pg', `data-${port}`);
+  const outputDir = path.join(root, '.tmp', 'pg');
+  fs.mkdirSync(outputDir, { recursive: true });
+  const postgres = new EmbeddedPostgres({
+    databaseDir,
+    port,
+    user: decodeURIComponent(parsed.username || 'postgres'),
+    password: decodeURIComponent(parsed.password || 'postgres'),
+    persistent: true,
+    onLog: (message) => console.log('[pg-test]', message),
+    onError: (error) => console.error('[pg-test-error]', error),
+  });
+  if (!fs.existsSync(path.join(databaseDir, 'PG_VERSION'))) await postgres.initialise();
+  await postgres.start();
+  console.log(`PostgreSQL de teste iniciado em 127.0.0.1:${port}.`);
+  return postgres;
 }
 
 const dotenvTest = parseEnvFile(path.join(root, '.env.test'));
@@ -78,13 +126,18 @@ function run(command, args, label, cwd) {
 }
 
 const action = process.argv[2] || 'push';
-if (action === 'push') {
-  run('node', [prismaCli, 'db', 'push', '--schema', schemaPath], 'prisma db push');
-} else if (action === 'seed') {
-  run('node', [tsxCli, 'prisma/seed.ts'], 'db:seed', root);
-} else if (action === 'reset') {
-  run('node', [prismaCli, 'db', 'push', '--schema', schemaPath, '--force-reset'], 'prisma db push --force-reset');
-} else {
-  console.error(`Acao desconhecida: ${action}. Use push, seed ou reset.`);
-  process.exit(1);
+const postgres = await ensureLocalPostgres(testUrl);
+try {
+  if (action === 'push') {
+    run('node', [prismaCli, 'db', 'push', '--schema', schemaPath], 'prisma db push');
+  } else if (action === 'seed') {
+    run('node', [tsxCli, 'prisma/seed.ts'], 'db:seed', root);
+  } else if (action === 'reset') {
+    run('node', [prismaCli, 'db', 'push', '--schema', schemaPath, '--force-reset'], 'prisma db push --force-reset');
+  } else {
+    console.error(`Acao desconhecida: ${action}. Use push, seed ou reset.`);
+    process.exitCode = 1;
+  }
+} finally {
+  if (postgres) await postgres.stop().catch(() => {});
 }

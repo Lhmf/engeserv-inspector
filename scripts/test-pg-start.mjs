@@ -4,9 +4,9 @@ import os from 'node:os';
 import EmbeddedPostgres from 'embedded-postgres';
 
 const root = process.cwd();
-const dataDir = path.join(root, '.tmp', 'pg', 'data');
 const outDir = path.join(root, '.tmp', 'pg');
-const port = Number(process.env.TEST_PG_PORT || 54331);
+const port = Number(process.env.TEST_PG_PORT || 55432);
+const dataDir = path.join(root, '.tmp', 'pg', `data-${port}`);
 const user = 'postgres';
 const password = 'postgres';
 const dbName = 'postgres';
