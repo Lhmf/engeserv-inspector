@@ -1,5 +1,11 @@
 # PROJECT CONTEXT
 
+## Atualização de 2026-11-04
+- Os comandos `npm run test:db:push` e `npm run test:db:seed` agora iniciam automaticamente um PostgreSQL embutido local quando `TEST_DATABASE_URL` aponta para `localhost`, sem exigir serviço externo.
+- A jornada Playwright local foi executada com sucesso: smoke `4 passed`, F1c `2 passed`, F1d `5 passed` e matriz visual `7 passed`.
+- O Portal mantém o isolamento por cliente: uploads feitos em um cliente são consultados pela sessão `portal_session` daquele mesmo cliente; documentos de outro cliente não são retornados.
+- Preview publicada a partir do commit `582e06a06e5381b08d916140abe0a773f2e07797`; produção permanece sem alteração.
+
 ## Atualização de 2026-11-01
 - O template HTML oficial agora seleciona perfil por tipo/descrição do equipamento, preservando a identidade EngeServ e evitando reutilizar o diagrama de pulverizador em vasos, bombas, caldeiras, tanques ou tubulações sem asset específico.
 - A capa, a segunda página, o índice, seções e conclusão usam o perfil do equipamento; o documento informa o resultado técnico sem afirmar `APTO` quando a conclusão ainda está indeterminada.
