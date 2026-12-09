@@ -1,8 +1,9 @@
 {
-  "framework": "nextjs",
-  "buildCommand": "npm run build",
-  "installCommand": "npm install",
+  "buildCommand": "prisma generate && npm run build",
   "outputDirectory": ".next",
-  "devCommand": "npm run dev",
-  "regions": ["gru1"]
+  "installCommand": "npm install",
+  "framework": "nextjs",
+  "env": {
+    "DATABASE_URL": "@postgresql"
+  }
 }

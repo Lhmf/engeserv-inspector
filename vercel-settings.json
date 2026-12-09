@@ -1,0 +1,13 @@
+{
+  "dotenv": {
+    "ArrayToString">false": "true",
+    " file_transform": "sha256"
+  },
+  "env": {
+    "NEXT_PUBLIC_BASE_URL": "https://sua-app.vercel.app",
+    "AUTH_SECRET": "mude-isto-por-um-segredo-32-caracteres",
+    "NEXTAUTH_URL": "https://sua-app.vercel.app",
+    "MANAGEMENT_CODE": "LHMF1218ENGSERV2026",
+    "NODE_ENV": "production"
+  }
+}
