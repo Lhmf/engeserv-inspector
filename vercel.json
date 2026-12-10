@@ -2,8 +2,5 @@
   "buildCommand": "prisma generate && npm run build",
   "outputDirectory": ".next",
   "installCommand": "npm install",
-  "framework": "nextjs",
-  "env": {
-    "DATABASE_URL": "@postgresql"
-  }
+  "framework": "nextjs"
 }

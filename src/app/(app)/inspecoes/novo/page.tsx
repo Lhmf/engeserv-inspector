@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -29,11 +29,15 @@ export default function NewInspectionPage() {
     resolver: zodResolver(equipmentSchema),
   });
 
+  useEffect(() => {
+    loadClients();
+  }, []);
+
   const loadClients = async () => {
     try {
       const res = await fetch("/api/clientes");
       const data = await res.json();
-      setClients(data.clientes.filter((c: any) => c.active));
+      setClients(data.clientes || []);
     } catch (e) {
       console.error("Erro ao carregar clientes:", e);
     }

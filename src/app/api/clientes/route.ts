@@ -24,6 +24,7 @@ export async function GET(req: NextRequest) {
   }
 
   const clientes = await prisma.client.findMany({
+    where: { active: true },
     include: {
       responsible: { select: { id: true, name: true, email: true } },
     },
