@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { CameraCapture, compressImage } from "@/components/CameraCapture";
 import { useOnline } from "@/lib/useOnline";
+import { normalizeRecommendations, serializeRecommendations } from "@/lib/inspection-normalization";
+import { OFFICIAL_MEASUREMENT_LABELS } from "@/modules/report/measurements/regional-adoption";
 import {
   saveDraft,
   getDraft,
@@ -66,6 +68,16 @@ const inspectionSchema = z.object({
 
 type InspectionFormData = z.infer<typeof inspectionSchema>;
 
+const FIELD_CHECKLIST = [
+  { key: "externalAccess", label: "Acesso seguro para manutenção, operação e inspeção" },
+  { key: "externalClearance", label: "Saída ampla e permanentemente desobstruída" },
+  { key: "identificationPlate", label: "Placa de identificação legível e visível" },
+  { key: "safetyValve", label: "Válvula de segurança instalada e identificada" },
+  { key: "pressureGauge", label: "Manômetro instalado e identificado" },
+  { key: "tightnessTest", label: "Teste de estanqueidade realizado" },
+  { key: "lighting", label: "Iluminação adequada para inspeção" },
+] as const;
+
 const RECOMMENDATION_TEMPLATES = [
   "Inspeção visual anual conforme NR-13, item 13.7.2",
   "Teste hidrostático periódico a cada 5 (cinco) anos, ou conforme critério do profissional habilitado",
@@ -85,11 +97,13 @@ export default function InspectionWizardPage() {
   const [currentStep, setCurrentStep] = useState(1);
   const [saving, setSaving] = useState(false);
   const [generatingReport, setGeneratingReport] = useState(false);
+  const [generationError, setGenerationError] = useState<any>(null);
   const [inspection, setInspection] = useState<any>(null);
   const [photos, setPhotos] = useState<any[]>([]);
   const [measurements, setMeasurements] = useState<any[]>([]);
   const [notes, setNotes] = useState("");
   const [recommendations, setRecommendations] = useState<string[]>([]);
+  const [fieldChecklist, setFieldChecklist] = useState<Record<string, boolean>>({});
   const [loadingInspection, setLoadingInspection] = useState(true);
   const [offlinePhotos, setOfflinePhotos] = useState<any[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
@@ -133,7 +147,8 @@ export default function InspectionWizardPage() {
         setPhotos(insp.photos || []);
         setMeasurements(insp.measurements || []);
         setNotes(insp.notes || "");
-        setRecommendations(insp.recommendations || []);
+         setFieldChecklist(insp.fieldChecklist || {});
+        setRecommendations(normalizeRecommendations(insp.recommendations));
         setValue("type", insp.type || "PERIODICA");
         setValue("initialNotes", insp.notes || "");
       } else if (!res.ok) {
@@ -166,7 +181,8 @@ export default function InspectionWizardPage() {
     setPhotos(insp?.photos || []);
     setMeasurements(draft.measurements || []);
     setNotes(draft.notes || "");
-    setRecommendations(draft.recommendations || []);
+    setFieldChecklist(draft.fieldChecklist || {});
+    setRecommendations(normalizeRecommendations(draft.recommendations));
     setValue("type", (draft.type as any) || insp?.type || "PERIODICA");
     setValue("initialNotes", draft.notes || "");
   }
@@ -174,7 +190,8 @@ export default function InspectionWizardPage() {
   function setPhysicalFromDraft(draft: InspectionDraft) {
     setMeasurements(draft.measurements || []);
     setNotes(draft.notes || "");
-    setRecommendations(draft.recommendations || []);
+    setFieldChecklist(draft.fieldChecklist || {});
+    setRecommendations(normalizeRecommendations(draft.recommendations));
     setValue("type", (draft.type as any) || "PERIODICA");
     setValue("initialNotes", draft.notes || "");
   }
@@ -190,11 +207,12 @@ export default function InspectionWizardPage() {
         notes,
         recommendations,
         measurements,
+        fieldChecklist,
         updatedAt: Date.now(),
       }).catch(() => {});
     }, 400);
     return () => clearTimeout(t);
-  }, [selectedType, notes, recommendations, measurements, loadingInspection, inspectionId]);
+  }, [selectedType, notes, recommendations, measurements, fieldChecklist, loadingInspection, inspectionId]);
 
   // Manual save with feedback (RC3: "Salvar rascunho")
   const [draftSaved, setDraftSaved] = useState(false);
@@ -206,6 +224,7 @@ export default function InspectionWizardPage() {
       notes,
       recommendations,
       measurements,
+      fieldChecklist,
       updatedAt: Date.now(),
     }).catch(() => {});
     setDraftSaved(true);
@@ -238,7 +257,8 @@ export default function InspectionWizardPage() {
           body: JSON.stringify({
             type: selectedType,
             notes: notes || null,
-            recommendations: JSON.stringify(recommendations),
+            fieldChecklist,
+            recommendations: serializeRecommendations(recommendations),
           }),
         });
       } catch (e) {
@@ -320,7 +340,11 @@ export default function InspectionWizardPage() {
   }
 
   async function saveMeasurements() {
-    if (!inspectionId || measurements.length === 0) return;
+    if (!inspectionId) throw new Error("Inspeção inválida.");
+    if (measurements.length < 9) throw new Error("Informe pelo menos 9 medições reais: 5 do casco e 4 dos tampos.");
+    const validMeasurements = measurements.filter((measurement) => measurement.point && Number.isFinite(Number(measurement.thicknessMm)) && Number(measurement.thicknessMm) > 0);
+    if (validMeasurements.length < 9) throw new Error("Preencha ponto e espessura para as 9 medições reais.");
+    if (new Set(validMeasurements.map((measurement) => measurement.point)).size !== validMeasurements.length) throw new Error("Não repita o mesmo ponto de medição.");
     if (!navigator.onLine) {
       console.log("[Offline] medições preservadas no rascunho local");
       return;
@@ -329,14 +353,16 @@ export default function InspectionWizardPage() {
       const res = await fetch(`/api/inspections/${inspectionId}/measurements/batch`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ measurements }),
+        body: JSON.stringify({ measurements: validMeasurements }),
       });
       if (!res.ok) {
         const err = await res.json();
+        throw new Error(err.error || "Erro ao salvar medições.");
         console.error("Erro ao salvar medições:", err);
       }
     } catch (e) {
       console.error("Erro ao salvar medições:", e);
+      throw e;
     }
   }
 
@@ -366,6 +392,8 @@ export default function InspectionWizardPage() {
         // Garante que fotos da fila sejam enviadas antes de finalizar
         await flushOfflinePhotos();
 
+        await saveMeasurements();
+
         const res = await fetch(`/api/inspections/${inspectionId}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -374,13 +402,12 @@ export default function InspectionWizardPage() {
             completedAt: new Date().toISOString(),
             type: selectedType,
             notes: notes || null,
-            recommendations: JSON.stringify(recommendations),
+            recommendations: serializeRecommendations(recommendations),
           }),
         });
 
         if (!res.ok) throw new Error("Erro ao enviar para revisão");
 
-        await saveMeasurements();
         await clearDraft(inspectionId);
         router.push(`/inspecoes/${inspectionId}`);
       } catch (e: any) {
@@ -392,6 +419,7 @@ export default function InspectionWizardPage() {
 
   async function handleGenerateReport() {
       setGeneratingReport(true);
+      setGenerationError(null);
       try {
         if (!navigator.onLine) {
           alert(
@@ -418,8 +446,9 @@ export default function InspectionWizardPage() {
         });
 
         if (!res.ok) {
-          const err = await res.json();
-          throw new Error(err.error || "Erro ao gerar laudo");
+          const err = await res.json().catch(() => ({}));
+          setGenerationError(err);
+          return;
         }
 
         const data = await res.json();
@@ -431,7 +460,7 @@ export default function InspectionWizardPage() {
           router.push(`/laudos`);
         }
       } catch (e: any) {
-        alert("Erro ao gerar laudo: " + e.message);
+        setGenerationError({ error: e.message || "Não foi possível gerar o laudo." });
       } finally {
         setGeneratingReport(false);
       }
@@ -455,9 +484,9 @@ export default function InspectionWizardPage() {
           />
         );
       case 3:
-        return <StepMeasurements measurements={measurements} setMeasurements={setMeasurements} minThickness={inspection?.equipment?.minThicknessMm} onBack={prevStep} onNext={() => { saveMeasurements(); nextStep(); }} />;
+        return <StepMeasurements measurements={measurements} setMeasurements={setMeasurements} minThickness={inspection?.equipment?.minThicknessMm} onBack={prevStep} onNext={async () => { await saveMeasurements(); nextStep(); }} />;
       case 4:
-        return <StepObservations notes={notes} setNotes={setNotes} recommendations={recommendations} setRecommendations={setRecommendations} onBack={prevStep} onNext={nextStep} />;
+        return <StepObservations notes={notes} setNotes={setNotes} recommendations={recommendations} setRecommendations={setRecommendations} fieldChecklist={fieldChecklist} setFieldChecklist={setFieldChecklist} onBack={prevStep} onNext={nextStep} />;
       case 5:
         return (
           <StepReview
@@ -477,6 +506,29 @@ export default function InspectionWizardPage() {
       default:
         return null;
     }
+  }
+
+  function renderGenerationError() {
+    if (!generationError) return null;
+    const fields = generationError.missingFields || [];
+    return (
+      <div className="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-5 text-rose-900" role="alert">
+        <h3 className="font-semibold">Não foi possível gerar o laudo</h3>
+        <p className="mt-1 text-sm">{generationError.error}</p>
+        {fields.length > 0 && (
+          <div className="mt-3 rounded-lg bg-white p-3 text-sm">
+            <p className="font-medium">Preencha estes campos na ficha técnica:</p>
+            <ul className="mt-2 list-disc pl-5">
+              {fields.map((field: any) => <li key={field.key}>{field.label} ({field.unit})</li>)}
+            </ul>
+          </div>
+        )}
+        <div className="mt-4 flex flex-wrap gap-2">
+          {generationError.editUrl && <Link href={generationError.editUrl} className="inline-flex min-h-10 items-center rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white">Preencher ficha técnica</Link>}
+          <button type="button" onClick={handleGenerateReport} className="inline-flex min-h-10 items-center rounded-lg border border-rose-300 px-4 py-2 text-sm font-medium">Tentar novamente</button>
+        </div>
+      </div>
+    );
   }
 
   if (loadingInspection) {
@@ -576,7 +628,8 @@ export default function InspectionWizardPage() {
       {/* Wizard Content */}
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="p-6">
-          {renderStepContent()}
+      {generationError && renderGenerationError()}
+      {renderStepContent()}
         </div>
       </div>
 
@@ -977,7 +1030,11 @@ function StepMeasurements({ measurements, setMeasurements, minThickness, onBack,
   onNext: () => void;
 }) {
   const [rows, setRows] = useState<any[]>(
-    measurements.length > 0 ? measurements : [{ point: "", thicknessMm: null, angleDeg: null, notes: "" }]
+    measurements.length > 0
+      ? measurements
+      : [
+          ...OFFICIAL_MEASUREMENT_LABELS.map((point) => ({ point, thicknessMm: null, angleDeg: null, notes: "", fixed: true })),
+        ]
   );
 
   function updateRow(idx: number, field: string, value: any) {
@@ -1045,6 +1102,7 @@ function StepMeasurements({ measurements, setMeasurements, minThickness, onBack,
                   value={row.point}
                   onChange={(e) => updateRow(idx, "point", e.target.value)}
                   placeholder="P1, A-1..."
+                  readOnly={row.fixed}
                   className="w-full rounded-md border border-slate-300 px-3 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
                 />
               </div>
@@ -1117,6 +1175,7 @@ function StepMeasurements({ measurements, setMeasurements, minThickness, onBack,
                     value={row.point}
                     onChange={(e) => updateRow(idx, "point", e.target.value)}
                     placeholder="P1, A-1..."
+                    readOnly={row.fixed}
                     className="w-full rounded-md border border-slate-300 px-2 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
                   />
                 </td>
@@ -1209,16 +1268,31 @@ function StepMeasurements({ measurements, setMeasurements, minThickness, onBack,
 // ================================================================
 // STEP 4: Observações
 // ================================================================
-function StepObservations({ notes, setNotes, recommendations, setRecommendations, onBack, onNext }: {
+function StepObservations({ notes, setNotes, recommendations, setRecommendations, fieldChecklist, setFieldChecklist, onBack, onNext }: {
   notes: string;
   setNotes: (n: string) => void;
   recommendations: string[];
   setRecommendations: (r: string[]) => void;
+  fieldChecklist: Record<string, boolean>;
+  setFieldChecklist: (value: Record<string, boolean>) => void;
   onBack: () => void;
   onNext: () => void;
 }) {
+  const recommendationList = normalizeRecommendations(recommendations);
+
   return (
     <div className="space-y-6">
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h3 className="mb-4 text-lg font-semibold text-slate-800">Checklist de campo NR-13</h3>
+        <div className="grid gap-3 md:grid-cols-2">
+          {FIELD_CHECKLIST.map((item) => (
+            <label key={item.key} className="flex items-start gap-2 text-sm text-slate-700">
+              <input type="checkbox" checked={Boolean(fieldChecklist[item.key])} onChange={(event) => setFieldChecklist({ ...fieldChecklist, [item.key]: event.target.checked })} className="mt-0.5 h-4 w-4 rounded border-slate-300 text-navy" />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </div>
+      </div>
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h3 className="mb-4 text-lg font-semibold text-slate-800">Observações e Recomendações</h3>
 
@@ -1238,7 +1312,7 @@ function StepObservations({ notes, setNotes, recommendations, setRecommendations
             Recomendações (uma por linha)
           </label>
           <textarea
-            value={recommendations.join("\n")}
+            value={recommendationList.join("\n")}
             onChange={(e) => setRecommendations(e.target.value.split("\n").filter(Boolean))}
             rows={6}
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand font-mono"
@@ -1255,14 +1329,14 @@ function StepObservations({ notes, setNotes, recommendations, setRecommendations
               key={i}
               type="button"
               onClick={() => {
-                if (!recommendations.includes(t)) {
-                  setRecommendations([...recommendations, t]);
+                if (!recommendationList.includes(t)) {
+                  setRecommendations([...recommendationList, t]);
                 }
               }}
-              disabled={recommendations.includes(t)}
+              disabled={recommendationList.includes(t)}
               className={cn(
                 "inline-flex min-h-11 items-center px-4 py-2 text-sm rounded-full border transition-colors active:scale-95",
-                recommendations.includes(t)
+                recommendationList.includes(t)
                   ? "bg-navy text-white border-navy"
                   : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100"
               )}
