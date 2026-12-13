@@ -11,13 +11,27 @@ interface ExecutiveSummaryProps {
 export function ExecutiveSummary({ report, onVerdictChange }: ExecutiveSummaryProps) {
   const { executiveSummary } = report;
 
-  const statusColors = {
-    INTEGRO: "bg-emerald-100 text-emerald-700",
-    ACEITAVEL_COM_RESTRICOES: "bg-amber-100 text-amber-700",
-    REQUER_REPARO: "bg-orange-100 text-orange-700",
-    CONDENADO: "bg-rose-100 text-rose-700",
-    INDETERMINADO: "bg-slate-100 text-slate-700",
-  };
+  const getOverallStatusClass = (status: string) =>
+    status === 'INTEGRO' ? 'bg-emerald-50 border-emerald-200' :
+    status === 'ACEITAVEL_COM_RESTRICOES' ? 'bg-amber-50 border-amber-200' :
+    status === 'REQUER_REPARO' ? 'bg-orange-50 border-orange-200' :
+    status === 'CONDENADO' ? 'bg-rose-50 border-rose-200' :
+    'bg-slate-50 border-slate-200';
+
+  const getStatusBadgeClass = (status: string) =>
+    status === 'INTEGRO' ? 'bg-emerald-100' :
+    status === 'ACEITAVEL_COM_RESTRICOES' ? 'bg-amber-100' :
+    status === 'REQUER_REPARO' ? 'bg-orange-50' :
+    status === 'CONDENADO' ? 'bg-rose-50' :
+    'bg-slate-100';
+
+  const getStatusIcon = (status: string) =>
+    status === 'INTEGRO' ? <CheckCircle2 className="w-6 h-6 text-emerald-600" /> :
+    status === 'ACEITAVEL_COM_RESTRICOES' ? <AlertTriangle className="w-6 h-6 text-amber-600" /> :
+    status === 'REQUER_REPARO' ? <AlertTriangle className="w-6 h-6 text-orange-600" /> :
+    status === 'CONDENADO' ? <AlertCircle className="w-6 h-6 text-rose-600" /> :
+    status === 'INDETERMINADO' ? <HelpCircle className="w-6 h-6 text-slate-600" /> :
+    <HelpCircle className="w-6 h-6 text-slate-600" />;
 
   const statusLabels = {
     INTEGRO: "Íntegro",
@@ -43,30 +57,14 @@ export function ExecutiveSummary({ report, onVerdictChange }: ExecutiveSummaryPr
 
       <div className="p-6 space-y-6">
         {/* Overall Status */}
-        <div className={`px-4 py-3 rounded-lg ${({
-          INTEGRO: "bg-emerald-50 border-emerald-200",
-          ACEITAVEL_COM_RESTRICOES: "bg-amber-50 border-amber-200",
-          REQUER_REPARO: "bg-orange-50 border-orange-200",
-          CONDENADO: "bg-rose-50 border-rose-200",
-          INDETERMINADO: "bg-slate-50 border-slate-200",
-        }[report.executiveSummary.overallStatus] || "bg-slate-50 border-slate-200")} border`}>
+        <div className="px-4 py-3 rounded-lg border">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className={`p-2 rounded-lg ${({
-                INTEGRO: "bg-emerald-100",
-                ACEITAVEL_COM_RESTRICOES: "bg-amber-100",
-                REQUER_REPARO: "bg-orange-50",
-                CONDENADO: "bg-rose-50",
-                INDETERMINADO: "bg-slate-100",
-              }[report.executiveSummary.overallStatus] || "bg-slate-100")}`}>
-                {({
-                  INTEGRO: <CheckCircle2 className="w-6 h-6 text-emerald-600" />,
-                  ACEITAVEL_COM_RESTRICOES: <AlertTriangle className="w-6 h-6 text-amber-600" />,
-                  REQUER_REPARO: <AlertTriangle className="w-6 h-6 text-orange-600" />,
-                  CONDENADO: <AlertCircle className="w-6 h-6 text-rose-600" />,
-                  INDETERMINADO: <HelpCircle className="w-6 h-6 text-slate-600" />,
-                }[report.executiveSummary.overallStatus] || <HelpCircle className="w-6 h-6 text-slate-600" />)}
+              <div className="p-2 rounded-lg ${getStatusBadgeClass(report.executiveSummary.overallStatus)}">
+                {getStatusIcon(report.executiveSummary.overallStatus)}
               </div>
+            </div>
+            <div className="flex items-center justify-between">
               <div>
                 <p className="text-xs text-slate-500 uppercase tracking-wider">Veredito Técnico</p>
                 {onVerdictChange ? (
@@ -82,29 +80,13 @@ export function ExecutiveSummary({ report, onVerdictChange }: ExecutiveSummaryPr
                     <option value="INDETERMINADO">Indeterminado</option>
                   </select>
                 ) : (
-                  <p className="font-semibold text-slate-800 capitalize">{({
-                    INTEGRO: "Aprovado",
-                    ACEITAVEL_COM_RESTRICOES: "Aprovado com Restrições",
-                    REQUER_REPARO: "Reprovado",
-                    CONDENADO: "Reprovado",
-                    INDETERMINADO: "Indeterminado",
-                  }[report.executiveSummary.overallStatus] || report.executiveSummary.overallStatus)}</p>
+                  <p className="font-semibold text-slate-800 capitalize">{report.executiveSummary.overallStatus === 'INTEGRO' ? 'Aprovado' : report.executiveSummary.overallStatus === 'ACEITAVEL_COM_RESTRICOES' ? 'Aprovado com Restrições' : report.executiveSummary.overallStatus === 'REQUER_REPARO' ? 'Reprovado' : report.executiveSummary.overallStatus === 'CONDENADO' ? 'Reprovado' : 'Indeterminado'}</p>
                 )}
               </div>
             </div>
             <div className="flex items-center gap-4">
-              <div className={`px-3 py-1 rounded-full text-sm font-medium ${({
-                LOW: "bg-emerald-100 text-emerald-700",
-                MEDIUM: "bg-blue-100 text-blue-700",
-                HIGH: "bg-amber-100 text-amber-700",
-                CRITICAL: "bg-rose-100 text-rose-700",
-              }[report.executiveSummary.criticalityLevel] || "bg-slate-100 text-slate-700")}`}>
-                {({
-                  LOW: "Baixa",
-                  MEDIUM: "Média",
-                  HIGH: "Alta",
-                  CRITICAL: "Crítica",
-                }[report.executiveSummary.criticalityLevel] || report.executiveSummary.criticalityLevel)}
+              <div className="px-3 py-1 rounded-full text-sm font-medium ${report.executiveSummary.criticalityLevel === 'LOW' ? 'bg-emerald-100 text-emerald-700' : report.executiveSummary.criticalityLevel === 'MEDIUM' ? 'bg-blue-100 text-blue-700' : report.executiveSummary.criticalityLevel === 'HIGH' ? 'bg-amber-100 text-amber-700' : report.executiveSummary.criticalityLevel === 'CRITICAL' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-700'}">
+                {report.executiveSummary.criticalityLevel === 'LOW' ? 'Baixa' : report.executiveSummary.criticalityLevel === 'MEDIUM' ? 'Média' : report.executiveSummary.criticalityLevel === 'HIGH' ? 'Alta' : 'Crítica'}
               </div>
               {report.executiveSummary.requiresImmediateAction && (
                 <span className="px-3 py-1 bg-rose-100 text-rose-700 text-sm font-medium rounded-full flex items-center gap-1">
@@ -132,10 +114,10 @@ export function ExecutiveSummary({ report, onVerdictChange }: ExecutiveSummaryPr
               Principais Achados
             </h3>
             <ul className="space-y-2">
-              {report.executiveSummary.keyFindings.map((finding, index) => (
+              {report.executiveSummary.keyFindings.map((_finding: string, index: number) => (
                 <li key={index} className="flex items-start gap-3 p-3 bg-slate-50 rounded-lg">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-0.5" />
-                  <p className="text-slate-700 text-sm">{finding}</p>
+                  <p className="text-slate-700 text-sm">{_finding}</p>
                 </li>
               ))}
             </ul>
