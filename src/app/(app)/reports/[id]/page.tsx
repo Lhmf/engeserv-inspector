@@ -7,6 +7,7 @@ import Link from "next/link";
 import type { TechnicalReport } from "@/modules/report/types";
 import { ReportSidebar } from "@/components/report/ReportSidebar";
 import { ReportWorkflow } from "@/components/report/ReportWorkflow";
+import { TechnicalValidationCard } from "@/components/report/TechnicalValidationCard";
 
 // Seções do laudo: lazy-load sob demanda (RC4 — performance). Cada seção
 // só é carregada quando a aba correspondente é ativa.
@@ -124,9 +125,12 @@ export default function ReportPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [technicalReportId, setTechnicalReportId] = useState<string>("");
   const [isExportingPdf, setIsExportingPdf] = useState(false);
+  const [exportError, setExportError] = useState<{ message: string; reasons?: string[] } | null>(null);
   const [isDownloadingData, setIsDownloadingData] = useState(false);
   const [workflowAction, setWorkflowAction] = useState<{ loading: boolean; stepId: string | null }>({ loading: false, stepId: null });
   const [manualSignatureMode, setManualSignatureMode] = useState(false);
+  const [sessionRole, setSessionRole] = useState<string | undefined>();
+  const [emissionAssessment, setEmissionAssessment] = useState<any>(null);
 
   useEffect(() => {
     loadReport();
@@ -137,6 +141,11 @@ export default function ReportPage() {
       setError(null);
 
       try {
+        const meResponse = await fetch("/api/auth/me");
+        if (meResponse.ok) {
+          const meData = await meResponse.json();
+          setSessionRole(meData.user?.role);
+        }
         // First, try to load as technicalReportId directly
         const res = await fetch(`/api/reports/pipeline?id=${urlReportId}`, {
           method: "GET",
@@ -146,7 +155,8 @@ export default function ReportPage() {
         if (res.ok) {
                   const data = await res.json();
                   if (data.report) {
-                    setReport(parseDates(data.report));
+                    setReport(normalizeReport(data.report));
+                    setEmissionAssessment(data.emissionAssessment || null);
                     // Priorizar technicalReportId (ID real do banco) sobre reportId (ID do factory)
                     setTechnicalReportId(data.technicalReportId || data.reportId || urlReportId);
                     setLoading(false);
@@ -180,7 +190,8 @@ export default function ReportPage() {
             if (techRes.ok) {
               const techData = await techRes.json();
               if (techData.report) {
-                setReport(parseDates(techData.report));
+                setReport(normalizeReport(techData.report));
+                setEmissionAssessment(techData.emissionAssessment || null);
                 setLoading(false);
                 return;
               }
@@ -205,15 +216,20 @@ export default function ReportPage() {
           if (!technicalReportId || isExportingPdf) return;
     
           setIsExportingPdf(true);
+          setExportError(null);
           try {
-            const response = await fetch(`/api/reports/${technicalReportId}/pdf`, {
+            const emissionMode = emissionAssessment?.canEmitDefinitive ? "definitive" : "demo";
+            const response = await fetch(`/api/reports/${technicalReportId}/pdf?mode=${emissionMode}`, {
               method: "GET",
               headers: { "Content-Type": "application/json" },
             });
 
             if (!response.ok) {
               const errorData = await response.json().catch(() => ({ error: "Erro desconhecido" }));
-              throw new Error(errorData.error || `Erro HTTP: ${response.status}`);
+              const requiredFields = Array.isArray(errorData.required) ? ` Campos necessários: ${errorData.required.join(", ")}.` : "";
+              const error = new Error(`${errorData.error || `Erro HTTP: ${response.status}`}${requiredFields}`) as Error & { reasons?: string[] };
+              error.reasons = errorData.reasons;
+              throw error;
             }
 
             // Verificar Content-Type
@@ -237,7 +253,7 @@ export default function ReportPage() {
       
           } catch (err: any) {
             console.error("Erro ao exportar PDF:", err);
-            alert(`Erro ao exportar PDF: ${err.message}`);
+            setExportError({ message: err.message, reasons: err.reasons });
           } finally {
             setIsExportingPdf(false);
           }
@@ -293,6 +309,10 @@ export default function ReportPage() {
           // action format: "complete-stepId" or "skip-stepId"
           const [type, stepId] = action.split("-");
           if (!technicalReportId || !stepId || workflowAction.loading) return;
+          if (report?.identification?.status === "PUBLISHED") {
+            setExportError({ message: "Este laudo já foi publicado. Para alterar, crie uma nova versão." });
+            return;
+          }
     
           setWorkflowAction({ loading: true, stepId });
     
@@ -302,8 +322,7 @@ export default function ReportPage() {
             const targetStatusMap: Record<string, string | null> = {
               "draft": "UNDER_REVIEW",
               "review": "APPROVED",
-              "validation": "PUBLISHED",
-              "approval": "PUBLISHED",
+              "approved": "PUBLISHED",
               "published": null,
             };
             const targetStatus = targetStatusMap[stepId];
@@ -319,8 +338,7 @@ export default function ReportPage() {
             const stepStatusMap: Record<string, string | null> = {
               "draft": "UNDER_REVIEW",
               "review": "APPROVED",      // Em Revisão → Validação Engenharia (muda para APPROVED)
-              "validation": "PUBLISHED", // Validação Engenharia → Aprovação Gestor (muda para PUBLISHED)
-              "approval": "PUBLISHED",    // Aprovação Gestor → Publicado (já em PUBLISHED)
+              "approved": "PUBLISHED",   // Aprovado tecnicamente → Publicado
               "published": null,           // Já publicado — sem transição
             };
       
@@ -495,7 +513,7 @@ export default function ReportPage() {
                   alert(`Nao e possivel publicar: o laudo esta em "${statusLabel[report.identification.status] || report.identification.status}".`);
                   return;
                 }
-                await handleWorkflowAction("complete-validation");
+                await handleWorkflowAction("complete-approved");
                 break;
 
               default:
@@ -567,6 +585,7 @@ export default function ReportPage() {
                       onDownloadData={handleDownloadData}
                       isExportingPdf={isExportingPdf}
                       isDownloadingData={isDownloadingData}
+                      canEmitDefinitive={Boolean(emissionAssessment?.canEmitDefinitive)}
                     />
         </aside>
 
@@ -595,12 +614,14 @@ export default function ReportPage() {
                                 v{report.identification?.version || 1}
                               </span>
                               <button
-                                                                                            className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600"
-                                                                                            onClick={() => window.open(`/api/reports/${technicalReportId}/pdf`, '_blank')}
-                                                                                            aria-label="Baixar PDF"
-                                                                                            title="Baixar PDF"
+                                                                                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 hover:bg-slate-100 text-slate-600"
+                                                                                            onClick={handleExportPdf}
+                                                                                            aria-label={emissionAssessment?.canEmitDefinitive ? "Baixar PDF definitivo" : "Baixar PDF demonstrativo"}
+                                                                                            title={emissionAssessment?.canEmitDefinitive ? "Baixar PDF definitivo" : "Baixar PDF demonstrativo"}
+                                                                                            data-testid={emissionAssessment?.canEmitDefinitive ? "download-definitive-pdf" : "download-demo-pdf"}
                                                                                           >
                                                               <FileOutput className="w-5 h-5" />
+                                                              <span className="hidden sm:inline">{emissionAssessment?.canEmitDefinitive ? "Baixar PDF definitivo" : "Baixar prévia PDF"}</span>
                                                             </button>
                               <button
                                 className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg hover:bg-slate-100"
@@ -760,6 +781,20 @@ export default function ReportPage() {
               {/* Report Body */}
               <div className="space-y-6">
                 {/* Workflow Progress */}
+                {exportError && (
+                  <div className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-5 text-amber-950" role="alert">
+                    <h3 className="font-semibold">Ação indisponível</h3>
+                    <p className="mt-1 text-sm">{exportError.message}</p>
+                    {exportError.reasons?.length ? <ul className="mt-2 list-disc pl-5 text-sm">{exportError.reasons.map((reason) => <li key={reason}>{reason}</li>)}</ul> : null}
+                    <p className="mt-3 text-sm">Use o cartão “Validação técnica” nesta tela. O Administrador Master aprova o critério e libera o PDF definitivo; a prévia demonstrativa continua disponível para conferência.</p>
+                  </div>
+                )}
+                <TechnicalValidationCard
+                  reportId={technicalReportId}
+                  assessment={emissionAssessment}
+                  role={sessionRole}
+                  onUpdated={loadReport}
+                />
                 <ReportWorkflow
                                   report={report as any}
                                   activePanel={sidebarPanel}
@@ -794,27 +829,32 @@ export default function ReportPage() {
                   )}
                   {activeSection === "preview" && technicalReportId && (
                     <div className="relative">
-                      {/* Preview toolbar */}
-                      <div className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-t-xl">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm text-slate-600 font-medium">Preview do Laudo NR-13</span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => window.open(`/api/reports/${technicalReportId}/pdf`, '_blank')}
-                            className="flex items-center gap-2 px-4 py-2 bg-navy text-white rounded-lg text-sm font-medium hover:bg-navy/90 transition-colors"
-                          >
-                            <Download className="w-4 h-4" />
-                            Exportar PDF
-                          </button>
-                        </div>
+                      <div className={cn(
+                        "mb-4 rounded-xl border px-4 py-4 text-sm",
+                        emissionAssessment?.canEmitDefinitive
+                          ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                          : "border-amber-200 bg-amber-50 text-amber-900"
+                      )}>
+                        <p className="font-semibold">
+                          {emissionAssessment?.canEmitDefinitive
+                            ? "PDF definitivo liberado"
+                            : emissionAssessment?.technicalValidationApproved
+                              ? "Validação registrada, mas o PDF ainda está bloqueado"
+                              : "Prévia demonstrativa do layout oficial"}
+                        </p>
+                        <p className="mt-1">
+                          {emissionAssessment?.canEmitDefinitive
+                            ? "A validação técnica foi concluída. Use o botão Baixar PDF definitivo no topo desta tela."
+                            : emissionAssessment?.technicalValidationApproved
+                              ? "A aprovação foi registrada, mas ainda existem requisitos de engenharia pendentes. Consulte o cartão Validação técnica acima para ver o motivo exato."
+                              : "Para liberar o PDF definitivo, revise as pendências no cartão Validação técnica e conclua a aprovação como Administrador Master."}
+                        </p>
                       </div>
-                      {/* PDF iframe */}
-                      <div className="border border-t-0 border-slate-200 rounded-b-xl overflow-hidden bg-slate-100" style={{ height: '800px' }}>
+                      <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100" style={{ height: '800px' }}>
                         <iframe
-                          src={`/api/reports/${technicalReportId}/pdf`}
-                          className="w-full h-full border-0"
-                          title="Preview do Laudo NR-13"
+                          src={`/api/reports/${technicalReportId}/official-html?mode=${emissionAssessment?.canEmitDefinitive ? "definitive" : "demo"}`}
+                          className="h-full w-full border-0"
+                          title="Prévia demonstrativa do Laudo NR-13"
                         />
                       </div>
                     </div>
@@ -969,4 +1009,35 @@ function parseDates(obj: any): TechnicalReport {
     }
   }
   return obj;
+}
+
+function normalizeReport(input: any): TechnicalReport {
+  const report = parseDates(input) as any;
+  return {
+    ...report,
+    identification: {
+      reportNumber: '', version: 1, type: 'NR13', status: 'DRAFT',
+      createdAt: new Date(), updatedAt: new Date(), inspectionDate: new Date(),
+      inspectorId: '', inspectorName: '', ...report.identification,
+    },
+    client: { id: '', name: '', cnpj: '', address: '', city: '', state: '', ...report.client },
+    equipment: { id: '', tag: '', type: '', ...report.equipment },
+    executiveSummary: { overview: '', keyFindings: [], overallStatus: 'INDETERMINADO', criticalityLevel: 'LOW', requiresImmediateAction: false, ...report.executiveSummary },
+    inspectionData: {
+      inspection: { status: 'EM_ANDAMENTO', recommendations: [], ...report.inspectionData?.inspection },
+      equipment: { id: '', tag: '', type: '', ...report.inspectionData?.equipment },
+      client: { id: '', name: '', cnpj: '', address: '', city: '', state: '', ...report.inspectionData?.client },
+      photos: [], measurements: [], measurementStats: { count: 0, minThicknessMm: 0, maxThicknessMm: 0, avgThicknessMm: 0, belowMinCount: 0, belowMinPercentage: 0, ...report.inspectionData?.measurementStats },
+      ...report.inspectionData,
+    },
+    engineeringResults: { integrityAnalysis: {}, calculations: [], simulations: [], normativeReferences: [], formulaVersions: {}, ...report.engineeringResults },
+    technicalConclusion: { conclusion: 'INDETERMINADO', justification: '', riskFactors: [], complianceStatement: '', restrictions: [], ...report.technicalConclusion },
+    recommendations: { immediate: [], shortTerm: [], mediumTerm: [], longTerm: [], inspection: { scope: [] }, ...report.recommendations },
+    nextInspection: { recommendedDate: new Date(), maxIntervalMonths: 0, type: 'PERIODIC', justification: '', scope: [], acceptanceCriteria: '', ...report.nextInspection },
+    attachments: { photos: [], documents: [], calculations: [], ...report.attachments },
+    history: { versions: [], currentVersion: 0, totalVersions: 0, ...report.history },
+    validations: Array.isArray(report.validations) ? report.validations : [],
+    signatures: { requiredRoles: [], missingRoles: [], isComplete: false, ...report.signatures },
+    metadata: { templateId: 'DEFAULT_NR13', templateVersion: '1.0', generatedBy: '', generatedAt: new Date(), lastModifiedBy: '', lastModifiedAt: new Date(), ...report.metadata },
+  } as TechnicalReport;
 }
