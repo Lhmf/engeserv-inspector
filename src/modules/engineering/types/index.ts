@@ -42,6 +42,16 @@ export interface EquipmentData {
   fluidClass?: string;                  // Classe do fluido (A/B/C/D) - manual por enquanto
   riskGroup?: number;                   // Grupo de potencial de risco - manual por enquanto
   nr13Category?: string;                // Categoria (I a V) - manual por enquanto
+  // --- Campos estruturais usados no laudo oficial ---
+  lengthMm?: number;                    // Comprimento entre soldas
+  insideDiameterMm?: number;            // Diâmetro interno
+  orientation?: string;                 // Horizontal, vertical...
+  jointType?: string;                   // Tipo de união predominante
+  installationLocation?: string;        // Local de instalação (texto)
+  siteName?: string;                    // Nome da frente/local cadastrado
+  nr?: string;                          // Norma (NR13)
+  operatesUnderVacuum?: boolean;        // Opera em vácuo?
+  manufactureDate?: string;             // Data de fabricação (mês/ano)
 }
 
 export type EquipmentType = 

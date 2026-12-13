@@ -713,6 +713,7 @@ export class InspectionReportPipeline {
           equipment: {
             include: {
               client: true,
+              site: true,
             },
           },
           inspector: true,
@@ -818,6 +819,13 @@ export class InspectionReportPipeline {
                                           fluidClass: equipment.fluidClass ?? undefined,
                                           riskGroup: equipment.riskGroup ?? undefined,
                                           nr13Category: equipment.nr13Category ?? undefined,
+                                          lengthMm: equipment.lengthMm ?? undefined,
+                                          insideDiameterMm: equipment.insideDiameterMm ?? undefined,
+                                          orientation: equipment.orientation ?? undefined,
+                                          jointType: equipment.jointType ?? undefined,
+                                          installationLocation: equipment.installationLocation ?? undefined,
+                                          siteName: equipment.site?.name ?? equipment.installationLocation ?? undefined,
+                                          nr: 'NR13',
                                         },
                     measurements,
                     photos,
