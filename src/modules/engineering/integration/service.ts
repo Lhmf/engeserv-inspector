@@ -31,6 +31,14 @@ import { engineeringEngine, EngineeringEngineService } from '../services/engine'
 import { buildCalculationInput } from '../index';
 import { validateCalculationInput, validateUnitConsistency } from '../validators';
 
+function formatValidationFailure(validation: { errors: Array<{ message: string }>; missingFields: string[] }): string {
+  const errors = validation.errors.map((error) => error.message);
+  const missing = validation.missingFields.length > 0
+    ? [`Campos obrigatórios ausentes: ${validation.missingFields.join(', ')}`]
+    : [];
+  return [...errors, ...missing].join('; ') || 'dados obrigatórios ausentes';
+}
+
 // Simple UUID generator to avoid external dependency
 function generateId(): string {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
@@ -339,7 +347,7 @@ export class EngineeringIntegrationService {
       // Validar
       const validation = this.validateInput(calcInput);
       if (!validation.isValid) {
-        return this.createErrorResult(calculationId, input.caseId, `Validação falhou: ${validation.errors.map(e => e.message).join('; ')}`, startTime);
+        return this.createErrorResult(calculationId, input.caseId, `Validação falhou: ${formatValidationFailure(validation)}`, startTime);
       }
 
       let result: any;
@@ -373,6 +381,42 @@ export class EngineeringIntegrationService {
       }
     } catch (error) {
       return this.createErrorResult(calculationId, input.caseId, error instanceof Error ? error.message : 'Erro desconhecido', startTime);
+    }
+  }
+
+  /**
+   * Executa análise completa a partir de um CalculationInput já montado
+   * (dados reais do banco: equipamento, inspeção e medições registradas).
+   * Diferente de runCalculation, NÃO usa casos predefinidos nem medições simuladas.
+   */
+  async runCalculationFromInput(
+    calcInput: CalculationInput,
+    caseId: string
+  ): Promise<IntegrationResult<FormattedIntegrityAnalysis>> {
+    const startTime = Date.now();
+    const calculationId = `calc-${generateId().slice(0, 8)}`;
+
+    try {
+      const validation = this.validateInput(calcInput);
+      if (!validation.isValid) {
+        return this.createErrorResult(
+          calculationId,
+          caseId,
+          `Validação falhou: ${formatValidationFailure(validation)}`,
+          startTime
+        );
+      }
+
+      const analysis = await this.engine.analyzeIntegrity(calcInput);
+      return this.formatIntegrityAnalysis(
+        calculationId,
+        caseId,
+        analysis,
+        startTime,
+        validation.warnings.map(w => w.message)
+      );
+    } catch (error) {
+      return this.createErrorResult(calculationId, caseId, error instanceof Error ? error.message : 'Erro desconhecido', startTime);
     }
   }
 

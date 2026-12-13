@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { getSession, canIssueFinalReport } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { buildNr13Pdf } from '@/modules/report/templates/nr13/pdf/builder';
-import { MOCK_COMPANY } from '@/modules/report/templates/nr13/mock-data';
+import { renderOfficialNr13Html } from '@/modules/report/templates/nr13/official-html';
+import { renderHtmlToPdf } from '@/modules/report/pdf/server-renderer';
+import { resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
+import { DEMO_COMPANY_INFO } from '@/modules/report/company-info';
+import { assessTechnicalReportEmission, sanitizeForEmission } from '@/modules/report/safety/emission';
 import type { TechnicalReport } from '@/modules/report/types';
 import type { CompanyInfo } from '@/modules/report/templates/nr13/types';
 
@@ -26,7 +29,7 @@ export async function GET(
           include: {
             equipment: {
               include: {
-                client: true,
+                client: { include: { documents: true } },
               },
             },
             inspector: true,
@@ -64,14 +67,60 @@ export async function GET(
       });
     }
 
-    // Build PDF using the modular template
-    const pdfBytes = await buildNr13Pdf(report, MOCK_COMPANY);
+    const demoMode = req.nextUrl.searchParams.get('mode')?.toLowerCase() === 'demo';
+    if (!demoMode && !canIssueFinalReport(session.role)) {
+      return NextResponse.json(
+        { error: 'Funcionário não pode emitir ou liberar laudo definitivo.', code: 'DEFINITIVE_EMISSION_FORBIDDEN' },
+        { status: 403 },
+      );
+    }
+    const assessment = assessTechnicalReportEmission(report);
+    if (!demoMode && !assessment.canEmitDefinitive) {
+      return NextResponse.json(
+        {
+          error: 'Emissão definitiva bloqueada: os cálculos de engenharia ainda não foram validados.',
+          code: 'EMISSION_BLOCKED_UNVALIDATED_ENGINEERING',
+          reasons: assessment.reasons,
+        },
+        { status: 409 }
+      );
+    }
+
+    const emissionReport = demoMode
+      ? sanitizeForEmission(report, 'DEMO', assessment)
+      : report;
+
+    // O modo definitivo exige dados reais da empresa emitente. O modo demo
+    // usa identificação explícita e nunca pode ser confundido com laudo técnico.
+    const company = demoMode ? DEMO_COMPANY_INFO : resolveCompanyInfoFromEnv();
+    if (!company) {
+      return NextResponse.json(
+        {
+          error: 'Emissão definitiva bloqueada: faltam os dados institucionais da EngeServ.',
+          code: 'DEFINITIVE_COMPANY_INFO_REQUIRED',
+          required: ['REPORT_COMPANY_NAME', 'REPORT_COMPANY_CNPJ'],
+        },
+        { status: 409 }
+      );
+    }
+    const html = renderOfficialNr13Html({
+      ...emissionReport,
+      metadata: {
+        ...(emissionReport.metadata || {}),
+        companyName: company.name,
+        companyCnpj: company.cnpj,
+        companyAddress: company.address,
+        companyEmail: company.email,
+        companySite: company.website,
+      },
+    } as TechnicalReport);
+    const pdfBytes = await renderHtmlToPdf(html);
 
     return new NextResponse(Buffer.from(pdfBytes), {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="laudo-${report.identification.reportNumber}.pdf"`,
+        'Content-Disposition': `attachment; filename="laudo-${emissionReport.identification.reportNumber}.pdf"`,
         'Cache-Control': 'no-cache',
       },
     });
@@ -99,6 +148,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
   const equip = inspect.equipment || {};
   const client = equip.client || {};
   const inspector = inspect.inspector || {};
+  const clientDocuments = Array.isArray(client.documents) ? client.documents : [];
 
   // Parse all JSON fields
   const clientData = parseJson(raw.clientData) || {};
@@ -129,7 +179,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
       inspectionDate,
       issuedAt: raw.issuedAt ? new Date(raw.issuedAt) : undefined,
       expiresAt: raw.expiresAt ? new Date(raw.expiresAt) : undefined,
-      artNumber: raw.artNumber,
+       artNumber: raw.artNumber || equipmentData.artNumber || equip.artNumber,
       inspectorId: inspect.inspectorId || '',
       inspectorName: inspector.name || raw.inspectorName || 'Inspetor',
       engineerId: raw.engineerId,
@@ -167,6 +217,11 @@ function parseTechnicalReport(raw: any): TechnicalReport {
       designCode: equipmentData.designCode || equip.designCode,
       volumeLiters: equipmentData.volumeLiters || equip.volumeLiters,
       headType: equipmentData.headType || equip.headType,
+      lengthMm: equipmentData.lengthMm || equip.lengthMm,
+      insideDiameterMm: equipmentData.insideDiameterMm || equip.insideDiameterMm,
+      orientation: equipmentData.orientation || equip.orientation,
+      jointType: equipmentData.jointType || equip.jointType,
+      installationLocation: equipmentData.installationLocation || equip.installationLocation,
       bodyMaterial: equipmentData.bodyMaterial || equip.bodyMaterial,
       headMaterial: equipmentData.headMaterial || equip.headMaterial,
       operatingPressureBar: equipmentData.operatingPressureBar || equip.operatingPressureBar,
@@ -196,8 +251,10 @@ function parseTechnicalReport(raw: any): TechnicalReport {
         approvedAt: inspect.approvedAt ? new Date(inspect.approvedAt) : undefined,
         type: inspect.type || 'PERIODICA',
         notes: inspect.notes,
+        fieldChecklist: inspect.fieldChecklist || inspectionData.fieldChecklist || {},
         recommendations: inspect.recommendations,
       },
+      fieldChecklist: inspect.fieldChecklist || inspectionData.fieldChecklist || {},
       equipment: {
         id: equipmentData.id || equip.id || '',
         tag: equipmentData.tag || equip.tag || 'TAG',
@@ -215,6 +272,11 @@ function parseTechnicalReport(raw: any): TechnicalReport {
         designCode: equipmentData.designCode || equip.designCode,
         volumeLiters: equipmentData.volumeLiters || equip.volumeLiters,
         headType: equipmentData.headType || equip.headType,
+        lengthMm: equipmentData.lengthMm || equip.lengthMm,
+        insideDiameterMm: equipmentData.insideDiameterMm || equip.insideDiameterMm,
+        orientation: equipmentData.orientation || equip.orientation,
+        jointType: equipmentData.jointType || equip.jointType,
+        installationLocation: equipmentData.installationLocation || equip.installationLocation,
         bodyMaterial: equipmentData.bodyMaterial || equip.bodyMaterial,
         headMaterial: equipmentData.headMaterial || equip.headMaterial,
         operatingPressureBar: equipmentData.operatingPressureBar || equip.operatingPressureBar,
@@ -298,7 +360,15 @@ function parseTechnicalReport(raw: any): TechnicalReport {
     },
     attachments: {
       photos: attachments.photos || inspectionData.photos || [],
-      documents: attachments.documents || [],
+      documents: attachments.documents?.length ? attachments.documents : clientDocuments.map((document: any) => ({
+        id: document.id,
+        name: document.originalName,
+        type: document.type,
+        url: document.url,
+        description: document.mimeType,
+        uploadedAt: document.createdAt,
+        uploadedBy: document.uploadedById || '',
+      })),
       calculations: attachments.calculations || [],
     },
     history: history.versions ? history : {
@@ -317,6 +387,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
       missingRoles: signatures.missingRoles || [],
     },
     metadata: {
+      ...metadata,
       templateId: metadata.templateId || 'NR13_v2',
       templateVersion: metadata.templateVersion || '2.0',
       generatedBy: metadata.generatedBy || '',

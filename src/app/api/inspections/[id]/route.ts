@@ -3,11 +3,14 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
 import { canApproveInspection } from "@/lib/auth";
+import { serializeRecommendations } from "@/lib/inspection-normalization";
+import { missingRequiredFieldMeasurementPoints } from "@/modules/report/measurements/field-requirements";
 
 const updateInspectionSchema = z.object({
   type: z.enum(["INICIAL", "PERIODICA", "EXTRAORDINARIA"]).optional(),
   notes: z.string().optional().nullable(),
-  recommendations: z.string().optional(), // JSON string array
+  fieldChecklist: z.record(z.boolean()).optional().nullable(),
+  recommendations: z.union([z.string(), z.array(z.unknown()), z.record(z.unknown())]).optional(),
   status: z.enum(["EM_ANDAMENTO", "AGUARDANDO_APROVACAO", "APROVADA", "REJEITADA"]).optional(),
   rejectionReason: z.string().optional(),
   completedAt: z.string().datetime().optional(),
@@ -71,7 +74,7 @@ export async function PUT(
     );
   }
 
-  const { type, status, notes, recommendations, rejectionReason, completedAt } = parsed.data;
+  const { type, status, notes, fieldChecklist, recommendations, rejectionReason, completedAt } = parsed.data;
 
   const existing = await prisma.inspection.findUnique({
     where: { id },
@@ -105,11 +108,28 @@ export async function PUT(
     return NextResponse.json({ error: "Motivo da rejeição é obrigatório." }, { status: 400 });
   }
 
+  if (status === "AGUARDANDO_APROVACAO") {
+    const measurements = await prisma.inspectionMeasurement.findMany({
+      where: { inspectionId: id },
+      select: { point: true, thicknessMm: true },
+    });
+    const missing = missingRequiredFieldMeasurementPoints(
+      measurements.filter((measurement) => Number.isFinite(measurement.thicknessMm)).map((measurement) => measurement.point)
+    );
+    if (missing.length > 0) {
+      return NextResponse.json({
+        error: "O envio exige 9 medições reais de campo.",
+        missingPoints: missing,
+      }, { status: 422 });
+    }
+  }
+
   const updateData: any = {};
   if (type) updateData.type = type;
   if (status) updateData.status = status;
   if (notes !== undefined) updateData.notes = notes;
-  if (recommendations !== undefined) updateData.recommendations = recommendations;
+  if (fieldChecklist !== undefined) updateData.fieldChecklist = fieldChecklist;
+  if (recommendations !== undefined) updateData.recommendations = serializeRecommendations(recommendations);
   if (rejectionReason) updateData.rejectionReason = rejectionReason;
   if (completedAt) updateData.completedAt = new Date(completedAt);
 

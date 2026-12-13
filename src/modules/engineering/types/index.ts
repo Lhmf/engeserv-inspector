@@ -12,6 +12,7 @@
 export interface EquipmentData {
   id: string;
   tag: string;
+  artNumber?: string;
   type: EquipmentType;
   description?: string;
   manufacturer?: string;
@@ -71,6 +72,7 @@ export interface InspectionData {
   rejectionReason?: string;
   type: InspectionType;
   notes?: string;
+  fieldChecklist?: Record<string, boolean>;
   recommendations?: string[];
   measurements?: MeasurementPoint[];
   photos?: InspectionPhoto[];

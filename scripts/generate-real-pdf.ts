@@ -111,6 +111,7 @@ const realReport: TechnicalReport = {
     minThicknessMm: 5.5,
     corrosionAllowanceMm: 3.0,
     jointEfficiency: 1.0,
+    designCode: 'ASME SEC.VIII Div.1 / 2017',
     volumeLiters: 5000,
     headType: 'Semieliptico',
     headMaterial: 'SA-516 Gr.70',

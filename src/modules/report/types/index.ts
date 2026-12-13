@@ -13,15 +13,6 @@ import type {
   CalculationResult,
 } from '@/modules/engineering/types';
 
-// Re-export types that are imported for use in other modules
-export type {
-  EquipmentData,
-  InspectionData,
-  MeasurementPoint,
-  IntegrityAnalysis,
-  CalculationResult,
-} from '@/modules/engineering/types';
-
 // ============================================================
 // ENUMS E TIPOS BASE
 // ============================================================
@@ -99,6 +90,7 @@ export interface ClientInfo {
 export interface EquipmentInfo {
   id: string;
   tag: string;
+  artNumber?: string;
   type: string;
   description?: string;
   manufacturer?: string;
@@ -115,6 +107,11 @@ export interface EquipmentInfo {
   designCode?: string;
   volumeLiters?: number;
   headType?: string;
+  lengthMm?: number;
+  insideDiameterMm?: number;
+  orientation?: string;
+  jointType?: string;
+  installationLocation?: string;
   bodyMaterial?: string;
   headMaterial?: string;
   headNominalThicknessMm?: number;
@@ -144,6 +141,7 @@ export interface ExecutiveSummary {
 
 export interface InspectionDataSection {
   inspection: InspectionData;
+  fieldChecklist?: Record<string, boolean>;
   equipment: EquipmentInfo;
   client: ClientInfo;
   
@@ -407,7 +405,8 @@ export interface TechnicalReport {
     generatedAt: Date;
     lastModifiedBy: string;
     lastModifiedAt: Date;
-    placeholderMode: boolean;       // true se usando placeholders do Engine
+    placeholderMode?: boolean;       // true se usando placeholders do Engine
+    regionalAdoptionApproved?: boolean;
   };
 }
 

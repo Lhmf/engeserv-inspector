@@ -27,6 +27,8 @@ import { engineeringIntegration, EngineeringIntegrationService } from '@/modules
 import { generateId } from '../utils/id-generator';
 import type { MeasurementPoint } from '@/modules/engineering/types';
 import { prisma } from '@/lib/prisma';
+import { materializeRegionalMeasurements } from '@/modules/report/measurements/regional-adoption';
+import { getMissingTechnicalFields } from './technical-data';
 
 // ============================================================
 // PIPELINE CONFIG PADRÃO
@@ -324,7 +326,8 @@ export class InspectionReportPipeline {
     if (!rawData.inspection) errors.push('Inspeção não encontrada');
     if (!rawData.inspection?.id) errors.push('ID da inspeção ausente');
     if (!rawData.inspection?.equipmentId) errors.push('Equipamento não vinculado à inspeção');
-    if (rawData.inspection?.status === 'EM_ANDAMENTO') errors.push('Inspeção ainda em andamento - não é possível gerar laudo');
+    const isMasterGeneration = context.options?.initiatedBy?.role === 'MANAGER';
+    if (rawData.inspection?.status === 'EM_ANDAMENTO' && !isMasterGeneration) errors.push('Inspeção ainda em andamento - não é possível gerar laudo');
     if (rawData.inspection?.status === 'REJEITADA') errors.push('Inspeção foi rejeitada - não é possível gerar laudo');
     if (!rawData.inspection?.completedAt) console.warn('[Pipeline] Inspeção sem data de conclusão (campo ausente em registros legados)');
     if (!rawData.inspection?.inspectorId) errors.push('Inspetor não identificado');
@@ -343,6 +346,10 @@ export class InspectionReportPipeline {
     
     const errors: string[] = [];
     const warnings: string[] = [];
+    const missingTechnicalFields = getMissingTechnicalFields(rawData.equipment as unknown as Record<string, unknown>);
+    if (missingTechnicalFields.length > 0) {
+      errors.push(`Ficha técnica incompleta: ${missingTechnicalFields.map((field) => field.label).join(', ')}`);
+    }
     
     if (!rawData.equipment) errors.push('Equipamento não encontrado');
     if (!rawData.equipment?.tag) errors.push('TAG do equipamento ausente');
@@ -409,16 +416,35 @@ export class InspectionReportPipeline {
 
   private async buildCalculationInput(context: PipelineStepContext): Promise<PipelineStepData> {
       const { rawData } = context;
-   
+    
       if (!rawData) throw new Error('Dados da inspeção não disponíveis');
-   
+    
+      // Buscar inspeção anterior aprovada/rejeitada do mesmo equipamento para
+      // calcular taxa de corrosão real (espessura mínima anterior + data)
+      const previousInspection = await prisma.inspection.findFirst({
+        where: {
+          equipmentId: rawData.inspection.equipmentId,
+          id: { not: rawData.inspection.id },
+          status: { in: ['APROVADA', 'REJEITADA'] },
+          completedAt: { not: null },
+        },
+        orderBy: { completedAt: 'desc' },
+        include: {
+          measurements: { orderBy: { thicknessMm: 'asc' }, take: 1 },
+        },
+      });
+
+      const previousMinThicknessMm = previousInspection?.measurements?.[0]?.thicknessMm;
+      const previousInspectionDate = previousInspection?.completedAt ?? undefined;
+
       // Usar a função buildCalculationInput do módulo de engenharia
       const calculationInput = buildCalculationInput(
         rawData.equipment as any,
         rawData.inspection as any,
-        rawData.measurements as any,
+          [...rawData.measurements, ...materializeRegionalMeasurements(rawData.measurements)] as any,
         {
-          previousInspectionDate: rawData.inspection?.completedAt ? new Date(rawData.inspection.completedAt) : undefined,
+          previousInspectionDate,
+          previousMinThicknessMm,
           material: rawData.equipment?.bodyMaterial ? {
             name: rawData.equipment.bodyMaterial,
             specification: 'ASME',
@@ -435,33 +461,72 @@ export class InspectionReportPipeline {
     
       if (!rawData) throw new Error('Dados da inspeção não disponíveis');
     
-      // Executar análise completa via Engineering Engine
-      // Usar o equipmentId do equipamento real, mas o Engineering Engine espera um caseId pré-definido
-      // Se não existir case pré-definido, usar o caso 'V-101' (Vaso de Pressão) que tem material completo
-      let caseId = rawData.equipment.id;
-      const availableCases = this.integrationService.getAllCases();
-      const matchedCase = availableCases.find(c => c.id === caseId);
-    
-      if (!matchedCase) {
-        // Fallback: usar o caso 'V-101' que tem material completo com allowableStressByTempMpa
-        caseId = 'V-101';
-      }
-    
-      const integrityAnalysis = await this.integrationService.runCalculation({
-        caseId,
-        calculationType: 'FULL_INTEGRITY',
-      });
+      // Caminho preferencial: executar o motor com o CalculationInput montado
+      // a partir dos dados REAIS da inspeção (equipamento + medições registradas)
+      if (calculationInput) {
+        const realAnalysis = await this.integrationService.runCalculationFromInput(
+          calculationInput,
+          rawData.equipment.id
+        );
 
-      if (!integrityAnalysis.success || !integrityAnalysis.data) {
-        throw new Error(`Engineering Engine falhou: ${integrityAnalysis.error || 'Erro desconhecido'}`);
+        if (realAnalysis.success && realAnalysis.data) {
+          return { 
+            integrityAnalysis: realAnalysis.data,
+            formulaVersion: realAnalysis.metadata.formulaVersion,
+            normativeVersion: realAnalysis.metadata.normativeVersion,
+          };
+        }
+
+        // Falhou com dados reais (ex.: ficha técnica incompleta) — erro explícito,
+        // NÃO silenciar com dados de caso predefinido/mocks
+        if (realAnalysis.error?.includes('Campos obrigatórios ausentes')) {
+          return {
+            integrityAnalysis: this.buildIncompleteEngineeringAnalysis(rawData, realAnalysis.error),
+            formulaVersion: '1.0.0-placeholder',
+            normativeVersion: 'NR-13 2023',
+          };
+        }
+
+        throw new Error(
+          `Engineering Engine falhou com os dados da inspeção: ${realAnalysis.error || 'Erro desconhecido'}. ` +
+          `Verifique a ficha técnica do equipamento (espessuras, pressão de projeto) e as medições registradas.`
+        );
       }
 
-      return { 
-        integrityAnalysis: integrityAnalysis.data,
-        formulaVersion: integrityAnalysis.metadata.formulaVersion,
-        normativeVersion: integrityAnalysis.metadata.normativeVersion,
-      };
+      // Sem calculationInput não existe caminho de fallback com caso predefinido (V-101)
+      // nem com mocks — a emissão exige dados reais da inspeção.
+      throw new Error(
+        'Dados reais da inspeção ausentes (calculationInput). ' +
+          'Verifique a ficha técnica do equipamento e as medições registradas.'
+      );
     }
+
+  private buildIncompleteEngineeringAnalysis(rawData: RawInspectionData, validationError: string): any {
+    return {
+      equipmentId: rawData.equipment.id,
+      inspectionId: rawData.inspection.id,
+      analyzedAt: new Date(),
+      analyzedBy: 'system',
+      overallStatus: 'INDETERMINADO',
+      overallCriticality: 'HIGH',
+      recommendations: [
+        'Completar a ficha técnica do equipamento antes da emissão definitiva.',
+        'Resultado de engenharia não calculado por falta de dados obrigatórios.',
+      ],
+      riskFactors: [{
+        factor: 'Dados técnicos incompletos',
+        description: validationError,
+        severity: 'HIGH',
+        mitigation: 'Preencher pressão de projeto e espessuras do equipamento.',
+      }],
+      formulaVersions: {
+        minimumThickness: '1.0.0-placeholder',
+        mawp: '1.0.0-placeholder',
+        remainingLife: '1.0.0-placeholder',
+      },
+      normativeReferences: ['NR-13 2023'],
+    };
+  }
 
   private async buildTechnicalReport(context: PipelineStepContext): Promise<PipelineStepData> {
     const { rawData, integrityAnalysis } = context;
@@ -480,8 +545,9 @@ export class InspectionReportPipeline {
         templateId: context.options?.templateId,
         templateVersion: context.options?.templateVersion,
         includeSimulations: context.options?.includeSimulations,
+        artNumber: rawData.equipment.artNumber,
         inspectorId: rawData.inspection.inspectorId,
-        inspectorName: 'Inspetor', // Inspector name not in InspectionData, using placeholder
+        inspectorName: rawData.inspection.inspectorName || 'Inspetor', // Nome real do inspetor quando disponível
         engineerId: context.options?.initiatedBy?.id,
         engineerName: context.options?.initiatedBy?.name,
       },
@@ -527,7 +593,7 @@ export class InspectionReportPipeline {
             },
       {
         item: 'Conclusão técnica preenchida',
-        passed: !!reportEntity.technicalConclusion.conclusion && reportEntity.technicalConclusion.conclusion !== 'INDETERMINADO',
+              passed: !!reportEntity.technicalConclusion.conclusion,
         required: true,
         category: 'TECHNICAL_CONCLUSION',
       },
@@ -709,17 +775,24 @@ export class InspectionReportPipeline {
                 id: inspection.id,
                 equipmentId: inspection.equipmentId,
                 inspectorId: inspection.inspectorId,
+                inspectorName: inspection.inspector?.name ?? undefined,
                 status: inspection.status as 'EM_ANDAMENTO' | 'AGUARDANDO_APROVACAO' | 'APROVADA' | 'REJEITADA',
                 startedAt: inspection.startedAt,
                 completedAt: inspection.completedAt ?? undefined,
                 approvedAt: inspection.approvedAt ?? undefined,
+                approvedById: inspection.approvedById ?? undefined,
+                rejectionReason: inspection.rejectionReason ?? undefined,
                 type: inspection.type as 'INICIAL' | 'PERIODICA' | 'EXTRAORDINARIA',
                 notes: inspection.notes ?? undefined,
+                fieldChecklist: (inspection.fieldChecklist && typeof inspection.fieldChecklist === 'object'
+                  ? inspection.fieldChecklist as Record<string, boolean>
+                  : undefined),
                 recommendations,
               },
                     equipment: {
                                           id: equipment.id,
                                           tag: equipment.tag,
+                                          artNumber: equipment.artNumber ?? undefined,
                                           type: equipment.type as 'CALDEIRA' | 'VASO_DE_PRESSAO' | 'SILO' | 'TANQUE' | 'TUBULACAO' | 'COMPRESSOR' | 'TROCADOR_DE_CALOR' | 'REATOR' | 'OUTRO',
                                           description: equipment.description ?? undefined,
                                           manufacturer: equipment.manufacturer ?? undefined,

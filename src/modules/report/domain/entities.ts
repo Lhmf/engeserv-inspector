@@ -344,6 +344,7 @@ export class TechnicalReportBuilder {
       equipment: {
         id: equipment.id,
         tag: equipment.tag,
+        artNumber: equipment.artNumber,
         type: equipment.type,
         description: equipment.description,
         manufacturer: equipment.manufacturer,
@@ -383,8 +384,10 @@ export class TechnicalReportBuilder {
           rejectionReason: inspection.rejectionReason,
           type: inspection.type,
           notes: inspection.notes,
+          fieldChecklist: inspection.fieldChecklist,
           recommendations: inspection.recommendations,
         },
+        fieldChecklist: inspection.fieldChecklist,
         equipment: {
           id: equipment.id,
           tag: equipment.tag,
@@ -489,7 +492,7 @@ export class TechnicalReportBuilder {
         generatedBy: options?.inspectorId || '',
         lastModifiedBy: options?.inspectorId || '',
         lastModifiedAt: now,
-        placeholderMode: false, // Não é mais placeholder
+        regionalAdoptionApproved: false,
       },
     } as TechnicalReport;
   }
@@ -588,7 +591,7 @@ export class TechnicalReportBuilder {
         severity: rf.severity,
         mitigation: rf.mitigation,
       })),
-      complianceStatement: 'Laudo elaborado conforme NR-13, ASME BPVC VIII-1, API 570/510.',
+      complianceStatement: 'Analise tecnica preliminar - sujeita a validacao dos calculos pelo engenheiro responsavel.',
       restrictions: analysis.overallStatus === 'CONDENADO' ? ['Equipamento fora de serviço'] : 
                     analysis.overallStatus === 'REQUER_REPARO' ? ['Operação com restrições até reparo'] : [],
     };

@@ -78,6 +78,7 @@ model User {
   inspectionsApproved   Inspection[] @relation("InspectionApprover")
   inspectionPhotos      InspectionPhoto[] @relation("InspectionPhotoUploader")
   uploadedClientDocuments ClientDocument[] @relation("ClientDocumentUploader")
+  notifications         Notification[] @relation("UserNotifications")
 
   @@map("users")
 }
@@ -109,6 +110,7 @@ model Client {
 model Equipment {
   id         String   @id @default(cuid())
   tag        String // identificacao/TAG do equipamento no cliente
+  artNumber  String?
   type       EquipmentType
   description String?
   manufacturer String?
@@ -126,6 +128,11 @@ model Equipment {
   mawpBar Float?                  // PMTA - pressao maxima de trabalho admissivel
   hydroTestPressureBar Float?     // PTH
   headType String?                // ex: "Semieliptico", "Semiesferico", "Torisferico"
+  lengthMm Float?                 // comprimento entre soldas
+  insideDiameterMm Float?         // diâmetro interno
+  orientation String?             // vertical, horizontal ou outra
+  jointType String?               // tipo de união predominante
+  installationLocation String?    // localização textual quando não houver frente cadastrada
   headMaterial String?            // ex: "SA-36"
   bodyMaterial String?            // material do corpo/casco
   headNominalThicknessMm Float?   // DIFERENTE de originalThicknessMm (que e do casco)
@@ -152,6 +159,7 @@ model Equipment {
   inspections Inspection[]
 
   @@unique([clientId, tag])
+  @@index([clientId, active])
   @@map("equipments")
 }
 
@@ -171,6 +179,7 @@ model ClientSite {
   documents  ClientDocument[]
 
   @@unique([clientId, name])
+  @@index([clientId, active])
   @@map("client_sites")
 }
 
@@ -225,6 +234,7 @@ model Inspection {
 
   type        InspectionType @default(PERIODICA)
   notes       String?
+  fieldChecklist Json?
   recommendations String  // JSON string array
   status      InspectionStatus @default(EM_ANDAMENTO)
   startedAt   DateTime   @default(now())
@@ -325,10 +335,28 @@ model TechnicalReport {
   validations       Json
   signatures        Json
   metadata          Json
+  rejectionReason   String?
   
   // Relacionamentos
   inspectionId      String   @unique
   inspection        Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
   
-  @@map("technical_reports")
+
+@@map("technical_reports")
+}
+
+model Notification {
+  id          String    @id @default(cuid())
+  recipientId String
+  recipient   User      @relation("UserNotifications", fields: [recipientId], references: [id], onDelete: Cascade)
+  type        String
+  title       String
+  message     String
+  reportId    String?
+  readAt      DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([recipientId, readAt, createdAt])
+  @@index([reportId])
+  @@map("notifications")
 }
