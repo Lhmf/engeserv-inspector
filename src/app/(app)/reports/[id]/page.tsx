@@ -129,6 +129,7 @@ export default function ReportPage() {
   const [isDownloadingData, setIsDownloadingData] = useState(false);
   const [workflowAction, setWorkflowAction] = useState<{ loading: boolean; stepId: string | null }>({ loading: false, stepId: null });
   const [manualSignatureMode, setManualSignatureMode] = useState(false);
+  const [layoutVersion, setLayoutVersion] = useState<'2025' | '2027'>('2027');
   const [sessionRole, setSessionRole] = useState<string | undefined>();
   const [emissionAssessment, setEmissionAssessment] = useState<any>(null);
 
@@ -219,7 +220,7 @@ export default function ReportPage() {
           setExportError(null);
           try {
             const emissionMode = emissionAssessment?.canEmitDefinitive ? "definitive" : "demo";
-            const response = await fetch(`/api/reports/${technicalReportId}/pdf?mode=${emissionMode}`, {
+            const response = await fetch(`/api/reports/${technicalReportId}/pdf?mode=${emissionMode}&layout=${layoutVersion}`, {
               method: "GET",
               headers: { "Content-Type": "application/json" },
             });
@@ -850,9 +851,22 @@ export default function ReportPage() {
                               : "Para liberar o PDF definitivo, revise as pendências no cartão Validação técnica e conclua a aprovação como Administrador Master."}
                         </p>
                       </div>
+                      <div className="mb-3 flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-medium text-slate-600">Modelo do laudo:</span>
+                        {(['2025', '2027'] as const).map((version) => (
+                          <button
+                            key={version}
+                            type="button"
+                            onClick={() => setLayoutVersion(version)}
+                            className={`min-h-10 rounded-lg border px-4 py-2 text-sm font-medium ${layoutVersion === version ? 'border-navy bg-navy text-white' : 'border-slate-300 bg-white text-slate-700'}`}
+                          >
+                            Layout {version}
+                          </button>
+                        ))}
+                      </div>
                       <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100" style={{ height: '800px' }}>
                         <iframe
-                          src={`/api/reports/${technicalReportId}/official-html?mode=${emissionAssessment?.canEmitDefinitive ? "definitive" : "demo"}`}
+                          src={`/api/reports/${technicalReportId}/official-html?mode=${emissionAssessment?.canEmitDefinitive ? "definitive" : "demo"}&layout=${layoutVersion}`}
                           className="h-full w-full border-0"
                           title="Prévia demonstrativa do Laudo NR-13"
                         />

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, canIssueFinalReport } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { renderOfficialNr13Html } from '@/modules/report/templates/nr13/official-html';
+import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { renderHtmlToPdf } from '@/modules/report/pdf/server-renderer';
 import { resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
 import { DEMO_COMPANY_INFO } from '@/modules/report/company-info';
@@ -68,6 +68,7 @@ export async function GET(
     }
 
     const demoMode = req.nextUrl.searchParams.get('mode')?.toLowerCase() === 'demo';
+    const layout = normalizeNr13Layout(req.nextUrl.searchParams.get('layout'));
     if (!demoMode && !canIssueFinalReport(session.role)) {
       return NextResponse.json(
         { error: 'Funcionário não pode emitir ou liberar laudo definitivo.', code: 'DEFINITIVE_EMISSION_FORBIDDEN' },
@@ -103,7 +104,7 @@ export async function GET(
         { status: 409 }
       );
     }
-    const html = renderOfficialNr13Html({
+    const html = renderNr13Layout({
       ...emissionReport,
       metadata: {
         ...(emissionReport.metadata || {}),
@@ -113,7 +114,7 @@ export async function GET(
         companyEmail: company.email,
         companySite: company.website,
       },
-    } as TechnicalReport);
+    } as TechnicalReport, company, layout);
     const pdfBytes = await renderHtmlToPdf(html);
 
     return new NextResponse(Buffer.from(pdfBytes), {

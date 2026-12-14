@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { canIssueFinalReport, getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { renderOfficialNr13Html } from '@/modules/report/templates/nr13/official-html';
+import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { DEMO_COMPANY_INFO, resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
 import { assessTechnicalReportEmission, sanitizeForEmission } from '@/modules/report/safety/emission';
 
@@ -34,6 +34,7 @@ export async function GET(
     inspectionData: parseJson(report.inspectionData),
   });
   const demoMode = _request.nextUrl.searchParams.get('mode')?.toLowerCase() === 'demo';
+  const layout = normalizeNr13Layout(_request.nextUrl.searchParams.get('layout'));
   if (!assessment.canEmitDefinitive && !demoMode) {
     return NextResponse.json({
       error: 'Prévia oficial bloqueada até a validação dos cálculos e do critério de pontos não medidos.',
@@ -105,7 +106,7 @@ export async function GET(
       }, 'DEMO', assessment)
     : document;
 
-  return new NextResponse(renderOfficialNr13Html(renderedDocument as any), {
+  return new NextResponse(renderNr13Layout(renderedDocument as any, company, layout), {
     status: 200,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
