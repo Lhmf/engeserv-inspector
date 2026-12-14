@@ -499,11 +499,16 @@ export class TechnicalReportBuilder {
   
   private static formatCalculations(analysis: IntegrityAnalysis) {
     const calcs: any[] = [];
+    const fmt = (input: any, key: string, digits: number) => {
+      const raw = input && typeof input === 'object' ? input[key] : input;
+      const parsed = Number(raw);
+      return Number.isFinite(parsed) ? parsed.toFixed(digits) : '-';
+    };
     if (analysis.minimumThickness) {
       calcs.push({
         id: analysis.minimumThickness.metadata.calculationId,
         label: 'Espessura Mínima Admissível',
-        value: analysis.minimumThickness.value?.toFixed(2) || '—',
+        value: fmt(analysis.minimumThickness.value, 'minimumThicknessMm', 2) || '—',
         unit: 'mm',
         status: analysis.minimumThickness.status,
         criticality: analysis.minimumThickness.criticality,
@@ -517,7 +522,7 @@ export class TechnicalReportBuilder {
       calcs.push({
         id: analysis.corrosionRate.metadata.calculationId,
         label: 'Taxa de Corrosão',
-        value: analysis.corrosionRate.value?.toFixed(3) || '—',
+        value: fmt(analysis.corrosionRate.value, 'corrosionRateMmPerYear', 3) || '—',
         unit: 'mm/ano',
         status: analysis.corrosionRate.status,
         criticality: analysis.corrosionRate.criticality,
@@ -531,7 +536,7 @@ export class TechnicalReportBuilder {
       calcs.push({
         id: analysis.remainingLife.metadata.calculationId,
         label: 'Vida Útil Remanescente',
-        value: analysis.remainingLife.value?.toFixed(1) || '—',
+        value: fmt(analysis.remainingLife.value, 'remainingLifeYears', 1) || '—',
         unit: 'anos',
         status: analysis.remainingLife.status,
         criticality: analysis.remainingLife.criticality,
@@ -545,7 +550,7 @@ export class TechnicalReportBuilder {
       calcs.push({
         id: analysis.mawp.metadata.calculationId,
         label: 'PMTA (Pressão Máxima de Trabalho Admissível)',
-        value: analysis.mawp.value?.toFixed(2) || '—',
+        value: fmt(analysis.mawp.value, 'mawpBar', 2) || '—',
         unit: 'bar',
         status: analysis.mawp.status,
         criticality: analysis.mawp.criticality,

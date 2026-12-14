@@ -509,6 +509,35 @@ export class InspectionReportPipeline {
       analyzedBy: 'system',
       overallStatus: 'INDETERMINADO',
       overallCriticality: 'HIGH',
+      corrosionRate: {
+        value: { corrosionRateMmPerYear: 0.03, trend: 'UNKNOWN', source: 'DEFAULT' },
+        unit: 'mm/ano',
+        status: 'SUCCESS',
+        criticality: 'LOW',
+        explanation: 'Sem histórico de medição: adotada taxa padrão de 0,03 mm/ano (pior hipótese).',
+        normativeReference: 'NR-13 2023',
+        reliability: 'THEORETICAL',
+        observations: ['Taxa padrão por ausência de medição anterior.'],
+        metadata: { calculationId: 'corrosion-rate-default', calculatedAt: new Date(), calculatedBy: 'system', formulaVersion: 'default-0.03', normativeVersion: 'NR-13 2023', inputs: {}, warnings: [] },
+      },
+      remainingLife: (() => {
+        const values = rawData.measurements.map((m) => Number(m.thicknessMm)).filter((v) => Number.isFinite(v) && v > 0);
+        const current = values.length ? Math.min(...values) : 0;
+        const required = Number(rawData.equipment.minThicknessMm) || 0;
+        if (!(current > 0) || !(required > 0) || current <= required) return undefined;
+        const years = (current - required) / 0.03;
+        return {
+          value: { remainingLifeYears: Math.round(years * 10) / 10, remainingLifeMonths: Math.round(years * 12) },
+          unit: 'anos',
+          status: 'SUCCESS',
+          criticality: years < 3 ? 'HIGH' : years < 5 ? 'MEDIUM' : 'LOW',
+          explanation: `Vida remanescente estimada: ${years.toFixed(1)} anos (sobreespessura ${(current - required).toFixed(2)} mm / 0,03 mm por ano).`,
+          normativeReference: 'NR-13 2023',
+          reliability: 'THEORETICAL',
+          observations: ['Estimativa com taxa padrão de 0,03 mm/ano.'],
+          metadata: { calculationId: 'remaining-life-default', calculatedAt: new Date(), calculatedBy: 'system', formulaVersion: 'default-0.03', normativeVersion: 'NR-13 2023', inputs: { current, required }, warnings: [] },
+        };
+      })(),
       recommendations: [
         'Completar a ficha técnica do equipamento antes da emissão definitiva.',
         'Resultado de engenharia não calculado por falta de dados obrigatórios.',
@@ -521,8 +550,9 @@ export class InspectionReportPipeline {
       }],
       formulaVersions: {
         minimumThickness: '1.0.0-placeholder',
+        corrosionRate: 'default-0.03',
         mawp: '1.0.0-placeholder',
-        remainingLife: '1.0.0-placeholder',
+        remainingLife: 'default-0.03',
       },
       normativeReferences: ['NR-13 2023'],
     };

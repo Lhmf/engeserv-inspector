@@ -94,8 +94,13 @@ export class EngineeringEngineService {
     // 1. Espessura mínima
     const minimumThicknessResult = calculators.minimumThickness.calculate(tminInput);
     
-    // 2. Taxa de corrosão (se houver inspeção anterior)
-    let corrosionRateResult: CalculationResult<any> | null = null;
+    // 2. Taxa de corrosão
+    //    - com histórico: (mínima anterior - mínima atual) / anos
+    //    - sem histórico: taxa padrão de 0,03 mm/ano (pior hipótese)
+    const DEFAULT_CORROSION_RATE_MM_PER_YEAR = 0.03;
+    const minimumRequiredMm = minimumThicknessResult.value?.minimumThicknessMm || minThicknessMm;
+
+    let corrosionRateResult: CalculationResult<any>;
     if (input.previousMinThicknessMm && input.previousInspectionDate) {
       const yearsDiff = (new Date().getTime() - new Date(input.previousInspectionDate).getTime()) / (1000 * 60 * 60 * 24 * 365.25);
       const crInput: CorrosionRateInput = {
@@ -104,25 +109,44 @@ export class EngineeringEngineService {
         timeIntervalYears: yearsDiff,
       };
       corrosionRateResult = calculators.corrosionRate.calculate(crInput);
+    } else {
+      corrosionRateResult = {
+        value: {
+          corrosionRateMmPerYear: DEFAULT_CORROSION_RATE_MM_PER_YEAR,
+          corrosionRateMpy: Math.round(DEFAULT_CORROSION_RATE_MM_PER_YEAR * 39.3701 * 1000) / 1000,
+          trend: 'UNKNOWN',
+          source: 'DEFAULT',
+        },
+        unit: 'mm/ano',
+        status: 'SUCCESS',
+        criticality: 'LOW',
+        explanation: 'Sem medição do ano anterior: adotada taxa de corrosão padrão de 0,03 mm/ano (pior hipótese).',
+        normativeReference: 'NR-13 2023',
+        reliability: 'THEORETICAL',
+        observations: ['Taxa padrão adotada por ausência de histórico de medição.'],
+        metadata: {
+          calculationId: `corrosion-rate-default-${Date.now()}`,
+          calculatedAt: new Date(),
+          calculatedBy: 'system',
+          formulaVersion: 'default-0.03',
+          normativeVersion: 'NR-13 2023',
+          inputs: { currentThicknessMm, reason: 'no-previous-measurement' },
+          warnings: ['Taxa de corrosão padrão (0,03 mm/ano) por ausência de medição anterior.'],
+        },
+      };
     }
-    
-    // 3. Vida útil remanescente
+
+    // 3. Vida útil remanescente = (espessura atual - mínima requerida) / taxa
     let remainingLifeResult: CalculationResult<any> | null = null;
-    if (corrosionRateResult && corrosionRateResult.value && corrosionRateResult.value.corrosionRateMmPerYear > 0) {
+    const rateMmPerYear = Number(corrosionRateResult.value?.corrosionRateMmPerYear) || DEFAULT_CORROSION_RATE_MM_PER_YEAR;
+    if (currentThicknessMm > 0 && minimumRequiredMm > 0) {
       const rlInput: RemainingLifeInput = {
         currentThicknessMm,
-        minimumThicknessMm: minimumThicknessResult.value?.minimumThicknessMm || minThicknessMm,
-        corrosionRateMmPerYear: corrosionRateResult.value.corrosionRateMmPerYear,
-        safetyMarginMm: 1.0, // Margem de 1mm
+        minimumThicknessMm: minimumRequiredMm,
+        corrosionRateMmPerYear: rateMmPerYear,
+        safetyMarginMm: 0,
       };
       remainingLifeResult = calculators.remainingLife.calculate(rlInput);
-    } else if (currentThicknessMm > minThicknessMm) {
-      // Sem taxa de corrosão, usar margem simples
-      remainingLifeResult = calculators.remainingLife.calculate({
-        currentThicknessMm,
-        minimumThicknessMm: minimumThicknessResult.value?.minimumThicknessMm || minThicknessMm,
-        corrosionRateMmPerYear: 0,
-      });
     }
     
     // 4. PMTA
