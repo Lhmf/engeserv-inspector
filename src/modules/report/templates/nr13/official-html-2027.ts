@@ -1,16 +1,18 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import type { TechnicalReport } from '../../types';
 import type { CompanyInfo } from './types';
+import {
+  ENGSERV_LOGO_DATA_URI,
+  EQUIPMENT_DIAGRAM_DATA_URI,
+  NR13_2027_TEMPLATE,
+} from './official-html-2027-assets';
 
 /**
  * Renderizador do laudo NR-13 - modelo 2027.
  *
- * Usa como base o template A4 `public/report-template/laudo-nr13-2027.html`
- * e substitui as variaveis {{...}} pelos dados do laudo.
+ * Usa como base o template A4 do modelo oficial e substitui as variaveis
+ * {{...}} pelos dados do laudo. O template e os logos sao embutidos no
+ * bundle para funcionar em ambiente serverless.
  */
-
-const TEMPLATE_ROOT = path.join(process.cwd(), 'public', 'report-template');
 
 const TRANSPARENT_GIF =
   'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -26,25 +28,13 @@ const IMAGE_PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from(
 
 type AnyRecord = Record<string, any>;
 
-function asset(fileName: string, mimeType: string) {
-  try {
-    const data = fs.readFileSync(path.join(TEMPLATE_ROOT, fileName));
-    return `data:${mimeType};base64,${data.toString('base64')}`;
-  } catch {
-    return TRANSPARENT_GIF;
-  }
-}
-
-let cachedTemplate: string | null = null;
+const TEMPLATE = NR13_2027_TEMPLATE
+  // O aviso de impressao e os comentarios sao apenas para uso do template standalone.
+  .replace(/<!--[\s\S]*?-->/g, '')
+  .replace(/<div class="screen-only">[\s\S]*?<\/div>\s*/, '');
 
 function loadTemplate() {
-  if (cachedTemplate) return cachedTemplate;
-  const raw = fs.readFileSync(path.join(TEMPLATE_ROOT, 'laudo-nr13-2027.html'), 'utf8');
-  // O aviso de impressao e os comentarios sao apenas para uso do template standalone.
-  cachedTemplate = raw
-    .replace(/<!--[\s\S]*?-->/g, '')
-    .replace(/<div class="screen-only">[\s\S]*?<\/div>\s*/, '');
-  return cachedTemplate;
+  return TEMPLATE;
 }
 
 function escapeHtml(input: string) {
@@ -445,12 +435,12 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     cal_17a: '-', cal_17b: '-', cal_17c: '-', cal_17d: '-', erro_17: '-',
 
     // imagens
-    logo_engeserv: asset('engserv-logo.png', 'image/png'),
+    logo_engeserv: ENGSERV_LOGO_DATA_URI,
     logo_cliente: renderableImage(clientLogo) ? clientLogo : TRANSPARENT_GIF,
     imagem_fundo_capa: renderableImage(firstPhoto) ? firstPhoto : TRANSPARENT_GIF,
     foto_equipamento: renderableImage(firstPhoto)
       ? firstPhoto
-      : asset('equipment-diagram.png', 'image/png'),
+      : EQUIPMENT_DIAGRAM_DATA_URI,
     foto_externo: photoByCategory('VISTA_GERAL', 'GERAL'),
     foto_placa: photoByCategory('PLACA'),
     foto_valvula: photoByCategory('VALVULA', 'VÁLVULA'),
