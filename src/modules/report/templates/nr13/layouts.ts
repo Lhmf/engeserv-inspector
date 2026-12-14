@@ -1,6 +1,6 @@
 import type { TechnicalReport } from '../../types';
 import type { CompanyInfo } from './types';
-import { renderOfficialNr13Html } from './official-html';
+import { renderOfficialNr13Html2027 } from './official-html-2027';
 import { renderNr13ReportWithStyles } from './index';
 
 /**
@@ -27,5 +27,5 @@ export function renderNr13Layout(
   if (layout === '2025') {
     return renderNr13ReportWithStyles({ report, company });
   }
-  return renderOfficialNr13Html(report);
+  return renderOfficialNr13Html2027(report, company);
 }

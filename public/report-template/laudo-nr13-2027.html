@@ -1,0 +1,1237 @@
+<!DOCTYPE html>
+<!--
+  LAUDO TÉCNICO DE INSPEÇÃO NR-13 - MODELO 2027
+  Template A4 pronto para impressão (HTML + CSS puro).
+  Substitua as variáveis {{...}} pelos dados da inspeção.
+
+  Variáveis principais:
+  {{logo_engeserv}} {{logo_cliente}} {{imagem_fundo_capa}} {{foto_equipamento}}
+  {{cliente_razao_social}} {{cliente_cnpj}} {{cliente_endereco}} {{cliente_numero}}
+  {{cliente_bairro}} {{cliente_cidade}} {{cliente_uf}} {{cliente_cep}}
+  {{equipamento_descricao}} {{tag}} {{tag_laudo}} {{fabricante}} {{numero_serie}}
+  {{data_fabricacao}} {{data_inspecao}} {{data_inspecao_curta}} {{validade}}
+  {{pmta}} {{pressao_operacao}} {{pth}} {{volume_litros}} {{fluido}} {{classe}}
+  {{grupo}} {{categoria_v}} {{categoria}} {{norma}} {{codigo_projeto}}
+  {{local_instalacao}} {{art}} {{id_laudo}} {{pagina_atual}} {{total_paginas}}
+  {{nome_responsavel}} {{crea}} {{visto_pe}} {{visto_ms}}
+-->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Laudo Técnico de Inspeção NR-13</title>
+<style>
+  :root{
+    --navy:#0b2a4a;
+    --blue:#1f6fb2;
+    --cyan:#00b0e8;
+    --yellow:#f5c518;
+    --ink:#111;
+    --line:#111;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:Arial,Helvetica,sans-serif;
+    font-size:10pt;
+    color:var(--ink);
+    background:#e5e7eb;
+    -webkit-print-color-adjust:exact;
+    print-color-adjust:exact;
+  }
+  .page{
+    width:210mm;
+    height:297mm;
+    background:#fff;
+    margin:6mm auto;
+    padding:13mm 16mm 16mm;
+    position:relative;
+    overflow:hidden;
+    box-shadow:0 0 6px rgba(0,0,0,.35);
+    page-break-after:always;
+    break-after:page;
+  }
+  .page:last-child{page-break-after:auto;break-after:auto}
+  @page{size:A4;margin:0}
+  @media print{
+    body{background:#fff}
+    .page{margin:0;box-shadow:none}
+    .screen-only{display:none!important}
+  }
+  .screen-only{
+    max-width:210mm;margin:6mm auto 0;padding:3mm 4mm;
+    background:#fff8e1;border:1px solid #e0c56b;font-size:9pt;border-radius:2mm;
+  }
+
+  /* ---------- cabeçalho / rodapé ---------- */
+  .doc-header{
+    display:flex;align-items:flex-start;gap:3mm;
+    border-bottom:.5mm solid var(--navy);
+    padding-bottom:2mm;margin-bottom:5mm;
+  }
+  .dh-left{width:30mm;flex:0 0 30mm}
+  .dh-logo{width:29mm;height:auto}
+  .dh-center{flex:1;text-align:center;line-height:1.25}
+  .dh-lti{font-size:8pt;letter-spacing:.4px;margin-bottom:1mm}
+  .dh-title{font-size:9.5pt;font-weight:700}
+  .dh-sub{font-size:9pt;font-weight:700}
+  .dh-right{width:47mm;flex:0 0 47mm;font-size:8pt;line-height:1.55;text-align:left}
+  .dh-right b{font-weight:700}
+
+  .doc-footer{
+    position:absolute;left:16mm;right:16mm;bottom:7mm;
+    font-size:6.8pt;color:#222;
+    display:flex;justify-content:space-between;gap:6mm;
+    border-top:.25mm solid #999;padding-top:1mm;
+  }
+
+  /* ---------- blocos ---------- */
+  .band{
+    font-weight:700;text-align:center;text-transform:uppercase;
+    letter-spacing:.3px;padding:1.4mm 2mm;margin:4mm 0 2mm;
+    color:#fff;font-size:10pt;
+  }
+  .band.blue{background:var(--blue)}
+  .band.cyan{background:var(--cyan)}
+  .band:first-child{margin-top:0}
+  .sub{font-weight:700;margin:3mm 0 1mm;font-size:10pt}
+  p{margin:1.5mm 0;line-height:1.45;text-align:justify}
+  .small{font-size:8.5pt}
+  .muted{color:#444}
+  .center{text-align:center}
+  .upper{text-transform:uppercase}
+
+  /* ---------- tabelas ---------- */
+  table{border-collapse:collapse;width:100%}
+  .fields{font-size:9pt;margin:0 0 2mm}
+  .fields th,.fields td{border:.25mm solid var(--line);padding:1.2mm 1.5mm;vertical-align:top}
+  .fields th{text-align:left;font-weight:700;white-space:nowrap;background:#f2f2f2;width:1%}
+  .fields td{font-weight:400}
+
+  .grid{font-size:9pt;margin:1mm 0 2mm}
+  .grid th,.grid td{border:.25mm solid var(--line);padding:1.2mm 1.5mm;vertical-align:middle}
+  .grid th{background:#eaf2f8;font-weight:700;text-align:center}
+  .grid .lbl{text-align:left;font-weight:700;background:#f7f7f7}
+  .grid .val{text-align:left}
+  .grid .unit{text-align:right;white-space:nowrap;width:22mm}
+
+  .exams th,.exams td{text-align:center;font-weight:400}
+  .exams th{font-weight:700}
+
+  /* ---------- capa ---------- */
+  .cover{padding:0;color:#fff;background:var(--navy)}
+  .cover-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0}
+  .cover-shade{
+    position:absolute;inset:0;z-index:1;
+    background:linear-gradient(180deg,rgba(11,42,74,.92) 0%,rgba(11,42,74,.45) 40%,rgba(11,42,74,.92) 100%);
+  }
+  .cover-content{position:relative;z-index:2;height:100%;display:flex;flex-direction:column;padding:16mm}
+  .cover-logo{width:46mm;background:#fff;padding:2mm 3mm;border-radius:1mm}
+  .cover-main{margin-top:auto;margin-bottom:auto}
+  .cover-kicker{font-size:11pt;letter-spacing:3px;text-transform:uppercase;color:#dbeafe}
+  .cover-title{font-size:34pt;line-height:1;font-weight:800;text-transform:uppercase;margin:3mm 0 0}
+  .cover-title span{color:var(--yellow)}
+  .cover-rule{width:32mm;height:1.4mm;background:var(--yellow);margin:5mm 0}
+  .cover-client{font-size:15pt;font-weight:700;text-transform:uppercase}
+  .cover-eq{font-size:13pt;margin-top:2mm}
+  .cover-tag{font-size:16pt;font-weight:700;letter-spacing:1px;margin-top:2mm}
+  .cover-bottom{display:flex;justify-content:space-between;align-items:flex-end;font-size:11pt}
+  .cover-bottom b{font-size:13pt}
+  .cover-nr13{text-align:right;line-height:1.1}
+  .cover-nr13 b{display:block;font-size:26pt;color:var(--yellow)}
+
+  /* ---------- certificado ---------- */
+  .cert-frame{border:.8mm double var(--navy);padding:6mm;height:100%;display:flex;flex-direction:column}
+  .cert-head{text-align:center;border-bottom:.4mm solid var(--navy);padding-bottom:3mm}
+  .cert-head .k{font-size:10pt;letter-spacing:2px;text-transform:uppercase}
+  .cert-head h1{font-size:20pt;margin:2mm 0 0;text-transform:uppercase;color:var(--navy)}
+  .cert-body{flex:1;display:flex;flex-direction:column;justify-content:center}
+  .cert-tag{font-size:28pt;font-weight:800;text-align:center;letter-spacing:2px;margin:4mm 0}
+  .cert-dates{display:flex;gap:4mm;justify-content:center;margin:4mm 0}
+  .cert-date{border:.3mm solid var(--navy);padding:3mm 6mm;text-align:center;min-width:48mm}
+  .cert-date span{display:block;font-size:8pt;text-transform:uppercase;letter-spacing:1px}
+  .cert-date b{font-size:14pt}
+  .cert-meta{display:flex;gap:4mm;justify-content:center}
+  .cert-chip{border:.4mm solid var(--navy);padding:2mm 5mm;text-align:center;font-weight:700}
+  .cert-chip small{display:block;font-weight:400;font-size:8pt}
+  .cert-sign{margin-top:auto;text-align:center}
+  .sign-line{border-top:.3mm solid #333;width:70mm;margin:0 auto 1.5mm}
+  .sign-name{font-weight:700;font-size:10pt}
+  .sign-role{font-size:8.5pt}
+
+  /* ---------- folha de título ---------- */
+  .tp-title{text-align:center;margin-top:4mm}
+  .tp-title .k{font-weight:700;font-size:10pt}
+  .tp-title h1{font-size:16pt;line-height:1.3;margin:2mm 0 0;text-transform:uppercase}
+  .tp-sub{margin-top:4mm;text-align:center;font-size:11pt}
+  .tp-eq{margin-top:6mm;text-align:center}
+  .tp-eq .k{font-weight:700;font-size:10pt;text-transform:uppercase}
+  .tp-eq .n{font-size:11pt}
+  .tp-meta{text-align:center;font-size:10pt;line-height:1.6;margin-top:2mm}
+  .cat-badge{
+    border:1mm solid var(--navy);color:var(--navy);font-weight:800;
+    font-size:22pt;padding:2mm 6mm;display:inline-block;margin:5mm auto;letter-spacing:1px;
+  }
+  .equipment-photo{
+    display:block;width:100%;max-height:88mm;object-fit:contain;
+    border:.3mm solid #999;margin:4mm auto;background:#f8fafc;
+  }
+  .photo-note{font-size:8pt;color:#666;text-align:center}
+  .tp-foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:6mm}
+  .client-logo{max-width:55mm;max-height:18mm;object-fit:contain}
+  .tp-place{font-size:11pt;font-weight:700;text-align:right}
+
+  /* ---------- índice ---------- */
+  .toc{font-size:10pt;margin-top:2mm}
+  .toc td{padding:1.1mm 0;vertical-align:bottom}
+  .toc .t{white-space:nowrap}
+  .toc .t.lvl2{padding-left:8mm}
+  .toc .dots{border-bottom:1px dotted #333}
+  .toc .pg{text-align:right;white-space:nowrap;width:12mm;padding-left:2mm}
+
+  /* ---------- medições / mapas ---------- */
+  .mapa{font-size:8.5pt}
+  .mapa th,.mapa td{border:.25mm solid var(--line);padding:1mm;text-align:center}
+  .mapa th{background:#eaf2f8}
+  .mapa .id{width:7mm}
+  .mapa .loc{width:22mm;font-weight:700}
+  .life{font-size:8.5pt}
+  .life th,.life td{border:.25mm solid var(--line);padding:1mm;text-align:center}
+  .life th{background:#eaf2f8}
+  .result-box{border:.5mm solid var(--line);padding:2mm;margin:3mm 0;font-weight:700;text-align:center}
+  .check{font-family:Arial,Helvetica,sans-serif}
+
+  /* ---------- assinaturas ---------- */
+  .sign-block{text-align:center;margin-top:8mm;line-height:1.5}
+  .sign-block .line{border-top:.3mm solid #333;width:85mm;margin:12mm auto 1.5mm}
+  .sign-block .name{font-weight:700;font-size:11pt}
+  .sign-block .role{font-size:9pt}
+  .art-big{text-align:center;font-size:16pt;font-weight:800;margin-top:8mm}
+
+  /* ---------- anexos ---------- */
+  .annex-sep{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .annex-sep .n{font-size:16pt;font-weight:700;letter-spacing:1px}
+  .annex-sep .t{font-size:14pt;margin-top:4mm;text-transform:uppercase;max-width:150mm}
+  .annex-img{
+    width:100%;min-height:150mm;max-height:210mm;object-fit:contain;
+    border:.3mm dashed #94a3b8;background:#f8fafc;margin-top:6mm;
+  }
+  .plate{font-size:9pt}
+  .plate th,.plate td{border:.3mm solid var(--line);padding:1.2mm 2mm}
+  .plate th{text-align:left;background:#f2f2f2;width:42%}
+  .plate td{text-align:center}
+
+  .keep{page-break-inside:avoid;break-inside:avoid}
+
+  /* página compacta (seções 1 a 4) */
+  .compact .doc-header{margin-bottom:3mm;padding-bottom:1.5mm}
+  .compact .band{margin:2.2mm 0 1.2mm;padding:.9mm 2mm;font-size:9.5pt}
+  .compact .fields{font-size:8.4pt;margin-bottom:1.2mm}
+  .compact .fields th,.compact .fields td{padding:.7mm 1.2mm}
+  .compact .grid{font-size:8.4pt;margin-bottom:1.2mm}
+  .compact .grid th,.compact .grid td{padding:.7mm 1.2mm}
+  .compact .sub{margin:1.5mm 0 .6mm}
+</style>
+</head>
+<body>
+
+<div class="screen-only">
+  <b>Template A4 pronto para impressão.</b> Abra no navegador e use <i>Imprimir → Salvar como PDF</i> (papel A4, margens “Nenhuma”, marcar “Gráficos de plano de fundo”).
+  Substitua as variáveis <code>{{...}}</code> pelos dados da inspeção.
+</div>
+
+<!-- ============================================================
+     PÁGINA 1 - CAPA
+     ============================================================ -->
+<section class="page cover">
+  <img class="cover-bg" src="{{imagem_fundo_capa}}" alt="">
+  <div class="cover-shade"></div>
+  <div class="cover-content">
+    <img class="cover-logo" src="{{logo_engeserv}}" alt="EngeServ">
+
+    <div class="cover-main">
+      <div class="cover-kicker">Laudo Técnico de Inspeção</div>
+      <h1 class="cover-title">NR-13<br><span>Vasos de Pressão</span></h1>
+      <div class="cover-rule"></div>
+      <div class="cover-client">{{cliente_razao_social}}</div>
+      <div class="cover-eq">{{equipamento_descricao}}</div>
+      <div class="cover-tag">TAG-{{tag}}</div>
+    </div>
+
+    <div class="cover-bottom">
+      <div>
+        <span>Data da inspeção</span><br>
+        <b>{{data_inspecao}}</b>
+      </div>
+      <div class="cover-nr13">
+        <b>NR-13</b>
+        <span>Caldeiras, Vasos de Pressão,<br>Tubulações e Tanques Metálicos</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     PÁGINA 2 - CERTIFICADO DA INSPEÇÃO DE SEGURANÇA
+     ============================================================ -->
+<section class="page">
+  <div class="cert-frame">
+    <div class="cert-head">
+      <img src="{{logo_engeserv}}" alt="EngeServ" style="width:34mm;margin-bottom:2mm">
+      <div class="k">Certificado da Inspeção de Segurança</div>
+      <h1>Vaso de Pressão - NR-13</h1>
+    </div>
+
+    <div class="cert-body">
+      <div class="cert-tag">{{tag}}</div>
+
+      <div class="cert-dates">
+        <div class="cert-date"><span>Data da inspeção</span><b>{{data_inspecao}}</b></div>
+        <div class="cert-date"><span>Validade</span><b>{{validade}}</b></div>
+      </div>
+
+      <div class="cert-meta">
+        <div class="cert-chip"><small>Categoria</small>CAT. {{categoria_v}}</div>
+        <div class="cert-chip"><small>Grupo de risco</small>GRUPO {{grupo}}</div>
+        <div class="cert-chip"><small>Classe do fluido</small>{{classe}}</div>
+      </div>
+
+      <p class="center" style="margin-top:8mm">
+        Certificamos que o equipamento <b>{{equipamento_descricao}}</b>, fabricante
+        <b>{{fabricante}}</b>, série <b>{{numero_serie}}</b>, TAG <b>{{tag}}</b>,
+        foi submetido a inspeção de segurança conforme a NR-13 e encontra-se
+        <b>APTO</b> para operação até <b>{{validade}}</b>.
+      </p>
+
+      <div class="cert-sign">
+        <div class="sign-line"></div>
+        <div class="sign-name">{{nome_responsavel}}</div>
+        <div class="sign-role">Engenheiro Mecânico · CREA/SP {{crea}}</div>
+        <div class="sign-role">ART: {{art}} · {{id_laudo}}</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     PÁGINA 3 - FOLHA DE TÍTULO
+     ============================================================ -->
+<section class="page">
+  <div class="tp-title">
+    <div class="k">Título:</div>
+    <h1>Laudo Técnico de Inspeção Extraordinária para<br>Atendimento da NR 13.</h1>
+  </div>
+
+  <div class="tp-sub">
+    <span class="k">Subtítulo:</span><br>
+    {{subtitulo_inspecao}}
+  </div>
+
+  <div class="tp-eq">
+    <div class="k">Equipamento:</div>
+    <div class="n">{{equipamento_descricao}}</div>
+    <div class="tp-meta">
+      Fabricante: {{fabricante}}<br>
+      Série: {{numero_serie}} - TAG- {{tag}}
+    </div>
+  </div>
+
+  <div class="center"><span class="cat-badge">CAT. {{categoria_v}}</span></div>
+
+  <img class="equipment-photo" src="{{foto_equipamento}}" alt="Foto do equipamento">
+  <div class="photo-note">Registro fotográfico do equipamento inspecionado</div>
+
+  <div class="tp-foot">
+    <div>
+      <div class="k" style="font-weight:700">Cliente:</div>
+      <img class="client-logo" src="{{logo_cliente}}" alt="{{cliente_razao_social}}">
+    </div>
+    <div class="tp-place">{{cliente_cidade}} – {{cliente_uf}} / {{data_inspecao_curta}}</div>
+  </div>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 4 - ÍNDICE
+     ============================================================ -->
+<section class="page">
+  <h2 class="band blue">Índice</h2>
+  <table class="toc">
+    <tr><td class="t">1. SOLICITANTE</td><td class="dots"></td><td class="pg">1</td></tr>
+    <tr><td class="t">2. IDENTIFICAÇÃO DO VASO DE PRESSÃO</td><td class="dots"></td><td class="pg">1</td></tr>
+    <tr><td class="t">3. DADOS DO VASO DE PRESSÃO</td><td class="dots"></td><td class="pg">1</td></tr>
+    <tr><td class="t">4. DADOS DO PROJETO</td><td class="dots"></td><td class="pg">1</td></tr>
+    <tr><td class="t">5. PRAZO DAS PRÓXIMAS INSPEÇÕES DE ACORDO COM NR-13</td><td class="dots"></td><td class="pg">1</td></tr>
+    <tr><td class="t">6. CLASSIFICAÇÃO DO VASO DE PRESSÃO</td><td class="dots"></td><td class="pg">2</td></tr>
+    <tr><td class="t">7. EMPRESA INSPETORA OU PROFISSIONAL LEGALMENTE HABILITADOS</td><td class="dots"></td><td class="pg">2</td></tr>
+    <tr><td class="t">8. ANÁLISE DOS DOCUMENTOS</td><td class="dots"></td><td class="pg">2</td></tr>
+    <tr><td class="t">9. EXAMES REALIZADOS E ITENS INSPECIONADOS</td><td class="dots"></td><td class="pg">3</td></tr>
+    <tr><td class="t lvl2">9.1 EXAMES EXTERNOS E INTERNO</td><td class="dots"></td><td class="pg">3</td></tr>
+    <tr><td class="t lvl2">9.2 PLACA DE IDENTIFICAÇÃO</td><td class="dots"></td><td class="pg">3</td></tr>
+    <tr><td class="t lvl2">9.3 VÁLVULA DE SEGURANÇA</td><td class="dots"></td><td class="pg">3</td></tr>
+    <tr><td class="t lvl2">9.4 MANÔMETRO E TESTE DE ESTANQUEIDADE</td><td class="dots"></td><td class="pg">4</td></tr>
+    <tr><td class="t lvl2">9.5 VÁLVULA DE DESCARGA</td><td class="dots"></td><td class="pg">4</td></tr>
+    <tr><td class="t lvl2">9.6 EXAME INTERNO</td><td class="dots"></td><td class="pg">5</td></tr>
+    <tr><td class="t">10. ENSAIOS NÃO DESTRUTIVOS - END E INSPEÇÃO</td><td class="dots"></td><td class="pg">5</td></tr>
+    <tr><td class="t lvl2">10.1 MEDIÇÃO DE ESPESSURA POR ULTRASSOM</td><td class="dots"></td><td class="pg">5</td></tr>
+    <tr><td class="t">11. EQUIPAMENTOS UTILIZADOS NA INSPEÇÃO</td><td class="dots"></td><td class="pg">7</td></tr>
+    <tr><td class="t">12. RECOMENDAÇÕES NECESSÁRIAS</td><td class="dots"></td><td class="pg">7</td></tr>
+    <tr><td class="t">13. CONCLUSÃO</td><td class="dots"></td><td class="pg">8</td></tr>
+    <tr><td class="t">14. DATA PRÓXIMA INSPEÇÃO</td><td class="dots"></td><td class="pg">9</td></tr>
+    <tr><td class="t">15. RESPONSABILIDADE TÉCNICA</td><td class="dots"></td><td class="pg">9</td></tr>
+    <tr><td class="t">ANEXOS</td><td class="dots"></td><td class="pg">10</td></tr>
+    <tr><td class="t lvl2">MODELO DE PLACA DE IDENTIFICAÇÃO</td><td class="dots"></td><td class="pg">11</td></tr>
+    <tr><td class="t lvl2">CERTIFICADO DO APARELHO DE MEDIÇÃO DE ESPESSURA</td><td class="dots"></td><td class="pg">12;17</td></tr>
+    <tr><td class="t lvl2">CERTIFICADO DE CALIBRAÇÃO DA VÁLVULA DE SEGURANÇA</td><td class="dots"></td><td class="pg">18</td></tr>
+    <tr><td class="t lvl2">CERTIFICADO DE CALIBRAÇÃO DO MANÔMETRO</td><td class="dots"></td><td class="pg">19</td></tr>
+    <tr><td class="t lvl2">ANOTAÇÃO DE RESPONSABILIDADE TÉCNICA (ART)</td><td class="dots"></td><td class="pg">20</td></tr>
+  </table>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 5 - SOLICITANTE / IDENTIFICAÇÃO / DADOS / PROJETO / PRAZO
+     ============================================================ -->
+<section class="page compact">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">Solicitante</h2>
+  <table class="fields">
+    <tr>
+      <th>CLIENTE:</th><td>{{cliente_razao_social}}</td>
+      <th>CNPJ:</th><td>{{cliente_cnpj}}</td>
+    </tr>
+    <tr>
+      <th>END:</th><td>{{cliente_endereco}} Nº {{cliente_numero}}</td>
+      <th>BAIRRO:</th><td>{{cliente_bairro}}</td>
+    </tr>
+    <tr>
+      <th>CIDADE:</th><td>{{cliente_cidade}}</td>
+      <th>UF-</th><td>{{cliente_uf}} &nbsp; CEP: {{cliente_cep}}</td>
+    </tr>
+  </table>
+
+  <h2 class="band blue">1. Identificação do Vaso de Pressão</h2>
+  <table class="fields">
+    <tr>
+      <th>EQUIPAMENTO:</th><td>{{equipamento_descricao}}</td>
+      <th>TAG:</th><td>{{tag}}</td>
+    </tr>
+    <tr>
+      <th>FABRICANTE:</th><td>{{fabricante}}</td>
+      <th>FLUIDO:</th><td>{{fluido}}</td>
+    </tr>
+    <tr>
+      <th>DATA DE FAB:</th><td>{{data_fabricacao}}</td>
+      <th>CÓDIGO DE PROJETO:</th><td>{{codigo_projeto}}</td>
+    </tr>
+    <tr>
+      <th>LOCAL DE INST:</th><td>{{local_instalacao}}</td>
+      <th>NORMA:</th><td>{{norma}}</td>
+    </tr>
+  </table>
+  <table class="grid">
+    <tr>
+      <th>CATEGORIA DO VASO DE PRESSÃO – NR13</th>
+      <th>CLASSE</th><th>GRUPO</th><th>CATEGORIA</th><th>CAT.</th>
+    </tr>
+    <tr>
+      <td class="val">{{norma}}</td>
+      <td class="val">{{classe}}</td><td class="val">{{grupo}}</td>
+      <td class="val">{{categoria}}</td><td class="val"><b>{{categoria_v}}</b></td>
+    </tr>
+  </table>
+
+  <h2 class="band blue">2. Dados do Vaso de Pressão</h2>
+  <div class="sub">CASCO:</div>
+  <table class="fields">
+    <tr>
+      <th>2.1- COMPRIMENTO ENTRE SOLDAS: [mm]</th><td>{{comprimento_soldas}}</td>
+      <th>2.2- Nº DE SÉRIE:</th><td>{{numero_serie}}</td>
+    </tr>
+    <tr>
+      <th>2.3- COMPRIMENTO TOTAL: [mm]</th><td>{{comprimento_total}}</td>
+      <th>2.4- FORMATO CILÍNDRICO:</th><td>{{formato}}</td>
+    </tr>
+    <tr>
+      <th>2.5- DIÂMETRO INTERNO: [mm]</th><td>{{diametro_interno}}</td>
+      <th>2.6- TIPO DE TAMPOS:</th><td>{{tipo_tampos}}</td>
+    </tr>
+    <tr>
+      <th>2.7- TIPOS DE UNIÕES:</th><td>{{tipo_unioes}}</td>
+      <td colspan="2"></td>
+    </tr>
+  </table>
+
+  <h2 class="band blue">3. Dados do Projeto</h2>
+  <table class="fields">
+    <tr><th>CÓDIGO DE CONSTRUÇÃO E NORMAS ADICIONAIS:</th><td>{{codigo_construcao}}</td></tr>
+  </table>
+  <table class="grid">
+    <tr><td class="lbl">3.1 – TIPO DE FLUÍDO:</td><td class="val">{{tipo_fluido}}</td><td class="unit"></td></tr>
+    <tr><td class="lbl">3.2 – VOLUME INTERNO:</td><td class="val">{{volume_litros}}</td><td class="unit">litros</td></tr>
+    <tr><td class="lbl">3.3 – PRESSÃO OPERAÇÃO:</td><td class="val">{{pressao_operacao}}</td><td class="unit">Kgf/cm²</td></tr>
+    <tr><td class="lbl">3.4 – PRESSÃO MÁXIMA DE TRABALHO ADMISSÍVEL (PMTA):</td><td class="val">{{pmta}}</td><td class="unit">Kgf/cm²</td></tr>
+    <tr><td class="lbl">3.5 – PRESSÃO DE TESTE HIDROSTÁTICO (PTH):</td><td class="val">{{pth}}</td><td class="unit">Kgf/cm²</td></tr>
+    <tr><td class="lbl">3.6 – TEMPERATURA MÁXIMA DE PROJETO:</td><td class="val">{{temperatura_projeto}}</td><td class="unit">°C</td></tr>
+    <tr><td class="lbl">3.7 – OPERA VÁCUO?</td><td class="val">{{opera_vacuo}}</td><td class="unit"></td></tr>
+    <tr><td class="lbl">3.8 – TAMPO SUPERIOR</td><td class="val">{{tampo_superior}}</td><td class="unit"></td></tr>
+    <tr><td class="lbl">3.9 – TAMPO INFERIOR</td><td class="val">{{tampo_inferior}}</td><td class="unit"></td></tr>
+    <tr><td class="lbl">3.10 – CASCO</td><td class="val">{{casco_material}}</td><td class="unit"></td></tr>
+  </table>
+
+  <h2 class="band blue">4. Prazo das Próximas Inspeções de Acordo com NR-13</h2>
+  <table class="grid exams">
+    <tr><th colspan="4">EXAMES REALIZADOS</th></tr>
+    <tr>
+      <td>EXAME VISUAL EXTERNO</td><td>EXAME INTERNO</td>
+      <td>MEDIÇÃO ESPESSURA P/ ULTRASSOM</td><td>T. HIDROSTÁTICO</td>
+    </tr>
+    <tr>
+      <td>{{exame_visual_externo}}</td><td>{{exame_interno}}</td>
+      <td>{{medicao_ultrassom}}</td><td>{{teste_hidrostatico}}</td>
+    </tr>
+    <tr><th colspan="2">DATA DA INSPEÇÃO</th><th colspan="2">DATA DAS PRÓXIMAS INSPEÇÕES</th></tr>
+    <tr>
+      <td>EXAME EXTERNO</td><td>EXAME INTERNO</td>
+      <td>EXAME EXTERNO</td><td>EXAME INTERNO</td>
+    </tr>
+    <tr>
+      <td><b>CASCO:</b> {{data_inspecao}}</td><td>{{data_inspecao}}</td>
+      <td>{{proxima_externa}}</td><td>{{proxima_interna}}</td>
+    </tr>
+    <tr>
+      <td><b>TAMPO:</b> {{data_inspecao}}</td><td>{{data_inspecao}}</td>
+      <td>{{proxima_externa}}</td><td>{{proxima_interna}}</td>
+    </tr>
+  </table>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 6 - ANÁLISE DOCUMENTOS / CLASSIFICAÇÃO / EMPRESA
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <p>A empresa <b>{{cliente_razao_social}}</b> deve informar à <b>ENGSERV-ENGENHARIA E SERVIÇOS</b>, junto ao Profissional Legalmente Habilitado, sempre que for executar qualquer reparo ou alteração que venha a comprometer a segurança do vaso de pressão, meio ambiente e colaboradores.</p>
+  <p>A inspeção de segurança extraordinária foi constituída por exames externo e interno, conforme determinação e prazos máximos estabelecidos para estabelecimentos que não possuem SPIE, conforme item 13.5.4.5 da Norma NR-13.</p>
+
+  <h2 class="band blue">5. Classificação do Vaso de Pressão</h2>
+  <p>Os vasos de pressão são classificados em categorias segundo o tipo de fluído e o potencial em função do produto P.V, onde P é a pressão máxima de operação em MPa e V é o volume geométrico interno em m³ (Item 13.5.1.2).</p>
+  <table class="grid">
+    <tr>
+      <th>FLUÍDO DE SERVIÇO</th><th>CLASSE DO FLUÍDO</th>
+      <th>GRUPO</th><th>POT. DE RISCO</th><th>CATEGORIA</th>
+    </tr>
+    <tr>
+      <td>{{fluido}}</td><td>Classe {{classe}}</td>
+      <td>Grupo {{grupo}}</td><td>{{potencial_risco}}</td><td>{{categoria}}</td>
+    </tr>
+    <tr>
+      <th colspan="2">TIPO DE VASO DE PRESSÃO</th>
+      <th colspan="3">TIPO DE INSPEÇÃO EXECUTADA</th>
+    </tr>
+    <tr>
+      <td colspan="2">{{tipo_vaso}}</td>
+      <td colspan="3">{{tipo_inspecao}}</td>
+    </tr>
+  </table>
+
+  <h2 class="band blue">6. Empresa Inspetora / Profissional Legalmente Habilitado</h2>
+  <table class="fields">
+    <tr><th>EMPRESA:</th><td>{{empresa_inspetora}}</td><th>CNPJ:</th><td>{{cnpj_inspetora}}</td></tr>
+    <tr><th>IE:</th><td>{{ie_inspetora}}</td><th>END:</th><td>{{endereco_inspetora}} Nº {{numero_inspetora}}</td></tr>
+    <tr><th>BAIRRO:</th><td>{{bairro_inspetora}}</td><th>CIDADE:</th><td>{{cidade_inspetora}}</td></tr>
+    <tr><th>CEP:</th><td>{{cep_inspetora}}</td><th>ESTADO:</th><td>{{estado_inspetora}}</td></tr>
+    <tr><th>PLH RESPONSÁVEL:</th><td>{{nome_responsavel}}</td><th>CREA:</th><td>{{crea}}</td></tr>
+    <tr><th>CONTATO:</th><td>{{contato_inspetora}}</td><th>E-MAIL:</th><td>{{email_inspetora}}</td></tr>
+  </table>
+
+  <h2 class="band blue">7. Análise dos Documentos</h2>
+  <p><b>7.1</b>- O prontuário foi apresentado no local? <b>[{{status_prontuario}}]</b> – 13.6.4.1 Quando inexistente ou extraviado, o “Prontuário do Vaso de Pressão” deve ser reconstituído pelo proprietário com responsabilidade técnica do fabricante ou de “Profissional Habilitado”, citado no subitem 13.1.2.</p>
+  <p><b>7.2</b>- Livro de Registro de Segurança (Subitem 13.5.1.8 da NR-13) foi apresentado? <b>[{{status_rsv}}]</b> Resultado: <b>(RSV)</b> Registro de segurança do vaso está em conformidade com o item 13.5.1.8, livro com páginas numeradas.</p>
+  <p><b>7.3</b>- Projeto de Alteração e Reparos (Subitens 13.3.6 e 13.3.7 da NR-13). Resultado: <b>[{{status_par}}]</b> Não foram realizados reparos no vaso; não será necessário projeto de alteração ou reparo em conformidade com os itens 13.3.6 e 13.3.7.</p>
+  <p><b>7.4</b>- Relatório de Inspeção Anterior (Subitem 13.5.4.13 da NR-13). <b>[{{status_rti}}]</b> Resultado: <b>(RTI)</b> Relatório de Inspeção está EM CONFORMIDADE com o item 13.5.4.13.</p>
+  <p><b>7.5</b>- Possui certificados de calibração dos instrumentos de controle com validade em dia (Subitem 13.5.1.6 da NR-13)? <b>[{{status_ccs}}]</b> Resultado: <b>(CCS)</b> Certificados de calibração dos dispositivos de segurança foram apresentados, de acordo com o item 13.5.1.6.1. Deverá ser providenciado pelo cliente plano de manutenção e controle de calibração dos instrumentos, mantendo os registros arquivados de acordo com o item 13.5.1.6.1.</p>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 7 - EXAMES REALIZADOS (EXTERNO / PLACA)
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">8. Exames Realizados</h2>
+  <div class="sub">8.1- EXAME EXTERNO</div>
+  <p>8.1.1- Vaso encontra-se instalado na área de coberta;</p>
+  <p>8.1.2- Dispõe de uma saída ampla e permanentemente desobstruída;</p>
+  <p>8.1.3- Dispõe de acesso fácil e seguro para as atividades de manutenção, operação e inspeção;</p>
+  <p>8.1.4- Não dispõe de iluminação conforme norma vigente NR-10.</p>
+
+  <img class="equipment-photo" style="max-height:70mm" src="{{foto_externo}}" alt="Exame externo">
+  <div class="photo-note">Registro fotográfico – exame externo</div>
+
+  <div class="sub">8.2- Placa de Identificação</div>
+  <p>8.2.1- <b>[PLA]</b> O vaso de pressão possui placa de identificação.</p>
+  <p>8.2.2- Quando não existente, providenciar a confecção de nova placa de identificação e instalar em local de fácil visualização conforme item 13.5.1.</p>
+
+  <img class="equipment-photo" style="max-height:55mm" src="{{foto_placa}}" alt="Placa de identificação">
+  <div class="photo-note">Registro fotográfico – placa de identificação</div>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 8 - VÁLVULA / MANÔMETRO
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <div class="sub">8.3- Válvula de Segurança</div>
+  <p>8.3.1- <b>[PSV]</b> O vaso possui uma válvula de segurança tipo mola, pressão de calibração <b>{{pressao_psv}} Kgf/cm²</b>, instalada e aferida, e está em conformidade com a PMTA do vaso de acordo com o item 13.5.1.3a).</p>
+
+  <img class="equipment-photo" style="max-height:70mm" src="{{foto_valvula}}" alt="Válvula de segurança">
+  <div class="photo-note">Registro fotográfico – válvula de segurança</div>
+
+  <div class="sub">8.4- Manômetro e Teste de Estanqueidade</div>
+  <p>8.4.1- O manômetro instalado é do tipo <b>{{tipo_manometro}}</b> com escala de <b>{{escala_manometro}}</b>.</p>
+  <p>8.4.2- Teste de estanqueidade: Pressão de teste: <b>[{{pressao_teste}}]</b> kgf/cm² &nbsp; Tempo de teste: <b>{{tempo_teste}}</b> minutos.</p>
+
+  <img class="equipment-photo" style="max-height:70mm" src="{{foto_manometro}}" alt="Manômetro">
+  <div class="photo-note">Registro fotográfico – manômetro</div>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 9 - END / MEDIÇÃO DE ESPESSURA
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">9. Ensaios Não Destrutivos - END e Inspeção</h2>
+  <div class="sub">9.1- MEDIÇÃO DE ESPESSURA DE CHAPA POR ULTRASSOM</div>
+  <p>Ensaio realizado na parte externa do equipamento, utilizando-se o aparelho <b>{{aparelho_ultrassom}}</b>, com cabeçote <b>{{cabecote}}</b> e velocidade de <b>{{velocidade_sonica}} m/s</b>. Os registros obtidos estão na tabela em anexo.</p>
+  <p>As espessuras mínimas encontradas foram as seguintes:</p>
+  <table class="grid exams">
+    <tr><th colspan="2">CASCOS</th><th colspan="2">TAMPOS</th></tr>
+    <tr><th>Min.</th><th>Máx.</th><th>Min.</th><th>Máx.</th></tr>
+    <tr>
+      <td>{{esp_min_casco}}[mm]</td><td>{{esp_max_casco}}[mm]</td>
+      <td>{{esp_min_tampo}}[mm]</td><td>{{esp_max_tampo}}[mm]</td>
+    </tr>
+  </table>
+  <p class="small">Registro: <b>{{registro_pontos}}</b> [unid.] &nbsp; Anos de Operação: <b>[{{anos_operacao}} anos]</b> &nbsp; Taxa de Corrosão: <b>(TC) {{taxa_corrosao}}</b></p>
+
+  <p>A integridade do vaso de pressão foi analisada pelo ensaio de ultrassom, onde apresentou espessuras uniformes, não sendo detectadas perdas de espessura significativas para calcular nova PMTA; portanto, nenhum resultado determinante para uma condenação ou reparo no equipamento.</p>
+  <p>Todo o vaso deve ser medido nos pontos de controle de registro de medições e seu mapeamento. Se uma perda excessiva de espessura for detectada (taxa de corrosão elevada ou vaso com espessura próxima da espessura mínima), novos pontos devem ser acrescentados à pesquisa.</p>
+  <p>A medição de espessura deve seguir uma periodicidade que pode coincidir com a inspeção externa ou interna do vaso. Essa periodicidade deve ser definida pelo PLH e não deve ser maior que o menor valor entre a metade da vida remanescente do vaso ou o prazo estabelecido para a próxima inspeção.</p>
+
+  <div class="sub center">MAPA DE MEDIÇÃO DE CHAPA POR ULTRASSOM</div>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 10 - MAPA / VIDA ÚTIL / RESULTADO
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <div class="sub center">MAPA DE MEDIÇÃO DE ESPESSURA</div>
+  <table class="mapa">
+    <tr>
+      <th class="id">ID</th><th class="loc">LOCAL</th><th>0°/180°</th><th>90°/270°</th>
+      <th class="loc">LOCAL</th><th>0°/180°</th><th>90°/270°</th>
+    </tr>
+    <tr><td class="id">1</td><td class="loc">TP. SUP.</td><td>{{med_01}}</td><td>{{med_02}}</td><td class="loc">TP. INF.</td><td>{{med_03}}</td><td>{{med_04}}</td></tr>
+    <tr><td class="id">2</td><td class="loc">CASCO</td><td>{{med_05}}</td><td>{{med_06}}</td><td class="loc">CASCO</td><td>{{med_07}}</td><td>{{med_08}}</td></tr>
+    <tr><td class="id">3</td><td class="loc">CASCO</td><td>{{med_09}}</td><td>{{med_10}}</td><td class="loc">CASCO</td><td>{{med_11}}</td><td>{{med_12}}</td></tr>
+    <tr><td class="id">4</td><td class="loc">CASCO</td><td>{{med_13}}</td><td>{{med_14}}</td><td class="loc">CASCO</td><td>{{med_15}}</td><td>{{med_16}}</td></tr>
+    <tr><td class="id">5</td><td class="loc">CASCO</td><td>{{med_17}}</td><td>{{med_18}}</td><td class="loc">TP. INF.</td><td>{{med_19}}</td><td>{{med_20}}</td></tr>
+  </table>
+
+  <div class="sub center" style="margin-top:6mm">CÁLCULO DE VIDA ÚTIL DO VASO DE PRESSÃO</div>
+  <table class="life">
+    <tr>
+      <th>ID</th><th>LOCAL</th><th>Esp. Min.<br>Requerida</th><th>Esp. Min.<br>Encontrada</th>
+      <th>Tx. Corrosão<br>Anual</th><th>Sobre<br>Espessura</th><th>Vida<br>Remanescente<br>(anos)</th>
+    </tr>
+    <tr><td>1</td><td>{{local_1}}</td><td>{{req_1}}</td><td>{{enc_1}}</td><td>{{tx_1}}</td><td>{{sob_1}}</td><td>{{vida_1}}</td></tr>
+    <tr><td>2</td><td>{{local_2}}</td><td>{{req_2}}</td><td>{{enc_2}}</td><td>{{tx_2}}</td><td>{{sob_2}}</td><td>{{vida_2}}</td></tr>
+    <tr><td>3</td><td>{{local_3}}</td><td>{{req_3}}</td><td>{{enc_3}}</td><td>{{tx_3}}</td><td>{{sob_3}}</td><td>{{vida_3}}</td></tr>
+  </table>
+  <p class="small"><b>NOTA:</b> Unidade de medidas em milímetros (mm).</p>
+
+  <div class="result-box">RESULTADO DAS MEDIÇÕES DE ESPESSURA</div>
+  <table class="grid exams">
+    <tr>
+      <td style="width:50%"><span class="check">{{mark_aprovado}}</span> APROVADO</td>
+      <td><span class="check">{{mark_reprovado}}</span> REPROVADO</td>
+    </tr>
+  </table>
+  <p style="margin-top:4mm">Mediante os cálculos de vida remanescente, <b>AFIRMO</b> que o vaso de pressão opera em segurança com a pressão de trabalho de <b>{{pressao_trabalho}} Kgf/cm²</b> por <b>{{vida_remanescente}} anos</b>.</p>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 11 - EQUIPAMENTOS / RECOMENDAÇÕES
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">10. Equipamentos Utilizados na Inspeção</h2>
+  <table class="grid small">
+    <tr>
+      <th>APARELHO / Nº SÉRIE</th><th>ACOPLANTE</th><th>PROCEDIMENTO</th>
+      <th>BLOCO DE REFERÊNCIA</th><th>TEMP. SUPERFÍCIE (ºC)</th>
+    </tr>
+    <tr>
+      <td>{{aparelho_ultrassom}} {{serie_aparelho}}</td><td>{{acoplante}}</td><td>{{procedimento}}</td>
+      <td>{{bloco_referencia}}</td><td>{{temp_superficie}}</td>
+    </tr>
+    <tr>
+      <th>EVENTOS</th><th>SUPERFÍCIE</th><th>CABEÇOTE</th><th>VELOCIDADE SÔNICA</th><th>ESP. / BL. PADRÃO</th>
+    </tr>
+    <tr>
+      <td>{{eventos}}</td><td>{{superficie}}</td><td>{{cabecote}}</td><td>{{velocidade_sonica}} m/s</td><td>{{esp_bl_padrao}}</td>
+    </tr>
+    <tr>
+      <th>CÂMERA</th><th>MARCA</th><th>SÉRIE</th><th>MONITOR</th><th>MODELO</th>
+    </tr>
+    <tr>
+      <td>{{camera}}</td><td>{{marca_camera}}</td><td>{{serie_camera}}</td><td>{{monitor}}</td><td>{{modelo_camera}}</td>
+    </tr>
+  </table>
+
+  <h2 class="band blue">11. Recomendações Necessárias</h2>
+  <p>12.1- Manter os instrumentos de segurança calibrados (manômetro e válvula de segurança) conforme NR 13.5.3.2. Este vaso foi construído para armazenamento de ar, com temperatura inferior a 100 ºC.</p>
+  <p>12.2- <b>[RGI]</b> O vaso de pressão não deve ser operado acima da PMTA; tal procedimento constitui risco grave e iminente.</p>
+  <p>12.3- O “Registro de Segurança” deve ser constituído por livros de páginas numeradas, pastas ou sistema informatizado, ou não, com confiabilidade equivalente, onde serão registradas:</p>
+  <p style="padding-left:6mm">a) todas as ocorrências importantes capazes de influir nas condições de segurança do vaso de pressão;</p>
+  <p style="padding-left:6mm">b) as ocorrências de inspeção de segurança inicial, periódica e extraordinária, devendo constar a condição operacional do vaso, o nome legível e assinatura do PLH.</p>
+  <p>12.4- Jamais se devem executar reparos ou serviços de solda em vasos de pressão sem acompanhamento de profissional legalmente habilitado ou do fabricante. Somente podem-se executar reparos ou serviços de solda mediante um projeto de alteração ou reparo <b>[PAR]</b> concebido por profissional legalmente habilitado segundo a norma NR-13.</p>
+  <p>12.5- A instalação, manutenção e a operação do vaso de pressão devem ser realizadas em conformidade com a norma NR-13 do MTE. 13.5.2.2. Vasos de pressão instalados em ambientes fechados:</p>
+  <p style="padding-left:6mm">a) dispor de pelo menos 2 saídas amplas, permanentemente desobstruídas, sinalizadas e dispostas em direções distintas;</p>
+  <p style="padding-left:6mm">b) dispor de acesso fácil e seguro para as atividades de manutenção, operação e inspeção;</p>
+  <p style="padding-left:6mm">c) dispor de ventilação permanente com entradas de ar que não possam ser bloqueadas;</p>
+  <p style="padding-left:6mm">d) dispor de iluminação conforme normas oficiais vigentes;</p>
+  <p style="padding-left:6mm">e) possuir sistema de iluminação de emergência; 13.5.2.3 Quando o vaso de pressão for instalado em ambientes abertos, a instalação deve satisfazer as alíneas “a”, “b”, “d” e “e” do item 13.5.2.2;</p>
+  <p>12.6- Caberá ao usuário final do equipamento manter identificada a documentação específica de acordo com a norma NR-13 do MTE;</p>
+  <p>12.7- Providenciar e/ou deixar disponível o projeto de instalação, conforme NR 13.5.2.5.</p>
+  <p>12.8- Manter o reservatório despressurizado no final do trabalho;</p>
+  <p>12.9- Instalar placa auxiliar com a categoria do vaso de pressão. <b>CAT. {{categoria_v}}</b></p>
+  <p>12.10- Providenciar a pintura do vaso de pressão.</p>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 12 - CONCLUSÃO
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">12. Conclusão</h2>
+  <p>Atendendo às determinações técnicas constantes na NBR 222 da Associação Brasileira de Normas Técnicas-ABNT e Norma Regulamentadora NR-13 (Caldeiras, Vasos de Pressão, Tubulações e Tanques Metálicos de Armazenamento), expedida através da Portaria MTb nº 1084, de 28 de setembro de 2007, assim posteriormente publicada no Diário Oficial da União-DOU em 29 de setembro de 2007.</p>
+  <p>Procedeu-se à inspeção extraordinária externa, medição de espessura por ultrassom e inspeção interna por imagem no vaso de pressão.</p>
+  <p><b>[TH]</b> Teste hidrostático: não foi apresentada documentação da fase de fabricação do vaso. Na data da inspeção já se encontrava em operação, onde, por experiência e histórico operacional, este PLH decidiu que não há necessidade de realização do TH, pois os Ensaios Não Destrutivos (E.N.D) aplicados a um programa e plano de inspeções mantêm o vaso apto à operação, de acordo com o item 13.5.4.3.1. b). Conforme os itens 13.5.1.3 e 13.5.1.4 da NR-13, o vaso de pressão deve possuir placa de identificação legível, com sua categoria e número de identificação (TAG), instalada em local visível e de fácil acesso. Caso não exista, recomenda-se confeccionar e instalar a placa conforme o item 13.5.1.3 da mesma norma.</p>
+  <p>Havendo ocorrência de vazamento, incêndio ou explosão envolvendo equipamentos abrangidos na NR-13 que tenha como consequência uma das situações listadas, o empregador deve comunicar ao órgão regional do Ministério do Trabalho e Emprego e ao sindicato da categoria profissional predominante no estabelecimento, de acordo com o item 13.3.11.</p>
+  <p style="padding-left:6mm">a) Morte de trabalhador(es);</p>
+  <p style="padding-left:6mm">b) Acidentes que implicaram em necessidade de internação hospitalar de trabalhador(es);</p>
+  <p style="padding-left:6mm">c) Eventos de grande proporção.</p>
+
+  <p style="margin-top:5mm">Conforme Norma ABNT NBR 15417 e NR-13, afirmo que o vaso de pressão <b>{{descricao_reservatorio}}</b> do fabricante <b>{{fabricante}}</b>, série <b>{{numero_serie}}</b>, TAG <b>{{tag}}</b>, encontra-se <b>{{resultado_conclusao}}</b> para prosseguir em operação até a data da próxima inspeção, de acordo com o item 4.0 deste documento, desde que as exigências de melhorias e recomendações escritas no item 11 deste documento sejam todas atendidas.</p>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     PÁGINA 13 - PRÓXIMA INSPEÇÃO / RESPONSABILIDADE TÉCNICA
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">13. Data para Próxima Inspeção</h2>
+  <p>Deverá ser realizada nova inspeção (Externa) <b>{{prazo_proxima}}</b> meses a partir da emissão deste documento.</p>
+  <p>Caso seja feita alguma manutenção com solda ou alterando a característica do vaso de pressão, este laudo perderá sua validade conforme descrito no item 13.5.4.11 da NR-13, sendo necessária nova inspeção e realização de teste hidrostático.</p>
+
+  <div class="sub center">INSPEÇÕES REALIZADAS</div>
+  <table class="grid exams">
+    <tr><th>EXAME EXTERNO</th><th>EXAME INTERNO</th><th>ESTANQUEIDADE</th><th>TESTE HIDROSTÁTICO</th></tr>
+    <tr><td>{{realizado_externo}}</td><td>{{realizado_interno}}</td><td>{{realizado_estanqueidade}}</td><td>{{realizado_hidrostatico}}</td></tr>
+    <tr><td>{{data_inspecao}}</td><td>{{data_inspecao}}</td><td>{{data_inspecao}}</td><td>{{data_hidrostatico}}</td></tr>
+    <tr><th colspan="4">{{resultado_inspecoes}}</th></tr>
+  </table>
+
+  <div class="sub center">PRÓXIMAS INSPEÇÕES</div>
+  <table class="grid exams">
+    <tr><th>EXAME EXTERNO</th><th>EXAME INTERNO</th><th>ESTANQUEIDADE</th><th>TESTE HIDROSTÁTICO</th></tr>
+    <tr><td>{{proxima_externa}}</td><td>{{proxima_interna}}</td><td>{{proxima_estanqueidade}}</td><td>{{proxima_hidrostatico}}</td></tr>
+  </table>
+
+  <h2 class="band blue">14. Responsabilidade Técnica</h2>
+  <div class="sign-block">
+    <div class="line"></div>
+    <div class="name">{{nome_responsavel}}</div>
+    <div class="role">Engenheiro Mecânico</div>
+    <div class="role">Engenheiro de Segurança do Trabalho</div>
+    <div class="role">Engenheiro de Inspeção e Dimensionamento conforme NR-13</div>
+    <div class="role">CREA/SP: {{crea}}</div>
+    <div class="role">VISTO PE: {{visto_pe}} &nbsp; VISTO MS: {{visto_ms}}</div>
+  </div>
+  <div class="art-big">ART: {{art}}</div>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     ANEXO I - PLACA DE IDENTIFICAÇÃO
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <div class="annex-sep" style="height:auto">
+    <div class="n">ANEXO I</div>
+    <div class="t">Placa de Identificação do Vaso de Pressão</div>
+  </div>
+
+  <table class="plate" style="margin-top:6mm">
+    <tr><th>CÓDIGO DE LOCALIZAÇÃO</th><td>{{codigo_localizacao}}</td></tr>
+    <tr><th>DESCRIÇÃO</th><td>{{equipamento_descricao}}</td></tr>
+    <tr><th>SÉRIE</th><td>{{numero_serie}}</td></tr>
+    <tr><th>CÓDIGO DE PROJETO</th><td>{{codigo_projeto}}</td></tr>
+    <tr><th>PRESSÃO DE PROJETO</th><td>{{pressao_projeto}} Kgf/cm²</td></tr>
+    <tr><th>TEMPERATURA DE PROJETO</th><td>{{temperatura_projeto}} ºC</td></tr>
+    <tr><th>PRESSÃO OPERAÇÃO</th><td>{{pressao_operacao}} Kgf/cm²</td></tr>
+    <tr><th>TEMPERATURA DE OPERAÇÃO</th><td>{{temperatura_operacao}} ºC</td></tr>
+    <tr><th>PRESSÃO MÁX. TRAB. ADMISSÍVEL (PMTA)</th><td>{{pmta}} Kgf/cm²</td></tr>
+    <tr><th>TAMPO ESQ</th><td>{{tampo_esq}}</td></tr>
+    <tr><th>PRESSÃO TESTE HIDROSTÁTICO</th><td>{{pth}} Kgf/cm²</td></tr>
+    <tr><th>TAMPO DIR</th><td>{{tampo_dir}}</td></tr>
+    <tr><th>ESPESSURA NOMINAL CASCO</th><td>{{espessura_nominal_casco}} mm</td></tr>
+    <tr><th>ESPESSURA NOMINAL TAMPOS</th><td>{{espessura_nominal_tampos}} mm</td></tr>
+    <tr><th>VOLUME</th><td>{{volume_litros}} L</td></tr>
+    <tr><th>EFICIÊNCIA DE SOLDA</th><td>{{eficiencia_solda}}</td></tr>
+    <tr><th>FLUIDO</th><td>{{fluido}}</td></tr>
+    <tr><th>CLASSE / GRUPO POT. RISCO / CATEGORIA</th><td>{{classe}} / {{grupo}} / {{categoria}}</td></tr>
+    <tr><th>FABRICANTE</th><td>{{fabricante}}</td></tr>
+    <tr><th>ANO DE FABRICAÇÃO</th><td>{{data_fabricacao}}</td></tr>
+    <tr><th>EMPRESA DE INSPEÇÃO</th><td>{{empresa_inspetora}}</td></tr>
+    <tr><th>CNPJ</th><td>{{cnpj_inspetora}}</td></tr>
+    <tr><th>WWW</th><td>{{site_inspetora}}</td></tr>
+  </table>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     ANEXO II - CERTIFICADO APARELHO DE MEDIÇÃO DE ESPESSURA
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <div class="annex-sep" style="height:auto">
+    <div class="n">ANEXO II</div>
+    <div class="t">Certificado do Aparelho de Medição de Espessura por Ultrassom</div>
+  </div>
+  <img class="annex-img" src="{{imagem_anexo_ii}}" alt="Certificado do aparelho de medição de espessura">
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     ANEXO III - CERTIFICADO RBC MANÔMETRO PADRÃO
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <div class="annex-sep" style="height:auto">
+    <div class="n">ANEXO III</div>
+    <div class="t">Certificado RBC INMETRO do Manômetro Digital Padrão</div>
+  </div>
+  <img class="annex-img" src="{{imagem_anexo_iii}}" alt="Certificado RBC do manômetro padrão">
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     ANEXO IV - BOMBA COMPARATIVA
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <div class="annex-sep" style="height:auto">
+    <div class="n">ANEXO IV</div>
+    <div class="t">Certificado da Bomba Comparativa de Calibração</div>
+  </div>
+  <img class="annex-img" src="{{imagem_anexo_iv}}" alt="Certificado da bomba comparativa">
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     ANEXO V - CERTIFICADO DE CALIBRAÇÃO DO MANÔMETRO
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">Certificado de Calibração - Manômetro Nº {{numero_certificado_manometro}}</h2>
+  <table class="fields">
+    <tr><th>Cliente:</th><td>{{cliente_razao_social}}</td></tr>
+    <tr><th>CNPJ:</th><td>{{cliente_cnpj}}</td></tr>
+    <tr><th>Endereço:</th><td>{{cliente_endereco}} Nº {{cliente_numero}} - CEP: {{cliente_cep}}</td></tr>
+    <tr><th>Cidade/Estado:</th><td>{{cliente_cidade}}/{{cliente_uf}}</td></tr>
+    <tr><th>Instrumento:</th><td>Manômetro</td></tr>
+    <tr><th>Nº de série/lote:</th><td>{{serie_manometro}}</td></tr>
+    <tr><th>Fabricante:</th><td>{{fabricante_manometro}}</td></tr>
+    <tr><th>Intervalo Nominal:</th><td>{{escala_manometro}}</td></tr>
+    <tr><th>Local instalado:</th><td>{{local_instalacao}}</td></tr>
+  </table>
+
+  <table class="grid small" style="margin-top:3mm">
+    <tr><th>Indicação Manômetro (Kgf/cm²)</th><th>1º Ciclo Carrego</th><th>1º Ciclo Descarrego</th><th>2º Ciclo Carrego</th><th>2º Ciclo Descarrego</th><th>Erro médio %</th></tr>
+    <tr><td>0,00</td><td>{{cal_00a}}</td><td>{{cal_00b}}</td><td>{{cal_00c}}</td><td>{{cal_00d}}</td><td>{{erro_00}}</td></tr>
+    <tr><td>5,00</td><td>{{cal_05a}}</td><td>{{cal_05b}}</td><td>{{cal_05c}}</td><td>{{cal_05d}}</td><td>{{erro_05}}</td></tr>
+    <tr><td>10,00</td><td>{{cal_10a}}</td><td>{{cal_10b}}</td><td>{{cal_10c}}</td><td>{{cal_10d}}</td><td>{{erro_10}}</td></tr>
+    <tr><td>17,00</td><td>{{cal_17a}}</td><td>{{cal_17b}}</td><td>{{cal_17c}}</td><td>{{cal_17d}}</td><td>{{erro_17}}</td></tr>
+  </table>
+
+  <p style="margin-top:4mm"><b>RESULTADOS</b></p>
+  <p>Erro máximo encontrado: <b>{{erro_maximo}}</b></p>
+  <p>Erro máximo admissível: <b>3%</b></p>
+  <p>Validade do certificado: <b>{{validade}}</b></p>
+
+  <div class="sign-block">
+    <div class="line"></div>
+    <div class="name">{{nome_responsavel}}</div>
+    <div class="role">Engenheiro Mecânico · CREA/SP {{crea}}</div>
+  </div>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     ANEXO VI - CERTIFICADO DE AFERIÇÃO PSV
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <h2 class="band blue">Certificado de Calibração PSV - Nº {{numero_certificado_psv}}</h2>
+  <table class="fields">
+    <tr><th>Cliente:</th><td>{{cliente_razao_social}}</td></tr>
+    <tr><th>CNPJ:</th><td>{{cliente_cnpj}}</td></tr>
+    <tr><th>Endereço:</th><td>{{cliente_endereco}} Nº {{cliente_numero}} - CEP: {{cliente_cep}}</td></tr>
+    <tr><th>Cidade/Estado:</th><td>{{cliente_cidade}}/{{cliente_uf}}</td></tr>
+    <tr><th>Instrumento:</th><td>Válvula de segurança</td></tr>
+    <tr><th>Nº de série/lote:</th><td>{{serie_psv}}</td></tr>
+    <tr><th>Fabricante:</th><td>{{fabricante_psv}}</td></tr>
+    <tr><th>Modelo:</th><td>{{modelo_psv}}</td></tr>
+    <tr><th>Pressão de Abertura:</th><td>{{pressao_abertura_psv}}</td></tr>
+    <tr><th>Local instalado:</th><td>{{local_instalacao}}</td></tr>
+  </table>
+
+  <p style="margin-top:4mm"><b>Método Utilizado</b></p>
+  <p>A válvula foi testada em bancada, testando seu funcionamento e a pressão de abertura, bem como a ausência de vazamentos.</p>
+  <p>A válvula foi calibrada usando um instrumento padrão com rastreabilidade do INMETRO.</p>
+  <p>As partes visuais da válvula como mola, fuso, castelo e reparo estão em boas condições de uso.</p>
+  <p><b>Pressão de Abertura: {{pressao_abertura_psv}}</b></p>
+
+  <p style="margin-top:4mm"><b>Resultados:</b></p>
+  <p>A válvula abriu em um valor menor que a PMTA do vaso de pressão em que está instalada. Portanto está <b>APROVADA</b> para seguir em operação.</p>
+  <p>Validade: <b>{{validade}}</b></p>
+
+  <div class="sign-block">
+    <div class="line"></div>
+    <div class="name">{{nome_responsavel}}</div>
+    <div class="role">Engenheiro Mecânico · CREA/SP {{crea}}</div>
+  </div>
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+<!-- ============================================================
+     ANEXO VII - ART
+     ============================================================ -->
+<section class="page">
+  <header class="doc-header">
+    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
+    <div class="dh-center">
+      <div class="dh-lti">LTI- {{tag_laudo}}</div>
+      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
+      <div class="dh-sub">EXTRAORDINÁRIA</div>
+      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
+    </div>
+    <div class="dh-right">
+      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
+      <div>DATA: {{data_inspecao}}</div>
+      <div>VALIDADE: {{validade}}</div>
+    </div>
+  </header>
+
+  <div class="annex-sep" style="height:auto">
+    <div class="n">ANEXO VII</div>
+    <div class="t">Anotação de Responsabilidade Técnica (ART)</div>
+  </div>
+  <img class="annex-img" src="{{imagem_anexo_vii}}" alt="ART">
+
+  <footer class="doc-footer">
+    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
+    <div>{{id_laudo}}</div>
+  </footer>
+</section>
+
+</body>
+</html>
