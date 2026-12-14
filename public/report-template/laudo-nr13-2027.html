@@ -237,18 +237,12 @@
   .compact .grid{font-size:8.4pt;margin-bottom:1.2mm}
   .compact .grid th,.compact .grid td{padding:.7mm 1.2mm}
   .compact .sub{margin:1.5mm 0 .6mm}
+  .page.geo{padding:0}
+  .page.geo svg{display:block;width:100%;height:100%}
 </style>
 </head>
+
 <body>
-
-<div class="screen-only">
-  <b>Template A4 pronto para impressão.</b> Abra no navegador e use <i>Imprimir → Salvar como PDF</i> (papel A4, margens “Nenhuma”, marcar “Gráficos de plano de fundo”).
-  Substitua as variáveis <code>{{...}}</code> pelos dados da inspeção.
-</div>
-
-<!-- ============================================================
-     PÁGINA 1 - CAPA
-     ============================================================ -->
 <section class="page cover">
   <img class="cover-bg" src="{{imagem_fundo_capa}}" alt="">
   <div class="cover-shade"></div>
@@ -276,10 +270,6 @@
     </div>
   </div>
 </section>
-
-<!-- ============================================================
-     PÁGINA 2 - CERTIFICADO DA INSPEÇÃO DE SEGURANÇA
-     ============================================================ -->
 <section class="page">
   <div class="cert-frame">
     <div class="cert-head">
@@ -318,640 +308,17 @@
     </div>
   </div>
 </section>
-
-<!-- ============================================================
-     PÁGINA 3 - FOLHA DE TÍTULO
-     ============================================================ -->
-<section class="page">
-  <div class="tp-title">
-    <div class="k">Título:</div>
-    <h1>Laudo Técnico de Inspeção Extraordinária para<br>Atendimento da NR 13.</h1>
-  </div>
-
-  <div class="tp-sub">
-    <span class="k">Subtítulo:</span><br>
-    {{subtitulo_inspecao}}
-  </div>
-
-  <div class="tp-eq">
-    <div class="k">Equipamento:</div>
-    <div class="n">{{equipamento_descricao}}</div>
-    <div class="tp-meta">
-      Fabricante: {{fabricante}}<br>
-      Série: {{numero_serie}} - TAG- {{tag}}
-    </div>
-  </div>
-
-  <div class="center"><span class="cat-badge">CAT. {{categoria_v}}</span></div>
-
-  <img class="equipment-photo" src="{{foto_equipamento}}" alt="Foto do equipamento">
-  <div class="photo-note">Registro fotográfico do equipamento inspecionado</div>
-
-  <div class="tp-foot">
-    <div>
-      <div class="k" style="font-weight:700">Cliente:</div>
-      <img class="client-logo" src="{{logo_cliente}}" alt="{{cliente_razao_social}}">
-    </div>
-    <div class="tp-place">{{cliente_cidade}} – {{cliente_uf}} / {{data_inspecao_curta}}</div>
-  </div>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 4 - ÍNDICE
-     ============================================================ -->
-<section class="page">
-  <h2 class="band blue">Índice</h2>
-  <table class="toc">
-    <tr><td class="t">1. SOLICITANTE</td><td class="dots"></td><td class="pg">1</td></tr>
-    <tr><td class="t">2. IDENTIFICAÇÃO DO VASO DE PRESSÃO</td><td class="dots"></td><td class="pg">1</td></tr>
-    <tr><td class="t">3. DADOS DO VASO DE PRESSÃO</td><td class="dots"></td><td class="pg">1</td></tr>
-    <tr><td class="t">4. DADOS DO PROJETO</td><td class="dots"></td><td class="pg">1</td></tr>
-    <tr><td class="t">5. PRAZO DAS PRÓXIMAS INSPEÇÕES DE ACORDO COM NR-13</td><td class="dots"></td><td class="pg">1</td></tr>
-    <tr><td class="t">6. CLASSIFICAÇÃO DO VASO DE PRESSÃO</td><td class="dots"></td><td class="pg">2</td></tr>
-    <tr><td class="t">7. EMPRESA INSPETORA OU PROFISSIONAL LEGALMENTE HABILITADOS</td><td class="dots"></td><td class="pg">2</td></tr>
-    <tr><td class="t">8. ANÁLISE DOS DOCUMENTOS</td><td class="dots"></td><td class="pg">2</td></tr>
-    <tr><td class="t">9. EXAMES REALIZADOS E ITENS INSPECIONADOS</td><td class="dots"></td><td class="pg">3</td></tr>
-    <tr><td class="t lvl2">9.1 EXAMES EXTERNOS E INTERNO</td><td class="dots"></td><td class="pg">3</td></tr>
-    <tr><td class="t lvl2">9.2 PLACA DE IDENTIFICAÇÃO</td><td class="dots"></td><td class="pg">3</td></tr>
-    <tr><td class="t lvl2">9.3 VÁLVULA DE SEGURANÇA</td><td class="dots"></td><td class="pg">3</td></tr>
-    <tr><td class="t lvl2">9.4 MANÔMETRO E TESTE DE ESTANQUEIDADE</td><td class="dots"></td><td class="pg">4</td></tr>
-    <tr><td class="t lvl2">9.5 VÁLVULA DE DESCARGA</td><td class="dots"></td><td class="pg">4</td></tr>
-    <tr><td class="t lvl2">9.6 EXAME INTERNO</td><td class="dots"></td><td class="pg">5</td></tr>
-    <tr><td class="t">10. ENSAIOS NÃO DESTRUTIVOS - END E INSPEÇÃO</td><td class="dots"></td><td class="pg">5</td></tr>
-    <tr><td class="t lvl2">10.1 MEDIÇÃO DE ESPESSURA POR ULTRASSOM</td><td class="dots"></td><td class="pg">5</td></tr>
-    <tr><td class="t">11. EQUIPAMENTOS UTILIZADOS NA INSPEÇÃO</td><td class="dots"></td><td class="pg">7</td></tr>
-    <tr><td class="t">12. RECOMENDAÇÕES NECESSÁRIAS</td><td class="dots"></td><td class="pg">7</td></tr>
-    <tr><td class="t">13. CONCLUSÃO</td><td class="dots"></td><td class="pg">8</td></tr>
-    <tr><td class="t">14. DATA PRÓXIMA INSPEÇÃO</td><td class="dots"></td><td class="pg">9</td></tr>
-    <tr><td class="t">15. RESPONSABILIDADE TÉCNICA</td><td class="dots"></td><td class="pg">9</td></tr>
-    <tr><td class="t">ANEXOS</td><td class="dots"></td><td class="pg">10</td></tr>
-    <tr><td class="t lvl2">MODELO DE PLACA DE IDENTIFICAÇÃO</td><td class="dots"></td><td class="pg">11</td></tr>
-    <tr><td class="t lvl2">CERTIFICADO DO APARELHO DE MEDIÇÃO DE ESPESSURA</td><td class="dots"></td><td class="pg">12;17</td></tr>
-    <tr><td class="t lvl2">CERTIFICADO DE CALIBRAÇÃO DA VÁLVULA DE SEGURANÇA</td><td class="dots"></td><td class="pg">18</td></tr>
-    <tr><td class="t lvl2">CERTIFICADO DE CALIBRAÇÃO DO MANÔMETRO</td><td class="dots"></td><td class="pg">19</td></tr>
-    <tr><td class="t lvl2">ANOTAÇÃO DE RESPONSABILIDADE TÉCNICA (ART)</td><td class="dots"></td><td class="pg">20</td></tr>
-  </table>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 5 - SOLICITANTE / IDENTIFICAÇÃO / DADOS / PROJETO / PRAZO
-     ============================================================ -->
-<section class="page compact">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <h2 class="band blue">Solicitante</h2>
-  <table class="fields">
-    <tr>
-      <th>CLIENTE:</th><td>{{cliente_razao_social}}</td>
-      <th>CNPJ:</th><td>{{cliente_cnpj}}</td>
-    </tr>
-    <tr>
-      <th>END:</th><td>{{cliente_endereco}} Nº {{cliente_numero}}</td>
-      <th>BAIRRO:</th><td>{{cliente_bairro}}</td>
-    </tr>
-    <tr>
-      <th>CIDADE:</th><td>{{cliente_cidade}}</td>
-      <th>UF-</th><td>{{cliente_uf}} &nbsp; CEP: {{cliente_cep}}</td>
-    </tr>
-  </table>
-
-  <h2 class="band blue">1. Identificação do Vaso de Pressão</h2>
-  <table class="fields">
-    <tr>
-      <th>EQUIPAMENTO:</th><td>{{equipamento_descricao}}</td>
-      <th>TAG:</th><td>{{tag}}</td>
-    </tr>
-    <tr>
-      <th>FABRICANTE:</th><td>{{fabricante}}</td>
-      <th>FLUIDO:</th><td>{{fluido}}</td>
-    </tr>
-    <tr>
-      <th>DATA DE FAB:</th><td>{{data_fabricacao}}</td>
-      <th>CÓDIGO DE PROJETO:</th><td>{{codigo_projeto}}</td>
-    </tr>
-    <tr>
-      <th>LOCAL DE INST:</th><td>{{local_instalacao}}</td>
-      <th>NORMA:</th><td>{{norma}}</td>
-    </tr>
-  </table>
-  <table class="grid">
-    <tr>
-      <th>CATEGORIA DO VASO DE PRESSÃO – NR13</th>
-      <th>CLASSE</th><th>GRUPO</th><th>CATEGORIA</th><th>CAT.</th>
-    </tr>
-    <tr>
-      <td class="val">{{norma}}</td>
-      <td class="val">{{classe}}</td><td class="val">{{grupo}}</td>
-      <td class="val">{{categoria}}</td><td class="val"><b>{{categoria_v}}</b></td>
-    </tr>
-  </table>
-
-  <h2 class="band blue">2. Dados do Vaso de Pressão</h2>
-  <div class="sub">CASCO:</div>
-  <table class="fields">
-    <tr>
-      <th>2.1- COMPRIMENTO ENTRE SOLDAS: [mm]</th><td>{{comprimento_soldas}}</td>
-      <th>2.2- Nº DE SÉRIE:</th><td>{{numero_serie}}</td>
-    </tr>
-    <tr>
-      <th>2.3- COMPRIMENTO TOTAL: [mm]</th><td>{{comprimento_total}}</td>
-      <th>2.4- FORMATO CILÍNDRICO:</th><td>{{formato}}</td>
-    </tr>
-    <tr>
-      <th>2.5- DIÂMETRO INTERNO: [mm]</th><td>{{diametro_interno}}</td>
-      <th>2.6- TIPO DE TAMPOS:</th><td>{{tipo_tampos}}</td>
-    </tr>
-    <tr>
-      <th>2.7- TIPOS DE UNIÕES:</th><td>{{tipo_unioes}}</td>
-      <td colspan="2"></td>
-    </tr>
-  </table>
-
-  <h2 class="band blue">3. Dados do Projeto</h2>
-  <table class="fields">
-    <tr><th>CÓDIGO DE CONSTRUÇÃO E NORMAS ADICIONAIS:</th><td>{{codigo_construcao}}</td></tr>
-  </table>
-  <table class="grid">
-    <tr><td class="lbl">3.1 – TIPO DE FLUÍDO:</td><td class="val">{{tipo_fluido}}</td><td class="unit"></td></tr>
-    <tr><td class="lbl">3.2 – VOLUME INTERNO:</td><td class="val">{{volume_litros}}</td><td class="unit">litros</td></tr>
-    <tr><td class="lbl">3.3 – PRESSÃO OPERAÇÃO:</td><td class="val">{{pressao_operacao}}</td><td class="unit">Kgf/cm²</td></tr>
-    <tr class="hl-yellow"><td class="lbl">3.4 – PRESSÃO MÁXIMA DE TRABALHO ADMISSÍVEL (PMTA):</td><td class="val">{{pmta}}</td><td class="unit">Kgf/cm²</td></tr>
-    <tr><td class="lbl">3.5 – PRESSÃO DE TESTE HIDROSTÁTICO (PTH):</td><td class="val">{{pth}}</td><td class="unit">Kgf/cm²</td></tr>
-    <tr><td class="lbl">3.6 – TEMPERATURA MÁXIMA DE PROJETO:</td><td class="val">{{temperatura_projeto}}</td><td class="unit">°C</td></tr>
-    <tr><td class="lbl">3.7 – OPERA VÁCUO?</td><td class="val">{{opera_vacuo}}</td><td class="unit"></td></tr>
-    <tr><td class="lbl">3.8 – TAMPO SUPERIOR</td><td class="val">{{tampo_superior}}</td><td class="unit"></td></tr>
-    <tr><td class="lbl">3.9 – TAMPO INFERIOR</td><td class="val">{{tampo_inferior}}</td><td class="unit"></td></tr>
-    <tr><td class="lbl">3.10 – CASCO</td><td class="val">{{casco_material}}</td><td class="unit"></td></tr>
-  </table>
-
-  <h2 class="band blue">4. Prazo das Próximas Inspeções de Acordo com NR-13</h2>
-  <table class="grid exams">
-    <tr><th colspan="4">EXAMES REALIZADOS</th></tr>
-    <tr>
-      <td>EXAME VISUAL EXTERNO</td><td>EXAME INTERNO</td>
-      <td>MEDIÇÃO ESPESSURA P/ ULTRASSOM</td><td>T. HIDROSTÁTICO</td>
-    </tr>
-    <tr>
-      <td>{{exame_visual_externo}}</td><td>{{exame_interno}}</td>
-      <td>{{medicao_ultrassom}}</td><td>{{teste_hidrostatico}}</td>
-    </tr>
-    <tr><th colspan="2">DATA DA INSPEÇÃO</th><th colspan="2">DATA DAS PRÓXIMAS INSPEÇÕES</th></tr>
-    <tr>
-      <td>EXAME EXTERNO</td><td>EXAME INTERNO</td>
-      <td>EXAME EXTERNO</td><td>EXAME INTERNO</td>
-    </tr>
-    <tr>
-      <td><b>CASCO:</b> {{data_inspecao}}</td><td>{{data_inspecao}}</td>
-      <td>{{proxima_externa}}</td><td>{{proxima_interna}}</td>
-    </tr>
-    <tr>
-      <td><b>TAMPO:</b> {{data_inspecao}}</td><td>{{data_inspecao}}</td>
-      <td>{{proxima_externa}}</td><td>{{proxima_interna}}</td>
-    </tr>
-  </table>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 6 - ANÁLISE DOCUMENTOS / CLASSIFICAÇÃO / EMPRESA
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <p>A empresa <b>{{cliente_razao_social}}</b> deve informar à <b>ENGSERV-ENGENHARIA E SERVIÇOS</b>, junto ao Profissional Legalmente Habilitado, sempre que for executar qualquer reparo ou alteração que venha a comprometer a segurança do vaso de pressão, meio ambiente e colaboradores.</p>
-  <p>A inspeção de segurança extraordinária foi constituída por exames externo e interno, conforme determinação e prazos máximos estabelecidos para estabelecimentos que não possuem SPIE, conforme item 13.5.4.5 da Norma NR-13.</p>
-
-  <h2 class="band blue">5. Classificação do Vaso de Pressão</h2>
-  <p>Os vasos de pressão são classificados em categorias segundo o tipo de fluído e o potencial em função do produto P.V, onde P é a pressão máxima de operação em MPa e V é o volume geométrico interno em m³ (Item 13.5.1.2).</p>
-  <table class="grid">
-    <tr>
-      <th>FLUÍDO DE SERVIÇO</th><th>CLASSE DO FLUÍDO</th>
-      <th>GRUPO</th><th>POT. DE RISCO</th><th>CATEGORIA</th>
-    </tr>
-    <tr>
-      <td>{{fluido}}</td><td>Classe {{classe}}</td>
-      <td>Grupo {{grupo}}</td><td>{{potencial_risco}}</td><td>{{categoria}}</td>
-    </tr>
-    <tr>
-      <th colspan="2">TIPO DE VASO DE PRESSÃO</th>
-      <th colspan="3">TIPO DE INSPEÇÃO EXECUTADA</th>
-    </tr>
-    <tr>
-      <td colspan="2">{{tipo_vaso}}</td>
-      <td colspan="3">{{tipo_inspecao}}</td>
-    </tr>
-  </table>
-
-  <h2 class="band blue">6. Empresa Inspetora / Profissional Legalmente Habilitado</h2>
-  <table class="fields">
-    <tr><th>EMPRESA:</th><td>{{empresa_inspetora}}</td><th>CNPJ:</th><td>{{cnpj_inspetora}}</td></tr>
-    <tr><th>IE:</th><td>{{ie_inspetora}}</td><th>END:</th><td>{{endereco_inspetora}} Nº {{numero_inspetora}}</td></tr>
-    <tr><th>BAIRRO:</th><td>{{bairro_inspetora}}</td><th>CIDADE:</th><td>{{cidade_inspetora}}</td></tr>
-    <tr><th>CEP:</th><td>{{cep_inspetora}}</td><th>ESTADO:</th><td>{{estado_inspetora}}</td></tr>
-    <tr><th>PLH RESPONSÁVEL:</th><td>{{nome_responsavel}}</td><th>CREA:</th><td>{{crea}}</td></tr>
-    <tr><th>CONTATO:</th><td>{{contato_inspetora}}</td><th>E-MAIL:</th><td>{{email_inspetora}}</td></tr>
-  </table>
-
-  <h2 class="band blue">7. Análise dos Documentos</h2>
-  <p><b>7.1</b>- O prontuário foi apresentado no local? <b>[{{status_prontuario}}]</b> – 13.6.4.1 Quando inexistente ou extraviado, o “Prontuário do Vaso de Pressão” deve ser reconstituído pelo proprietário com responsabilidade técnica do fabricante ou de “Profissional Habilitado”, citado no subitem 13.1.2.</p>
-  <p><b>7.2</b>- Livro de Registro de Segurança (Subitem 13.5.1.8 da NR-13) foi apresentado? <b>[{{status_rsv}}]</b> Resultado: <b>(RSV)</b> Registro de segurança do vaso está em conformidade com o item 13.5.1.8, livro com páginas numeradas.</p>
-  <p><b>7.3</b>- Projeto de Alteração e Reparos (Subitens 13.3.6 e 13.3.7 da NR-13). Resultado: <b>[{{status_par}}]</b> Não foram realizados reparos no vaso; não será necessário projeto de alteração ou reparo em conformidade com os itens 13.3.6 e 13.3.7.</p>
-  <p><b>7.4</b>- Relatório de Inspeção Anterior (Subitem 13.5.4.13 da NR-13). <b>[{{status_rti}}]</b> Resultado: <b>(RTI)</b> Relatório de Inspeção está EM CONFORMIDADE com o item 13.5.4.13.</p>
-  <p><b>7.5</b>- Possui certificados de calibração dos instrumentos de controle com validade em dia (Subitem 13.5.1.6 da NR-13)? <b>[{{status_ccs}}]</b> Resultado: <b>(CCS)</b> Certificados de calibração dos dispositivos de segurança foram apresentados, de acordo com o item 13.5.1.6.1. Deverá ser providenciado pelo cliente plano de manutenção e controle de calibração dos instrumentos, mantendo os registros arquivados de acordo com o item 13.5.1.6.1.</p>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 7 - EXAMES REALIZADOS (EXTERNO / PLACA)
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <h2 class="band blue">8. Exames Realizados</h2>
-  <div class="sub">8.1- EXAME EXTERNO</div>
-  <p>8.1.1- Vaso encontra-se instalado na área de coberta;</p>
-  <p>8.1.2- Dispõe de uma saída ampla e permanentemente desobstruída;</p>
-  <p>8.1.3- Dispõe de acesso fácil e seguro para as atividades de manutenção, operação e inspeção;</p>
-  <p>8.1.4- Não dispõe de iluminação conforme norma vigente NR-10.</p>
-
-  <img class="equipment-photo" style="max-height:70mm" src="{{foto_externo}}" alt="Exame externo">
-  <div class="photo-note">Registro fotográfico – exame externo</div>
-
-  <div class="sub">8.2- Placa de Identificação</div>
-  <p>8.2.1- <b>[PLA]</b> O vaso de pressão possui placa de identificação.</p>
-  <p>8.2.2- Quando não existente, providenciar a confecção de nova placa de identificação e instalar em local de fácil visualização conforme item 13.5.1.</p>
-
-  <img class="equipment-photo" style="max-height:55mm" src="{{foto_placa}}" alt="Placa de identificação">
-  <div class="photo-note">Registro fotográfico – placa de identificação</div>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 8 - VÁLVULA / MANÔMETRO
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <div class="sub">8.3- Válvula de Segurança</div>
-  <p>8.3.1- <b>[PSV]</b> O vaso possui uma válvula de segurança tipo mola, pressão de calibração <b>{{pressao_psv}} Kgf/cm²</b>, instalada e aferida, e está em conformidade com a PMTA do vaso de acordo com o item 13.5.1.3a).</p>
-
-  <img class="equipment-photo" style="max-height:70mm" src="{{foto_valvula}}" alt="Válvula de segurança">
-  <div class="photo-note">Registro fotográfico – válvula de segurança</div>
-
-  <div class="sub">8.4- Manômetro e Teste de Estanqueidade</div>
-  <p>8.4.1- O manômetro instalado é do tipo <b>{{tipo_manometro}}</b> com escala de <b>{{escala_manometro}}</b>.</p>
-  <p>8.4.2- Teste de estanqueidade: Pressão de teste: <b>[{{pressao_teste}}]</b> kgf/cm² &nbsp; Tempo de teste: <b>{{tempo_teste}}</b> minutos.</p>
-
-  <img class="equipment-photo" style="max-height:70mm" src="{{foto_manometro}}" alt="Manômetro">
-  <div class="photo-note">Registro fotográfico – manômetro</div>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 9 - END / MEDIÇÃO DE ESPESSURA
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <h2 class="band blue">9. Ensaios Não Destrutivos - END e Inspeção</h2>
-  <div class="sub">9.1- MEDIÇÃO DE ESPESSURA DE CHAPA POR ULTRASSOM</div>
-  <p>Ensaio realizado na parte externa do equipamento, utilizando-se o aparelho <b>{{aparelho_ultrassom}}</b>, com cabeçote <b>{{cabecote}}</b> e velocidade de <b>{{velocidade_sonica}} m/s</b>. Os registros obtidos estão na tabela em anexo.</p>
-  <p>As espessuras mínimas encontradas foram as seguintes:</p>
-  <table class="grid exams">
-    <tr><th colspan="2">CASCOS</th><th colspan="2">TAMPOS</th></tr>
-    <tr><th>Min.</th><th>Máx.</th><th>Min.</th><th>Máx.</th></tr>
-    <tr>
-      <td>{{esp_min_casco}}[mm]</td><td>{{esp_max_casco}}[mm]</td>
-      <td>{{esp_min_tampo}}[mm]</td><td>{{esp_max_tampo}}[mm]</td>
-    </tr>
-  </table>
-  <p class="small">Registro: <b>{{registro_pontos}}</b> [unid.] &nbsp; Anos de Operação: <b>[{{anos_operacao}} anos]</b> &nbsp; Taxa de Corrosão: <b>(TC) {{taxa_corrosao}}</b></p>
-
-  <p>A integridade do vaso de pressão foi analisada pelo ensaio de ultrassom, onde apresentou espessuras uniformes, não sendo detectadas perdas de espessura significativas para calcular nova PMTA; portanto, nenhum resultado determinante para uma condenação ou reparo no equipamento.</p>
-  <p>Todo o vaso deve ser medido nos pontos de controle de registro de medições e seu mapeamento. Se uma perda excessiva de espessura for detectada (taxa de corrosão elevada ou vaso com espessura próxima da espessura mínima), novos pontos devem ser acrescentados à pesquisa.</p>
-  <p>A medição de espessura deve seguir uma periodicidade que pode coincidir com a inspeção externa ou interna do vaso. Essa periodicidade deve ser definida pelo PLH e não deve ser maior que o menor valor entre a metade da vida remanescente do vaso ou o prazo estabelecido para a próxima inspeção.</p>
-
-  <div class="sub center">MAPA DE MEDIÇÃO DE CHAPA POR ULTRASSOM</div>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 10 - MAPA / VIDA ÚTIL / RESULTADO
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <div class="sub center">MAPA DE MEDIÇÃO DE ESPESSURA</div>
-  <table class="mapa">
-    <tr>
-      <th class="id">ID</th><th class="loc">LOCAL</th><th>0°/180°</th><th>90°/270°</th>
-      <th class="loc">LOCAL</th><th>0°/180°</th><th>90°/270°</th>
-    </tr>
-    <tr><td class="id">1</td><td class="loc">TP. SUP.</td><td>{{med_01}}</td><td>{{med_02}}</td><td class="loc">TP. INF.</td><td>{{med_03}}</td><td>{{med_04}}</td></tr>
-    <tr><td class="id">2</td><td class="loc">CASCO</td><td>{{med_05}}</td><td>{{med_06}}</td><td class="loc">CASCO</td><td>{{med_07}}</td><td>{{med_08}}</td></tr>
-    <tr><td class="id">3</td><td class="loc">CASCO</td><td>{{med_09}}</td><td>{{med_10}}</td><td class="loc">CASCO</td><td>{{med_11}}</td><td>{{med_12}}</td></tr>
-    <tr><td class="id">4</td><td class="loc">CASCO</td><td>{{med_13}}</td><td>{{med_14}}</td><td class="loc">CASCO</td><td>{{med_15}}</td><td>{{med_16}}</td></tr>
-    <tr><td class="id">5</td><td class="loc">CASCO</td><td>{{med_17}}</td><td>{{med_18}}</td><td class="loc">TP. INF.</td><td>{{med_19}}</td><td>{{med_20}}</td></tr>
-  </table>
-
-  <div class="sub center" style="margin-top:6mm">CÁLCULO DE VIDA ÚTIL DO VASO DE PRESSÃO</div>
-  <table class="life">
-    <tr>
-      <th>ID</th><th>LOCAL</th><th>Esp. Min.<br>Requerida</th><th>Esp. Min.<br>Encontrada</th>
-      <th>Tx. Corrosão<br>Anual</th><th>Sobre<br>Espessura</th><th>Vida<br>Remanescente<br>(anos)</th>
-    </tr>
-    <tr><td>1</td><td>{{local_1}}</td><td>{{req_1}}</td><td>{{enc_1}}</td><td>{{tx_1}}</td><td>{{sob_1}}</td><td>{{vida_1}}</td></tr>
-    <tr><td>2</td><td>{{local_2}}</td><td>{{req_2}}</td><td>{{enc_2}}</td><td>{{tx_2}}</td><td>{{sob_2}}</td><td>{{vida_2}}</td></tr>
-    <tr><td>3</td><td>{{local_3}}</td><td>{{req_3}}</td><td>{{enc_3}}</td><td>{{tx_3}}</td><td>{{sob_3}}</td><td>{{vida_3}}</td></tr>
-  </table>
-  <p class="small"><b>NOTA:</b> Unidade de medidas em milímetros (mm).</p>
-
-  <div class="result-box">RESULTADO DAS MEDIÇÕES DE ESPESSURA</div>
-  <table class="grid exams">
-    <tr>
-      <td style="width:50%"><span class="check">{{mark_aprovado}}</span> APROVADO</td>
-      <td><span class="check">{{mark_reprovado}}</span> REPROVADO</td>
-    </tr>
-  </table>
-  <p style="margin-top:4mm">Mediante os cálculos de vida remanescente, <b>AFIRMO</b> que o vaso de pressão opera em segurança com a pressão de trabalho de <b>{{pressao_trabalho}} Kgf/cm²</b> por <b>{{vida_remanescente}} anos</b>.</p>
-  <div class="stamp-wrap"><span class="stamp">APROVADO</span></div>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 11 - EQUIPAMENTOS / RECOMENDAÇÕES
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <h2 class="band blue">10. Equipamentos Utilizados na Inspeção</h2>
-  <table class="grid small">
-    <tr>
-      <th>APARELHO / Nº SÉRIE</th><th>ACOPLANTE</th><th>PROCEDIMENTO</th>
-      <th>BLOCO DE REFERÊNCIA</th><th>TEMP. SUPERFÍCIE (ºC)</th>
-    </tr>
-    <tr>
-      <td>{{aparelho_ultrassom}} {{serie_aparelho}}</td><td>{{acoplante}}</td><td>{{procedimento}}</td>
-      <td>{{bloco_referencia}}</td><td>{{temp_superficie}}</td>
-    </tr>
-    <tr>
-      <th>EVENTOS</th><th>SUPERFÍCIE</th><th>CABEÇOTE</th><th>VELOCIDADE SÔNICA</th><th>ESP. / BL. PADRÃO</th>
-    </tr>
-    <tr>
-      <td>{{eventos}}</td><td>{{superficie}}</td><td>{{cabecote}}</td><td>{{velocidade_sonica}} m/s</td><td>{{esp_bl_padrao}}</td>
-    </tr>
-    <tr>
-      <th>CÂMERA</th><th>MARCA</th><th>SÉRIE</th><th>MONITOR</th><th>MODELO</th>
-    </tr>
-    <tr>
-      <td>{{camera}}</td><td>{{marca_camera}}</td><td>{{serie_camera}}</td><td>{{monitor}}</td><td>{{modelo_camera}}</td>
-    </tr>
-  </table>
-
-  <h2 class="band blue">11. Recomendações Necessárias</h2>
-  <p>12.1- Manter os instrumentos de segurança calibrados (manômetro e válvula de segurança) conforme NR 13.5.3.2. Este vaso foi construído para armazenamento de ar, com temperatura inferior a 100 ºC.</p>
-  <p>12.2- <b>[RGI]</b> O vaso de pressão não deve ser operado acima da PMTA; tal procedimento constitui risco grave e iminente.</p>
-  <p>12.3- O “Registro de Segurança” deve ser constituído por livros de páginas numeradas, pastas ou sistema informatizado, ou não, com confiabilidade equivalente, onde serão registradas:</p>
-  <p style="padding-left:6mm">a) todas as ocorrências importantes capazes de influir nas condições de segurança do vaso de pressão;</p>
-  <p style="padding-left:6mm">b) as ocorrências de inspeção de segurança inicial, periódica e extraordinária, devendo constar a condição operacional do vaso, o nome legível e assinatura do PLH.</p>
-  <p>12.4- Jamais se devem executar reparos ou serviços de solda em vasos de pressão sem acompanhamento de profissional legalmente habilitado ou do fabricante. Somente podem-se executar reparos ou serviços de solda mediante um projeto de alteração ou reparo <b>[PAR]</b> concebido por profissional legalmente habilitado segundo a norma NR-13.</p>
-  <p>12.5- A instalação, manutenção e a operação do vaso de pressão devem ser realizadas em conformidade com a norma NR-13 do MTE. 13.5.2.2. Vasos de pressão instalados em ambientes fechados:</p>
-  <p style="padding-left:6mm">a) dispor de pelo menos 2 saídas amplas, permanentemente desobstruídas, sinalizadas e dispostas em direções distintas;</p>
-  <p style="padding-left:6mm">b) dispor de acesso fácil e seguro para as atividades de manutenção, operação e inspeção;</p>
-  <p style="padding-left:6mm">c) dispor de ventilação permanente com entradas de ar que não possam ser bloqueadas;</p>
-  <p style="padding-left:6mm">d) dispor de iluminação conforme normas oficiais vigentes;</p>
-  <p style="padding-left:6mm">e) possuir sistema de iluminação de emergência; 13.5.2.3 Quando o vaso de pressão for instalado em ambientes abertos, a instalação deve satisfazer as alíneas “a”, “b”, “d” e “e” do item 13.5.2.2;</p>
-  <p>12.6- Caberá ao usuário final do equipamento manter identificada a documentação específica de acordo com a norma NR-13 do MTE;</p>
-  <p>12.7- Providenciar e/ou deixar disponível o projeto de instalação, conforme NR 13.5.2.5.</p>
-  <p>12.8- Manter o reservatório despressurizado no final do trabalho;</p>
-  <p>12.9- Instalar placa auxiliar com a categoria do vaso de pressão. <b>CAT. {{categoria_v}}</b></p>
-  <p>12.10- Providenciar a pintura do vaso de pressão.</p>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 12 - CONCLUSÃO
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <h2 class="band blue">12. Conclusão</h2>
-  <p>Atendendo às determinações técnicas constantes na NBR 222 da Associação Brasileira de Normas Técnicas-ABNT e Norma Regulamentadora NR-13 (Caldeiras, Vasos de Pressão, Tubulações e Tanques Metálicos de Armazenamento), expedida através da Portaria MTb nº 1084, de 28 de setembro de 2007, assim posteriormente publicada no Diário Oficial da União-DOU em 29 de setembro de 2007.</p>
-  <p>Procedeu-se à inspeção extraordinária externa, medição de espessura por ultrassom e inspeção interna por imagem no vaso de pressão.</p>
-  <p><b>[TH]</b> Teste hidrostático: não foi apresentada documentação da fase de fabricação do vaso. Na data da inspeção já se encontrava em operação, onde, por experiência e histórico operacional, este PLH decidiu que não há necessidade de realização do TH, pois os Ensaios Não Destrutivos (E.N.D) aplicados a um programa e plano de inspeções mantêm o vaso apto à operação, de acordo com o item 13.5.4.3.1. b). Conforme os itens 13.5.1.3 e 13.5.1.4 da NR-13, o vaso de pressão deve possuir placa de identificação legível, com sua categoria e número de identificação (TAG), instalada em local visível e de fácil acesso. Caso não exista, recomenda-se confeccionar e instalar a placa conforme o item 13.5.1.3 da mesma norma.</p>
-  <p>Havendo ocorrência de vazamento, incêndio ou explosão envolvendo equipamentos abrangidos na NR-13 que tenha como consequência uma das situações listadas, o empregador deve comunicar ao órgão regional do Ministério do Trabalho e Emprego e ao sindicato da categoria profissional predominante no estabelecimento, de acordo com o item 13.3.11.</p>
-  <p style="padding-left:6mm">a) Morte de trabalhador(es);</p>
-  <p style="padding-left:6mm">b) Acidentes que implicaram em necessidade de internação hospitalar de trabalhador(es);</p>
-  <p style="padding-left:6mm">c) Eventos de grande proporção.</p>
-
-  <p style="margin-top:5mm">Conforme Norma ABNT NBR 15417 e NR-13, afirmo que o vaso de pressão <b>{{descricao_reservatorio}}</b> do fabricante <b>{{fabricante}}</b>, série <b>{{numero_serie}}</b>, TAG <b>{{tag}}</b>, encontra-se <b>{{resultado_conclusao}}</b> para prosseguir em operação até a data da próxima inspeção, de acordo com o item 4.0 deste documento, desde que as exigências de melhorias e recomendações escritas no item 11 deste documento sejam todas atendidas.</p>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     PÁGINA 13 - PRÓXIMA INSPEÇÃO / RESPONSABILIDADE TÉCNICA
-     ============================================================ -->
-<section class="page">
-  <header class="doc-header">
-    <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
-    <div class="dh-center">
-      <div class="dh-lti">LTI- {{tag_laudo}}</div>
-      <div class="dh-title">LAUDO TECNICO DE INSPEÇÃO</div>
-      <div class="dh-sub">EXTRAORDINÁRIA</div>
-      <div class="dh-sub">EM ATENDIMENTO NR 13</div>
-    </div>
-    <div class="dh-right">
-      <div>PÁGINA: {{pagina_atual}} / {{total_paginas}}</div>
-      <div>DATA: {{data_inspecao}}</div>
-      <div>VALIDADE: {{validade}}</div>
-    </div>
-  </header>
-
-  <h2 class="band blue">13. Data para Próxima Inspeção</h2>
-  <p>Deverá ser realizada nova inspeção (Externa) <b>{{prazo_proxima}}</b> meses a partir da emissão deste documento.</p>
-  <p>Caso seja feita alguma manutenção com solda ou alterando a característica do vaso de pressão, este laudo perderá sua validade conforme descrito no item 13.5.4.11 da NR-13, sendo necessária nova inspeção e realização de teste hidrostático.</p>
-
-  <div class="sub center">INSPEÇÕES REALIZADAS</div>
-  <table class="grid exams">
-    <tr><th>EXAME EXTERNO</th><th>EXAME INTERNO</th><th>ESTANQUEIDADE</th><th>TESTE HIDROSTÁTICO</th></tr>
-    <tr><td>{{realizado_externo}}</td><td>{{realizado_interno}}</td><td>{{realizado_estanqueidade}}</td><td>{{realizado_hidrostatico}}</td></tr>
-    <tr><td>{{data_inspecao}}</td><td>{{data_inspecao}}</td><td>{{data_inspecao}}</td><td>{{data_hidrostatico}}</td></tr>
-    <tr><th colspan="4">{{resultado_inspecoes}}</th></tr>
-  </table>
-
-  <div class="sub center">PRÓXIMAS INSPEÇÕES</div>
-  <table class="grid exams">
-    <tr><th>EXAME EXTERNO</th><th>EXAME INTERNO</th><th>ESTANQUEIDADE</th><th>TESTE HIDROSTÁTICO</th></tr>
-    <tr><td>{{proxima_externa}}</td><td>{{proxima_interna}}</td><td>{{proxima_estanqueidade}}</td><td>{{proxima_hidrostatico}}</td></tr>
-  </table>
-
-  <h2 class="band blue">14. Responsabilidade Técnica</h2>
-  <div class="sign-block">
-    <div class="line"></div>
-    <div class="name">{{nome_responsavel}}</div>
-    <div class="role">Engenheiro Mecânico</div>
-    <div class="role">Engenheiro de Segurança do Trabalho</div>
-    <div class="role">Engenheiro de Inspeção e Dimensionamento conforme NR-13</div>
-    <div class="role">CREA/SP: {{crea}}</div>
-    <div class="role">VISTO PE: {{visto_pe}} &nbsp; VISTO MS: {{visto_ms}}</div>
-  </div>
-  <div class="art-big">ART: {{art}}</div>
-
-  <footer class="doc-footer">
-    <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
-    <div>{{id_laudo}}</div>
-  </footer>
-</section>
-
-<!-- ============================================================
-     ANEXO I - PLACA DE IDENTIFICAÇÃO
-     ============================================================ -->
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{foto_equipamento}}" x="68.8" y="349.9" width="464.4" height="261.6" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="217.6" y="651.0" width="158.7" height="76.2" preserveAspectRatio="xMidYMid meet"/><text x="277.7" y="56.7" font-family="Arial" font-size="14.0" font-weight="700" fill="#000">Titulo:</text><text x="47.9" y="92.1" font-family="Arial" font-size="20.5" font-weight="700" fill="#000">LAÚDO TÉCNICO DE INSPEÇÃO EXTRAORDINÁRIA PARA</text><text x="173.7" y="117.2" font-family="Arial" font-size="20.5" font-weight="700" fill="#000">ATENDIMENTO DA NR 13.</text><text x="264.4" y="150.7" font-family="Arial" font-size="14.0" font-weight="700" fill="#000">Subtítulo:</text><text x="176.6" y="174.2" font-family="Arial" font-size="12.0" fill="#000">{{subtitulo_inspecao}}</text><text x="237.7" y="203.0" font-family="Arial" font-size="18.0" font-weight="700" fill="#000">EQUIPAMENTO:</text><text x="214.7" y="228.8" font-family="Arial" font-size="12.0" fill="#000">{{equipamento_descricao}}</text><text x="199.7" y="251.7" font-family="Arial" font-size="12.0" fill="#000">Fabricante: {{fabricante}}</text><text x="189.4" y="274.6" font-family="Arial" font-size="12.0" font-weight="700" fill="#000">Série: </text><text x="226.1" y="274.6" font-family="Arial" font-size="12.0" font-weight="700" fill="#000">{{numero_serie}} - TAG- {{tag}}</text><text x="252.2" y="320.6" font-family="Arial" font-size="36.0" font-weight="700" fill="#000">CAT. {{categoria_v}}</text><text x="265.0" y="646.6" font-family="Arial" font-size="14.0" font-weight="700" fill="#000">Cliente:</text><text x="201.5" y="753.3" font-family="Arial" font-size="13.0" fill="#000">{{cliente_cidade}} – {{cliente_uf}} / {{data_inspecao_curta}}</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><text x="270.5" y="80.7" font-family="Arial" font-size="16.0" font-weight="700" fill="#000">INDICE</text><text x="48.1" y="141.1" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">1. </text><text x="66.1" y="141.1" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">SOLICITANTE </text><text x="127.0" y="141.1" font-family="Arial" font-size="11.0" fill="#000">...................................................................................................................................................... 1</text><text x="48.1" y="160.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">2. </text><text x="66.1" y="160.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">IDENTIFICAÇÃO DO VASO DE PRESSÃO ................................................................................................... 1</text><text x="48.1" y="180.1" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">3. </text><text x="66.1" y="180.1" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DADOS DO VASO DE PRESSÃO................................................................................................................ 1</text><text x="48.1" y="199.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">4. </text><text x="66.1" y="199.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DADOS DO </text><text x="118.5" y="199.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PROJETO .............................................................................................................................. 1</text><text x="48.1" y="219.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">5. </text><text x="66.1" y="219.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PRAZO DAS PRÓXIMAS INSPEÇÕES DE ACORDO COM NR-13 ................................................................... 1</text><text x="48.1" y="238.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">6. </text><text x="66.1" y="238.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">CLASSIFICAÇÃO DO VASO DE PRESSÃO ................................................................................................... 2</text><text x="48.1" y="258.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">7. </text><text x="66.1" y="258.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EMPRESA INSPETORA OU PROFISSIONAL LEGALMENTE HABILITADOS </text><text x="380.9" y="258.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">.......................................................... 2</text><text x="48.1" y="272.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">8. </text><text x="66.1" y="272.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">ANALÍSE DOS DOCUMENTOS ............................................................................................................................ 2</text><text x="48.2" y="294.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">9. </text><text x="64.3" y="294.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXAMES REALIZADOS E ITENS INSPECIONADOS ....................................................................................... 3</text><text x="65.6" y="317.5" font-family="Arial" font-size="11.0" fill="#000">9.1 EXAMES EXTERNOS E INTERNO .................................................................................................................... 3</text><text x="65.6" y="339.9" font-family="Arial" font-size="11.0" fill="#000">9.2 PLACA DE IDENTIFICAÇÃO ............................................................................................................................ 3</text><text x="65.6" y="362.5" font-family="Arial" font-size="11.0" fill="#000">9.3 VÁLVULA DE SEGURANÇA ............................................................................................................................. 3</text><text x="65.6" y="384.9" font-family="Arial" font-size="11.0" fill="#000">9.4 MANOMETRO E TESTE DE ESTANQUEIDADE ................................................................................................ 4</text><text x="65.6" y="407.5" font-family="Arial" font-size="11.0" fill="#000">9.5 VALVULA DE DESCARGA ............................................................................................................................... 4</text><text x="65.6" y="429.9" font-family="Arial" font-size="11.0" fill="#000">9.6 EXAME INTERNO .......................................................................................................................................... 5</text><text x="48.1" y="452.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">10. ENSAIO NÃO DESTRUTIVOS END E INSPEÇÃO .......................................................................................... 5</text><text x="65.6" y="474.9" font-family="Arial" font-size="11.0" fill="#000">10.1 MEDIÇÃO DE ESPESSURA POR ULTRASSON................................................................................................ 5</text><text x="50.6" y="497.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">11. EQUIPAMENTOS UTILIZADOS NA INSPEÇÃO............................................................................................ 7</text><text x="50.6" y="519.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">12. RECOMENDAÇÕES NECESSÁRIAS ............................................................................................................ 7</text><text x="50.6" y="542.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">13. </text><text x="67.0" y="542.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">CONCLUSÃO .......................................................................................................................................... 8</text><text x="50.5" y="564.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">14. DATA PROXIMA INSPEÇÕES ................................................................................................................... 9</text><text x="50.5" y="587.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">15. RESPONSABILIDADE TECNICA ................................................................................................................. 9</text><text x="67.9" y="609.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">ANEXOS .............................................................................................................................................. 10</text><text x="67.9" y="632.4" font-family="Arial" font-size="11.0" fill="#000">MODELO DE PLACA DE IDENTIFICAÇÃO .......................................................................................................... 11</text><text x="68.0" y="654.8" font-family="Arial" font-size="11.0" fill="#000">CERTIFICADO DO APARELHO DE MEDIÇÃO DE ESPESSURA........................................................................12;17</text><text x="68.0" y="677.4" font-family="Arial" font-size="11.0" fill="#000">CERTIFICADO DE CALIBRAÇÃO DA VALVULA DE SEGURANÇA ......................................................................... 18</text><text x="68.0" y="699.8" font-family="Arial" font-size="11.0" fill="#000">CERTIFICADO DE CALIBRAÇÃO DO MANOMETRO........................................................................................... 19</text><text x="68.1" y="722.3" font-family="Arial" font-size="11.0" fill="#000">ANOTAÇÃO DE RESPONSABILIDADE TECNICA (ART)........................................................................................ 20</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.4" y="42.3" width="144.6" height="67.7" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="421.6" y="82.9" width="121.2" height="34.2" preserveAspectRatio="xMidYMid meet"/><text x="415.9" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="505.0" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">3 </text><text x="513.1" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">/ </text><text x="520.3" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="236.6" y="42.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="415.9" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="493.7" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="211.8" y="68.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="415.9" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="492.7" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="247.3" y="87.1" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="230.5" y="106.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="257.9" y="146.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">SOLICITANTE</text><text x="47.6" y="171.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CLIENTE: </text><text x="96.6" y="171.2" font-family="Arial" font-size="10.0" fill="#000">{{cliente_razao_social}}</text><text x="428.9" y="171.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CNPJ: {{cliente_cnpj}}</text><text x="47.8" y="186.7" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">END: </text><text x="74.3" y="186.7" font-family="Arial" font-size="10.0" fill="#000">{{cliente_endereco}} </text><text x="276.2" y="186.7" font-family="Arial" font-size="10.0" fill="#000">{{cliente_numero}} </text><text x="451.2" y="186.7" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">BAIRRO: {{cliente_bairro}}</text><text x="48.1" y="202.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CIDADE: </text><text x="92.5" y="202.2" font-family="Arial" font-size="10.0" fill="#000">{{cliente_cidade}} </text><text x="283.7" y="202.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">UF- {{cliente_uf}} </text><text x="474.7" y="202.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CEP: </text><text x="501.3" y="202.2" font-family="Arial" font-size="10.0" fill="#000">{{cliente_cep}}</text><text x="170.5" y="222.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">1. </text><text x="192.6" y="222.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">IDENTIFICAÇÃO DO VASO DE PRESSÃO</text><text x="49.6" y="245.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">EQUIPAMENTO: </text><text x="129.1" y="245.5" font-family="Arial" font-size="10.0" fill="#000">{{equipamento_descricao}} </text><text x="464.5" y="245.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">TAG: </text><text x="490.6" y="245.5" font-family="Arial" font-size="10.0" fill="#000">{{tag}}</text><text x="49.6" y="260.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">FABRICANTE: </text><text x="120.1" y="260.6" font-family="Arial" font-size="10.0" fill="#000">{{fabricante}} </text><text x="244.0" y="260.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">FLUIDO: </text><text x="286.9" y="260.6" font-family="Arial" font-size="11.0" fill="#000">{{fluido}} </text><text x="443.6" y="260.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">DATA DE FAB: {{data_fabricacao}}</text><text x="49.6" y="275.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CÓDIGO DE PROJETO: {{codigo_projeto}} </text><text x="366.3" y="275.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LOCAL DE INST: </text><text x="447.3" y="275.4" font-family="Arial" font-size="10.0" fill="#000">AME- {{cliente_cidade}}-SP</text><text x="49.6" y="286.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">NORMA: {{norma}}</text><text x="49.6" y="300.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CATEGORIA DO VASO DE PRESSÃO </text><text x="227.6" y="300.9" font-family="Arial" font-size="10.0" fill="#000">– </text><text x="280.4" y="300.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{norma}} </text><text x="339.3" y="300.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CLASSE C </text><text x="426.0" y="300.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">GRUPO 5 </text><text x="515.5" y="300.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CAT. V</text><text x="201.7" y="322.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">2. DADOS DO VASO DE PRESSÃO</text><text x="49.6" y="350.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CASCO:</text><text x="49.6" y="368.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">2.1- COMPRIMENTO ENTRE SOLDAS: </text><text x="231.5" y="368.5" font-family="Arial" font-size="10.0" fill="#000">[mm] {{comprimento_soldas}} </text><text x="437.2" y="368.5" font-family="Arial" font-size="10.0" fill="#000">2.2- Nº DE SÉRIE: {{numero_serie}}</text><text x="49.6" y="386.5" font-family="Arial" font-size="10.0" fill="#000">2.3- COMPRIMENTO TOTAL:[mm] {{comprimento_total}} </text><text x="371.0" y="386.5" font-family="Arial" font-size="10.0" fill="#000">2.4- FORMATO CILINDRICO: {{formato}}</text><text x="49.6" y="404.5" font-family="Arial" font-size="10.0" fill="#000">2.5- DIÂMETRO INTERNO:[mm] {{diametro_interno}} </text><text x="384.0" y="404.5" font-family="Arial" font-size="10.0" fill="#000">2.6- TIPO DE TAMPOS: {{tipo_tampos}}</text><text x="402.2" y="422.5" font-family="Arial" font-size="10.0" fill="#000">2.7- TIPOS DE UNIÕES: {{tipo_unioes}}</text><text x="230.8" y="444.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">3. DADOS DO PROJETO</text><text x="49.6" y="468.4" font-family="Arial" font-size="10.0" fill="#000">CÓDIGO DE CONSTRUÇÃO E NORMAS ADICIONAIS: CÓDIGO </text><text x="293.8" y="468.4" font-family="Arial" font-size="11.0" fill="#000">ASME SEÇÃO VIII - DIVISÃO 1 - ED 2011.</text><text x="49.6" y="483.3" font-family="Arial" font-size="11.0" fill="#000">CASCO </text><text x="512.9" y="483.3" font-family="Arial" font-size="11.0" fill="#000">TAMPOS</text><text x="49.6" y="504.0" font-family="Arial" font-size="10.0" fill="#000">3.1 –TIPO DE FLUÍDO: </text><text x="486.9" y="504.0" font-family="Arial" font-size="10.0" fill="#000">{{tipo_fluido}}</text><text x="49.6" y="518.0" font-family="Arial" font-size="10.0" fill="#000">3.2 – VOLUME INTERNO: </text><text x="486.7" y="518.0" font-family="Arial" font-size="10.0" fill="#000">{{volume_litros}} </text><text x="528.6" y="518.0" font-family="Arial" font-size="10.0" fill="#000">litros</text><text x="49.6" y="531.9" font-family="Arial" font-size="10.0" fill="#000">3.3 – PRESSÃO OPERAÇÃO: </text><text x="485.2" y="531.9" font-family="Arial" font-size="10.0" fill="#000">{{pressao_operacao}} </text><text x="513.0" y="531.9" font-family="Arial" font-size="10.0" fill="#000">Kgf/cm²]</text><text x="49.6" y="546.0" font-family="Arial" font-size="10.0" fill="#000">3.4 – PRESSÃO DE MÁXIMA DE TRABALHO ADMISSIVEL (PMTA): </text><text x="483.2" y="546.0" font-family="Arial" font-size="10.0" fill="#000">{{pmta}} </text><text x="511.1" y="546.0" font-family="Arial" font-size="10.0" fill="#000">[Kgf/cm²]</text><text x="49.6" y="560.0" font-family="Arial" font-size="10.0" fill="#000">3.5 – PRESSÃO DE TESTE HIDROSTÁTICO (PTH): </text><text x="479.4" y="560.0" font-family="Arial" font-size="10.0" fill="#000">{{pth}} </text><text x="512.0" y="560.0" font-family="Arial" font-size="10.0" fill="#000">[Kgf/cm²]</text><text x="49.6" y="573.9" font-family="Arial" font-size="10.0" fill="#000">3.6 – TEMPERATURA MÁXIMA DE PROJETO: </text><text x="484.7" y="573.9" font-family="Arial" font-size="10.0" fill="#000">{{temperatura_projeto}} </text><text x="534.7" y="573.9" font-family="Arial" font-size="10.0" fill="#000">[°C]</text><text x="49.6" y="588.0" font-family="Arial" font-size="10.0" fill="#000">3.7 – OPERA VACUO? </text><text x="530.0" y="588.0" font-family="Arial" font-size="10.0" fill="#000">{{opera_vacuo}}</text><text x="49.6" y="602.0" font-family="Arial" font-size="10.0" fill="#000">3.8- TAMPO SUPERIOR </text><text x="492.0" y="602.0" font-family="Arial" font-size="10.0" fill="#000">{{tampo_superior}}</text><text x="49.6" y="615.9" font-family="Arial" font-size="10.0" fill="#000">3.9- TAMPO INFERIOR </text><text x="493.2" y="615.9" font-family="Arial" font-size="10.0" fill="#000">{{tampo_inferior}}</text><text x="49.6" y="630.0" font-family="Arial" font-size="10.0" fill="#000">3.10- CASCO </text><text x="492.5" y="630.0" font-family="Arial" font-size="10.0" fill="#000">{{casco_material}}</text><text x="112.2" y="645.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">4. PRAZO DAS PRÓXIMAS INSPEÇÕES DE ACORDO COM NR-13</text><text x="49.6" y="664.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">EXAMES REALIZADOS</text><text x="49.6" y="679.4" font-family="Arial" font-size="10.0" fill="#000">EXAME VISUAL EXTERNO </text><text x="205.0" y="679.4" font-family="Arial" font-size="10.0" fill="#000">EXAME INTERNO </text><text x="312.4" y="679.4" font-family="Arial" font-size="10.0" fill="#000">MEDIÇÃO ESPESSURA P/ ULTRASSON </text><text x="479.8" y="679.4" font-family="Arial" font-size="10.0" fill="#000">T. HIDROSTÁTICO</text><text x="81.4" y="694.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">SIM </text><text x="221.9" y="694.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">SIM </text><text x="382.8" y="694.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">SIM </text><text x="507.4" y="694.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">NÃO</text><text x="51.8" y="708.8" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">DATA DA INSPEÇÃO </text><text x="396.7" y="708.8" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">DATA DAS PRÓXIMAS INSPEÇÕES</text><text x="54.1" y="723.6" font-family="Arial" font-size="10.0" fill="#000">EXAMES EXTERNO </text><text x="216.8" y="723.6" font-family="Arial" font-size="10.0" fill="#000">EXAME INTERNO. </text><text x="371.7" y="723.6" font-family="Arial" font-size="10.0" fill="#000">EXAME EXTERNO </text><text x="475.5" y="723.6" font-family="Arial" font-size="10.0" fill="#000">EXAME INTERNO</text><text x="49.6" y="738.9" font-family="Arial" font-size="11.0" fill="#000">CASCO: </text><text x="125.5" y="738.9" font-family="Arial" font-size="11.0" fill="#000">{{data_inspecao}} </text><text x="220.2" y="738.9" font-family="Arial" font-size="11.0" fill="#000">{{data_inspecao}} </text><text x="373.1" y="738.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}} </text><text x="495.3" y="738.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{proxima_interna}}</text><text x="49.6" y="754.2" font-family="Arial" font-size="11.0" fill="#000">TAMPO: </text><text x="124.7" y="754.2" font-family="Arial" font-size="11.0" fill="#000">{{data_inspecao}} </text><text x="219.5" y="754.2" font-family="Arial" font-size="11.0" fill="#000">{{data_inspecao}} </text><text x="375.4" y="754.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}} </text><text x="494.7" y="754.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{proxima_interna}}</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.5" y="48.5" width="160.5" height="55.5" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="424.6" y="83.1" width="125.4" height="34.2" preserveAspectRatio="xMidYMid meet"/><text x="415.0" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="504.1" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{pagina_atual}} / {{total_paginas}}</text><text x="245.4" y="42.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="415.0" y="59.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="492.8" y="59.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="220.6" y="71.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="415.0" y="73.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="493.6" y="73.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="256.1" y="90.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="239.3" y="109.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="50.2" y="149.1" font-family="Arial" font-size="12.0" fill="#000">A empresa {{cliente_razao_social}}, deve informar a </text><text x="395.9" y="149.1" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">ENGSERV-ENGENHARIA E SERVIÇOS,</text><text x="49.6" y="163.8" font-family="Arial" font-size="12.0" fill="#000">Junto ao Profissional Legalmente Habilitado sempre que </text><text x="326.9" y="163.8" font-family="Arial" font-size="12.0" fill="#000">for executar qualquer reparo ou alteração que</text><text x="49.6" y="178.5" font-family="Arial" font-size="12.0" fill="#000">venha a </text><text x="90.5" y="178.5" font-family="Arial" font-size="12.0" fill="#000">comprometer a segurança do vaso de pressão, meio ambiente e colaboradores.</text><text x="49.6" y="191.1" font-family="Arial" font-size="10.0" fill="#000">A inspeção de segurança extraordinária, foi constituída por exames externo e interno, conforme determinação e</text><text x="49.6" y="208.3" font-family="Arial" font-size="10.0" fill="#000">prazos máximos estabelecidos para estabelecimentos que não possuem SPIE, conforme item 13.5.4.5 da Norma</text><text x="49.6" y="225.6" font-family="Arial" font-size="10.0" fill="#000">NR-13</text><text x="173.0" y="254.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">5. CLASSIFICAÇÃO DO VASO DE PRESSÃO</text><text x="49.6" y="280.8" font-family="Arial" font-size="10.0" fill="#000">Os vasos de pressão são classificados em categorias segundo o tipo de fluído e o potencial em função do</text><text x="49.6" y="293.2" font-family="Arial" font-size="10.0" fill="#000">produto P.V onde P é a pressão máxima de operação em Mpa e V é o volume geométrico interno em m³ (Item</text><text x="49.5" y="305.6" font-family="Arial" font-size="10.0" fill="#000">13.5.1.2).</text><text x="53.0" y="320.6" font-family="Arial" font-size="10.0" fill="#000">FLUÍDO DE </text><text x="109.1" y="320.6" font-family="Arial" font-size="10.0" fill="#000">SERVIÇO </text><text x="179.5" y="320.6" font-family="Arial" font-size="10.0" fill="#000">CLASSE DO FLUÍDO </text><text x="321.5" y="320.6" font-family="Arial" font-size="10.0" fill="#000">GRUPO POT. DE RISCO </text><text x="479.4" y="320.6" font-family="Arial" font-size="10.0" fill="#000">CATEGORIA</text><text x="56.0" y="335.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{fluido}} </text><text x="208.0" y="335.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Classe {{classe}} </text><text x="348.1" y="335.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Grupo </text><text x="380.9" y="335.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{grupo}} </text><text x="502.8" y="335.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{categoria_v}}</text><text x="95.8" y="349.3" font-family="Arial" font-size="10.0" fill="#000">TIPO DE VASO DE PRESSÃO </text><text x="340.6" y="349.3" font-family="Arial" font-size="10.0" fill="#000">TIPO DE INSPEÇÃO EXECUTADA</text><text x="70.9" y="363.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{tipo_vaso}}</text><text x="345.4" y="363.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">INSPEÇÃO EXTERNA E INTERNA</text><text x="84.6" y="399.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">6. EMPRESA INSPETORA/OU PROFISSIONAL LEGALMENTE HABILITADO</text><text x="49.6" y="424.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">EMPRESA: </text><text x="99.1" y="424.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{empresa_inspetora}} </text><text x="259.8" y="424.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CNPJ: {{cnpj_inspetora}} </text><text x="467.9" y="424.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">IE: {{ie_inspetora}}</text><text x="49.6" y="440.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">END: {{endereco_inspetora}} </text><text x="266.1" y="440.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{numero_inspetora}} </text><text x="464.6" y="440.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">BAIRRO: {{bairro_inspetora}}</text><text x="49.6" y="456.0" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CIDADE: {{cidade_inspetora}} </text><text x="251.2" y="456.0" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CEP: {{cep_inspetora}} </text><text x="466.7" y="456.0" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">ESTADO: {{estado_inspetora}}</text><text x="49.6" y="471.7" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">PLH </text><text x="67.6" y="471.7" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">RESPONSAVEL: </text><text x="245.0" y="471.7" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{nome_responsavel}} </text><text x="464.4" y="471.7" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CREA {{crea}}</text><text x="49.6" y="487.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">CONTATO:{{contato_inspetora}} </text><text x="364.1" y="487.2" font-family="Arial" font-size="10.0" fill="#000">e-mail:{{email_inspetora}}</text><text x="207.8" y="513.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">7.ANÁLISE DOS DOCUMENTOS</text><text x="49.6" y="539.7" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">7.1- O prontuário foi apresentado no local?</text><text x="49.6" y="552.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">[SIM]- </text><text x="80.1" y="552.1" font-family="Arial" font-size="10.0" fill="#000">13.6.4.1 Quando inexistente ou extraviado, o ‘’Prontuário do vaso de Pressão’’ deve ser reconstituído pelo</text><text x="49.6" y="564.5" font-family="Arial" font-size="10.0" fill="#000">proprietário com responsabilidade técnica do fabricante ou de ‘’Profissional Habilitado’’, citado no subitem 13.1.2;</text><text x="49.6" y="584.8" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">7.2- Livro de Registro de Segurança (Subitem 13.5.1.8 da NR-13) Foi apresentado?</text><text x="49.6" y="597.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">[SIM] Resultado: </text><text x="131.7" y="597.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">(RSV) </text><text x="162.3" y="597.3" font-family="Arial" font-size="10.0" fill="#000">Registro de segurança do vaso está </text><text x="328.9" y="597.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">em conformidade </text><text x="416.3" y="597.3" font-family="Arial" font-size="10.0" fill="#000">com o item 13.5.1.8, livro com</text><text x="49.5" y="609.7" font-family="Arial" font-size="10.0" fill="#000">páginas numeradas.</text><text x="49.6" y="632.0" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">7.3-Projeto de Alteração e Reparos (Subitens 13.3.6 e 13.3.7 da NR-13)</text><text x="49.5" y="644.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Resultado: [PAR] ] </text><text x="139.0" y="644.5" font-family="Arial" font-size="10.0" fill="#000">não foram realizados reparos no vaso, não será necessário projeto de alteração ou reparo em</text><text x="49.5" y="656.9" font-family="Arial" font-size="10.0" fill="#000">conformidade com os itens 13.3.6 e 13.3.7;</text><text x="49.5" y="673.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">7.4- Relatório de Inspeção Anterior (Subitem 13.5.4.13 da NR-13)</text><text x="49.6" y="685.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">[SIM] Resultado: [RTI] </text><text x="156.7" y="685.6" font-family="Arial" font-size="10.0" fill="#000">Relatório de Inspeção está </text><text x="278.5" y="685.6" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">EM CONFORMIDADE </text><text x="381.8" y="685.6" font-family="Arial" font-size="10.0" fill="#000">com o item 13.5.4.13;</text><text x="49.6" y="704.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">7.5- Possui certificados de calibração dos instrumentos de controle com validade em dia (Subitem</text><text x="49.6" y="716.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">13.5.1.6 da NR 13) [SIM]</text><text x="49.6" y="732.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Resultado: [CCS] </text><text x="134.3" y="732.9" font-family="Arial" font-size="10.0" fill="#000">certificados de calibração dos dispositivos de segurança </text><text x="385.8" y="732.9" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">foram apresentados, de acordo com</text><text x="49.6" y="745.3" font-family="Arial" font-size="10.0" fill="#000">o item 13.5.1.6.1) deverá ser providenciado pelo Cliente, plano de manutenção e controle de calibração dos</text><text x="49.6" y="757.8" font-family="Arial" font-size="10.0" fill="#000">instrumentos, devendo ser mantidos os registros arquivados de acordo com item (13.5.1.6.1)</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.5" y="45.5" width="160.5" height="55.5" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="422.4" y="83.0" width="132.0" height="34.2" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_1}}" x="60.1" y="253.4" width="249.1" height="243.0" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_2}}" x="58.8" y="572.3" width="477.6" height="206.0" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_3}}" x="309.9" y="254.4" width="252.0" height="260.4" preserveAspectRatio="xMidYMid meet"/><text x="416.0" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="505.0" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">5 </text><text x="513.1" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">/ </text><text x="520.3" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="250.3" y="42.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="416.0" y="59.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="493.7" y="59.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="225.4" y="68.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="416.0" y="73.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="494.6" y="73.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="260.9" y="87.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="244.1" y="106.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="226.2" y="139.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">8. EXAMES REALIZADOS</text><text x="49.6" y="164.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">8.1- EXAME EXTERNO</text><text x="49.6" y="176.6" font-family="Arial" font-size="11.0" fill="#000">8.1.1- Vaso encontra-se instalado em na área de coberta;</text><text x="49.6" y="195.6" font-family="Arial" font-size="11.0" fill="#000">8.1.2- Dispõe de uma saída ampla e permanentemente desobstruída;</text><text x="49.6" y="214.5" font-family="Arial" font-size="11.0" fill="#000">8.1.3- Dispõe de acesso fácil e seguro para as atividades de manutenção, operação e inspeção;</text><text x="49.6" y="233.5" font-family="Arial" font-size="11.0" fill="#000">8.1.4- Não dispõe de iluminação conforme norma vigente NR-10.</text><text x="234.1" y="511.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">8.2- Placa de Identificação</text><text x="49.6" y="526.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">8.2.1-[PLA] </text><text x="104.5" y="526.2" font-family="Arial" font-size="10.0" fill="#000">O vaso de pressão possui placa de identificação</text><text x="49.6" y="543.5" font-family="Arial" font-size="10.0" fill="#000">8.2.2- Quando não existente providenciar a confecção de nova placa de identificação e instalar em local de fácil</text><text x="49.6" y="560.6" font-family="Arial" font-size="10.0" fill="#000">visualização conforme item 13.5.1.</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.5" y="48.4" width="160.5" height="55.5" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="405.2" y="82.9" width="140.4" height="34.2" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_4}}" x="50.9" y="214.9" width="234.8" height="198.6" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_5}}" x="304.9" y="215.6" width="243.0" height="194.6" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_6}}" x="50.3" y="519.5" width="244.4" height="258.0" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_7}}" x="313.7" y="519.5" width="234.7" height="255.6" preserveAspectRatio="xMidYMid meet"/><text x="402.6" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="502.0" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">6 </text><text x="510.1" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">/ </text><text x="517.3" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="243.6" y="42.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="402.6" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="490.7" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="218.6" y="71.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="402.6" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="489.4" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="254.2" y="90.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="237.4" y="109.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="233.3" y="151.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">8.3- Válvula de Segurança</text><text x="49.6" y="176.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">8.3.1- [PSV] </text><text x="115.9" y="176.5" font-family="Arial" font-size="11.0" fill="#000">O vaso possui uma válvula de segurança tipo mola Pressão de Calibradas para {{pressao_psv}}</text><text x="49.5" y="190.2" font-family="Arial" font-size="11.0" fill="#000">Kgf/cm² - instaladas e aferidas, e está </text><text x="241.9" y="190.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">em conformidade </text><text x="337.9" y="190.2" font-family="Arial" font-size="11.0" fill="#000">com a PMTA do vaso de acordo como item</text><text x="49.5" y="203.6" font-family="Arial" font-size="11.0" fill="#000">13.5.1.3a).</text><text x="191.8" y="440.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">8.4- Manômetro e Teste de Estanqueidade</text><text x="49.6" y="465.3" font-family="Arial" font-size="11.0" fill="#000">8.4.1- O </text><text x="85.2" y="465.3" font-family="Arial" font-size="11.0" fill="#000">manômetro instalado é do tipo Seco com escala de {{escala_manometro}}</text><text x="49.6" y="488.1" font-family="Arial" font-size="12.0" fill="#000">8.4.2- Teste estanqueidade: Pressão de teste:[{{pressao_teste}}] kgf/cm² </text><text x="344.3" y="488.1" font-family="Arial" font-size="12.0" fill="#000">Tempo de teste: {{tempo_teste}} minutos</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.5" y="50.1" width="160.5" height="55.5" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="408.8" y="82.9" width="139.8" height="37.8" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_8}}" x="40.9" y="525.3" width="522.1" height="248.5" preserveAspectRatio="xMidYMid meet"/><text x="408.8" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="503.2" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">7/ </text><text x="516.0" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="246.6" y="42.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="408.8" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="490.7" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="221.8" y="72.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="408.8" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="489.4" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="257.3" y="91.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="240.5" y="110.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="152.8" y="162.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">9. </text><text x="171.2" y="162.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">ENSAIO NÃO DESTRUTIVOS-END E INSPEÇÃO</text><text x="49.6" y="194.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">9.1- MEDIÇÃO DE ESPESSURA DE CHAPA POR ULTRASSOM</text><text x="49.6" y="216.4" font-family="Arial" font-size="11.0" fill="#000">Ensaio realizado na externa do equipamento, utilizando-se o aparelho {{aparelho_ultrassom}}, com cabeçote</text><text x="49.6" y="235.4" font-family="Arial" font-size="11.0" fill="#000">{{cabecote}} e com velocidade de {{velocidade_sonica}}m/s. Os registros obtidos estão registrados na tabela em anexos.</text><text x="49.6" y="254.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">As espessuras mínimas encontradas foram as seguintes:</text><text x="52.3" y="275.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Cascos: </text><text x="121.8" y="275.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Min </text><text x="208.3" y="275.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Máx. </text><text x="325.0" y="275.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Tampos: </text><text x="399.4" y="275.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Min </text><text x="502.6" y="275.1" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Máx.</text><text x="105.0" y="287.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{esp_min_casco}}[mm] </text><text x="193.4" y="287.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{esp_max_casco}}[mm] </text><text x="379.0" y="287.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{esp_min_tampo}}[mm] </text><text x="481.2" y="287.5" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{esp_max_tampo}}[mm]</text><text x="49.6" y="312.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Registro: </text><text x="107.3" y="312.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">{{registro_pontos}}</text><text x="129.5" y="312.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">[unid.] </text><text x="204.1" y="312.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">Anos de Operação: </text><text x="311.9" y="312.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">[{{anos_operacao}} anos] </text><text x="411.5" y="312.3" font-family="Arial" font-size="10.0" fill="#000">Taxa de Corrosão: </text><text x="501.3" y="312.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">(TC)</text><text x="49.6" y="344.4" font-family="Arial" font-size="10.0" fill="#000">A integridade do Vaso Pressão foi analisada pelo ensaio de ultrassom, onde apresentou espessuras uniformes,</text><text x="49.6" y="361.7" font-family="Arial" font-size="10.0" fill="#000">não sendo detectado perdas de espessura, significativa para calcular nova PMTA, portanto nenhum resultado</text><text x="49.6" y="378.8" font-family="Arial" font-size="10.0" fill="#000">determinante para uma condenação ou reparo no equipamento.</text><text x="49.6" y="400.2" font-family="Arial" font-size="10.0" fill="#000">Todo o vaso deve ser medido nos pontos de controle de registro de medições e seu mapeamento. Se uma perda</text><text x="49.6" y="417.3" font-family="Arial" font-size="10.0" fill="#000">excessiva de espessura for detectada (taxa de corrosão elevada ou vaso com espessura próxima da espessura</text><text x="49.6" y="434.6" font-family="Arial" font-size="10.0" fill="#000">mínima), novos pontos devem ser acrescentados a pesquisa.</text><text x="49.6" y="455.9" font-family="Arial" font-size="10.0" fill="#000">A medição de espessura deve seguir uma periodicidade que pode coincidir com a inspeção externa ou interna do</text><text x="49.6" y="473.1" font-family="Arial" font-size="10.0" fill="#000">vaso. Essa periodicidade deve ser definida pelo PLH e não deve ser maior que o menor valor entre a metade da</text><text x="49.6" y="490.4" font-family="Arial" font-size="10.0" fill="#000">vida remanescente do vaso ou prazo estabelecido para próxima inspeção.</text><text x="49.6" y="512.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">MAPA DE MEDIÇÃO DE CHAPA POR ULTRASSOM</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{foto_9}}" x="38.0" y="334.7" width="264.7" height="175.3" preserveAspectRatio="xMidYMid meet"/><image href="{{foto_10}}" x="316.1" y="335.2" width="246.6" height="176.4" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_engeserv}}" x="33.9" y="51.1" width="144.6" height="50.2" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="406.2" y="82.9" width="138.0" height="34.2" preserveAspectRatio="xMidYMid meet"/><text x="401.6" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="502.7" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">8/ </text><text x="515.5" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="235.6" y="42.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="401.6" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="490.2" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="210.7" y="71.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="401.6" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="488.4" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="246.1" y="90.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="229.4" y="109.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="219.1" y="169.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">MAPA DE MEDIÇÃO DE ESPESSURA</text><text x="37.0" y="202.0" font-family="Arial" font-size="11.0" fill="#000">ID </text><text x="79.1" y="202.0" font-family="Arial" font-size="11.0" fill="#000">LOCAL </text><text x="161.8" y="202.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">0°/180° </text><text x="252.7" y="202.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">90°/270° </text><text x="350.5" y="202.0" font-family="Arial" font-size="11.0" fill="#000">LOCAL </text><text x="445.7" y="202.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">0°/180° </text><text x="521.9" y="202.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">90°/270°</text><text x="157.6" y="217.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[11] - </text><text x="182.9" y="217.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[12] </text><text x="251.3" y="217.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[13] - </text><text x="276.6" y="217.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[14]</text><text x="442.4" y="217.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[15]- [16] </text><text x="520.8" y="217.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[17] –[18]</text><text x="76.8" y="226.9" font-family="Arial" font-size="11.0" fill="#000">TP. DIR/</text><text x="39.0" y="233.6" font-family="Arial" font-size="11.0" fill="#000">1 </text><text x="169.2" y="233.6" font-family="Arial" font-size="11.0" fill="#000">{{med_01}}</text><text x="262.9" y="233.6" font-family="Arial" font-size="11.0" fill="#000">{{med_02}}</text><text x="321.2" y="233.6" font-family="Arial" font-size="11.0" fill="#000">TP. ESQ/ </text><text x="367.2" y="233.6" font-family="Arial" font-size="11.0" fill="#000">INFERIOR</text><text x="453.1" y="233.6" font-family="Arial" font-size="11.0" fill="#000">{{med_03}}</text><text x="532.1" y="233.6" font-family="Arial" font-size="11.0" fill="#000">{{med_04}}</text><text x="71.0" y="240.3" font-family="Arial" font-size="11.0" fill="#000">SUPERIOR</text><text x="169.2" y="249.4" font-family="Arial" font-size="11.0" fill="#000">{{med_05}}</text><text x="262.9" y="249.4" font-family="Arial" font-size="11.0" fill="#000">{{med_06}}</text><text x="453.1" y="249.4" font-family="Arial" font-size="11.0" fill="#000">{{med_07}}</text><text x="532.6" y="249.4" font-family="Arial" font-size="11.0" fill="#000">{{med_08}}</text><text x="163.1" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[1] </text><text x="177.5" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">- [2] </text><text x="256.8" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[3] </text><text x="271.2" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">- [4] </text><text x="349.8" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[5] </text><text x="364.2" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">- [6] </text><text x="447.0" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[7] </text><text x="461.4" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">- [8] </text><text x="523.2" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[9] </text><text x="537.6" y="281.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">- [10]</text><text x="39.0" y="297.8" font-family="Arial" font-size="11.0" fill="#000">2 </text><text x="77.8" y="297.8" font-family="Arial" font-size="11.0" fill="#000">CASCO</text><text x="169.2" y="297.8" font-family="Arial" font-size="11.0" fill="#000">{{med_09}}</text><text x="262.9" y="297.8" font-family="Arial" font-size="11.0" fill="#000">{{med_10}}</text><text x="355.9" y="297.8" font-family="Arial" font-size="11.0" fill="#000">{{med_11}}</text><text x="453.1" y="297.8" font-family="Arial" font-size="11.0" fill="#000">{{med_12}}</text><text x="532.1" y="297.8" font-family="Arial" font-size="11.0" fill="#000">{{med_13}}</text><text x="169.2" y="314.1" font-family="Arial" font-size="11.0" fill="#000">{{med_14}}</text><text x="262.9" y="314.1" font-family="Arial" font-size="11.0" fill="#000">{{med_15}}</text><text x="355.9" y="314.1" font-family="Arial" font-size="11.0" fill="#000">{{med_16}}</text><text x="453.1" y="314.1" font-family="Arial" font-size="11.0" fill="#000">{{med_17}}</text><text x="532.1" y="314.1" font-family="Arial" font-size="11.0" fill="#000">{{med_18}}</text><text x="194.0" y="541.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">CÁLCULO DE VIDA UTIL DO VASO DE PRESSÃO</text><text x="286.7" y="559.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Min. Esp.</text><text x="518.4" y="559.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VD.</text><text x="135.0" y="566.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Esp</text><text x="188.2" y="566.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Min. Encontrada</text><text x="353.5" y="566.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Tx. Corrosão</text><text x="442.8" y="566.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Sobre</text><text x="41.4" y="573.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">ID </text><text x="73.4" y="573.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LOCAL </text><text x="280.9" y="573.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Encontrada</text><text x="494.6" y="573.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Remanecente</text><text x="124.7" y="579.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Min.Req</text><text x="214.0" y="579.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">2025</text><text x="368.9" y="579.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Anual</text><text x="432.6" y="579.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Espessura</text><text x="296.0" y="586.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">2026</text><text x="506.9" y="586.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">em Anos</text><text x="43.6" y="604.6" font-family="Arial" font-size="11.0" fill="#000">1 </text><text x="67.3" y="604.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">TP. Sup. </text><text x="133.4" y="604.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{req_1}}</text><text x="215.4" y="604.6" font-family="Arial" font-size="11.0" fill="#000">{{enc_1}}</text><text x="297.4" y="604.6" font-family="Arial" font-size="11.0" fill="#000">{{minreq_1}}</text><text x="372.1" y="604.6" font-family="Arial" font-size="11.0" fill="#000">{{tx_1}}</text><text x="446.4" y="604.6" font-family="Arial" font-size="11.0" fill="#000">{{sob_1}}</text><text x="513.8" y="604.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{vida_1}}</text><text x="43.6" y="621.3" font-family="Arial" font-size="11.0" fill="#000">2 </text><text x="67.3" y="621.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Corpo </text><text x="133.4" y="621.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{req_2}}</text><text x="215.4" y="621.3" font-family="Arial" font-size="11.0" fill="#000">{{enc_2}}</text><text x="297.4" y="621.3" font-family="Arial" font-size="11.0" fill="#000">{{minreq_2}}</text><text x="372.1" y="621.3" font-family="Arial" font-size="11.0" fill="#000">{{tx_2}}</text><text x="446.4" y="621.3" font-family="Arial" font-size="11.0" fill="#000">{{sob_2}}</text><text x="518.0" y="621.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">134</text><text x="43.6" y="637.9" font-family="Arial" font-size="11.0" fill="#000">3 </text><text x="67.3" y="637.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">TP. Inf. </text><text x="133.4" y="637.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{req_3}}</text><text x="215.4" y="637.9" font-family="Arial" font-size="11.0" fill="#000">{{enc_3}}</text><text x="297.4" y="637.9" font-family="Arial" font-size="11.0" fill="#000">{{minreq_3}}</text><text x="372.1" y="637.9" font-family="Arial" font-size="11.0" fill="#000">{{tx_3}}</text><text x="446.4" y="637.9" font-family="Arial" font-size="11.0" fill="#000">{{sob_3}}</text><text x="520.8" y="637.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">95</text><text x="32.4" y="655.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">NOTA: Unidade de medidas em milímetros(mm)</text><text x="32.4" y="670.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">RESULTADO DAS MEDIÇÕES DE ESPESSURA</text><text x="143.6" y="691.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">APROVADO</text><text x="42.4" y="694.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">X </text><text x="44.3" y="738.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Mediante os Cálculos de Vida Remanescente AFIRMO </text><text x="281.2" y="738.9" font-family="Arial" font-size="11.0" fill="#000">que o Vaso de Pressão Opera em segurança com a pressão de</text><text x="205.6" y="752.4" font-family="Arial" font-size="11.0" fill="#000">trabalho de </text><text x="257.5" y="752.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{pressao_trabalho}} Kgf/cm² por {{vida_remanescente}} Anos</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.9" y="51.1" width="144.6" height="50.2" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="404.0" y="82.9" width="142.2" height="34.2" preserveAspectRatio="xMidYMid meet"/><text x="401.6" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="502.7" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">9/ </text><text x="515.5" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="235.6" y="42.3" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="401.6" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="490.2" y="59.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="210.7" y="71.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="401.6" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="488.4" y="73.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="246.1" y="90.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="229.4" y="109.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="156.6" y="142.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">10. EQUIPAMENTOS UTILIZADOS NA INSPEÇÃO</text><text x="46.1" y="171.2" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">APARELHO / N° SÉRIE </text><text x="146.6" y="171.2" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">ACOPLANTE </text><text x="230.3" y="171.2" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">PROCEDIMENTO </text><text x="329.5" y="171.2" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">BLOCO DE REFERÊNCIA </text><text x="450.0" y="171.2" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">TEMP. SUPERFÍCIE (ºc)</text><text x="46.1" y="189.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">MT-190 MT0123071411 </text><text x="164.3" y="189.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">EXOSEN 20 </text><text x="254.2" y="189.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">EGS-PR-020 </text><text x="360.0" y="189.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">ESCALONADO </text><text x="480.6" y="189.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">AMBIENTE</text><text x="75.5" y="207.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">EVENTOS </text><text x="146.6" y="207.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">SUPERFICIE </text><text x="256.1" y="207.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">CABEÇOTE </text><text x="329.5" y="207.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">VELOCIDADE SÔNICA </text><text x="467.6" y="207.1" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">ESP / BL.PADRÃO</text><text x="56.9" y="225.0" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">EXTERNO/INTERNO </text><text x="146.6" y="225.0" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">PREPARADA </text><text x="253.1" y="225.0" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">PSEE 10MHZ </text><text x="366.6" y="225.0" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">5.920 M/S. </text><text x="453.4" y="225.0" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">3,25 - 25,4mm/ BL-02</text><text x="76.8" y="242.9" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">CAMERA </text><text x="171.2" y="242.9" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">MARCA </text><text x="265.6" y="242.9" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">SÉRIE </text><text x="368.3" y="242.9" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">MONITOR </text><text x="483.2" y="242.9" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">MODELO</text><text x="77.5" y="260.7" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">SCREEN </text><text x="146.6" y="260.7" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">ENDOSCOPE </text><text x="255.4" y="260.7" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">SCH-10024 </text><text x="382.1" y="260.7" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">9'' </text><text x="477.1" y="260.7" font-family="Arial" font-size="9.0" font-weight="700" fill="#000">INDUSTRIAL</text><text x="189.1" y="294.4" font-family="Arial" font-size="12.0" font-weight="700" fill="#000">11- RECOMENDAÇÕES NECESSÁRIAS</text><text x="49.6" y="319.2" font-family="Arial" font-size="11.0" fill="#000">12.1-Manter os instrumentos de segurança calibrados (manômetro e válvula de segurança) conforme</text><text x="49.6" y="331.9" font-family="Arial" font-size="11.0" fill="#000">NR 13.5.3.2. Este vaso foi construído para armazenamento de ar, com temperatura inferior a 100º C.</text><text x="49.6" y="350.0" font-family="Arial" font-size="11.0" fill="#000">12.2- </text><text x="78.1" y="350.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[RGI] </text><text x="108.3" y="350.0" font-family="Arial" font-size="11.0" fill="#000">O vaso de pressão não deve ser operado acima da PMTA, tal procedimento constitui risco</text><text x="49.6" y="362.7" font-family="Arial" font-size="11.0" fill="#000">grave e eminente.</text><text x="49.6" y="377.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">12.3 – ‘’Registro de segurança </text><text x="218.5" y="377.7" font-family="Arial" font-size="11.0" fill="#000">‘’deve ser constituído por livros de páginas numeradas, pastas ou</text><text x="49.6" y="390.4" font-family="Arial" font-size="11.0" fill="#000">sistema informatizado ou não com confiabilidade equivalente onde serão registradas:</text><text x="49.6" y="405.6" font-family="Arial" font-size="11.0" fill="#000">a) todas as ocorrências importantes capazes de influir nas condições de segurança do vaso de pressão.</text><text x="49.6" y="420.7" font-family="Arial" font-size="11.0" fill="#000">b) as ocorrências de inspeção de segurança inicial, periódica e extraordinária, devendo constar a</text><text x="49.6" y="433.4" font-family="Arial" font-size="11.0" fill="#000">condição operacional do vaso, o nome legível e assinatura do PLH.</text><text x="49.6" y="448.5" font-family="Arial" font-size="11.0" fill="#000">12.4- </text><text x="82.7" y="448.5" font-family="Arial" font-size="11.0" fill="#000">Jamais </text><text x="125.5" y="448.5" font-family="Arial" font-size="11.0" fill="#000">se </text><text x="145.2" y="448.5" font-family="Arial" font-size="11.0" fill="#000">devem </text><text x="186.2" y="448.5" font-family="Arial" font-size="11.0" fill="#000">executar </text><text x="236.3" y="448.5" font-family="Arial" font-size="11.0" fill="#000">reparos </text><text x="281.7" y="448.5" font-family="Arial" font-size="11.0" fill="#000">ou </text><text x="301.8" y="448.5" font-family="Arial" font-size="11.0" fill="#000">serviços </text><text x="350.2" y="448.5" font-family="Arial" font-size="11.0" fill="#000">de </text><text x="370.5" y="448.5" font-family="Arial" font-size="11.0" fill="#000">solda </text><text x="404.7" y="448.5" font-family="Arial" font-size="11.0" fill="#000">em </text><text x="428.0" y="448.5" font-family="Arial" font-size="11.0" fill="#000">vasos </text><text x="464.8" y="448.5" font-family="Arial" font-size="11.0" fill="#000">de </text><text x="485.0" y="448.5" font-family="Arial" font-size="11.0" fill="#000">pressão </text><text x="532.1" y="448.5" font-family="Arial" font-size="11.0" fill="#000">sem</text><text x="49.6" y="461.1" font-family="Arial" font-size="11.0" fill="#000">acompanhamento de profissional legalmente habilitado ou do fabricante. Somente podem-se executar</text><text x="49.6" y="473.7" font-family="Arial" font-size="11.0" fill="#000">reparos ou serviços de solda mediante um projeto de alteração ou reparos </text><text x="445.9" y="473.7" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">[PAR] </text><text x="481.3" y="473.7" font-family="Arial" font-size="11.0" fill="#000">concebido por</text><text x="49.6" y="486.6" font-family="Arial" font-size="11.0" fill="#000">profissional legalmente habilitado segundo a norma NR – 13.</text><text x="49.6" y="501.6" font-family="Arial" font-size="11.0" fill="#000">12.5- A instalação, </text><text x="154.6" y="501.6" font-family="Arial" font-size="11.0" fill="#000">manutenção </text><text x="222.3" y="501.6" font-family="Arial" font-size="11.0" fill="#000">e </text><text x="235.6" y="501.6" font-family="Arial" font-size="11.0" fill="#000">a </text><text x="248.9" y="501.6" font-family="Arial" font-size="11.0" fill="#000">operação </text><text x="301.8" y="501.6" font-family="Arial" font-size="11.0" fill="#000">do </text><text x="321.3" y="501.6" font-family="Arial" font-size="11.0" fill="#000">vaso </text><text x="351.7" y="501.6" font-family="Arial" font-size="11.0" fill="#000">de </text><text x="371.2" y="501.6" font-family="Arial" font-size="11.0" fill="#000">pressão </text><text x="417.4" y="501.6" font-family="Arial" font-size="11.0" fill="#000">devem </text><text x="457.7" y="501.6" font-family="Arial" font-size="11.0" fill="#000">ser </text><text x="480.0" y="501.6" font-family="Arial" font-size="11.0" fill="#000">realizadas </text><text x="537.3" y="501.6" font-family="Arial" font-size="11.0" fill="#000">em</text><text x="49.6" y="514.2" font-family="Arial" font-size="11.0" fill="#000">conformidade com a norma NR – 13 do MTE. 13.5.2.2. Vasos de pressão instalados em ambientes</text><text x="49.6" y="527.0" font-family="Arial" font-size="11.0" fill="#000">fechados:</text><text x="49.6" y="542.0" font-family="Arial" font-size="11.0" fill="#000">a) dispor de pelo menos 2 saídas amplas, permanentemente desobstruídas, sinalizadas e dispostas em</text><text x="49.6" y="554.7" font-family="Arial" font-size="11.0" fill="#000">direções distintas;</text><text x="49.6" y="569.8" font-family="Arial" font-size="11.0" fill="#000">b) dispor de acesso fácil e seguro para as atividades de manutenção, operação e inspeção;</text><text x="49.6" y="585.0" font-family="Arial" font-size="11.0" fill="#000">c) dispor de ventilação permanente com entradas de ar que não possam ser bloqueadas;</text><text x="49.6" y="600.2" font-family="Arial" font-size="11.0" fill="#000">d) dispor de iluminação conforme normas oficiais vigentes;</text><text x="49.6" y="615.3" font-family="Arial" font-size="11.0" fill="#000">e) possuir sistema de iluminação de emergência; 13.5.2.3 Quando o vaso de pressão for instalado em</text><text x="49.6" y="628.0" font-family="Arial" font-size="11.0" fill="#000">ambientes abertos, a instalação deve satisfazer as alíneas “a”, “b”, ”d” e “e” do item 13.5.2.2;</text><text x="49.6" y="643.0" font-family="Arial" font-size="11.0" fill="#000">12.6-Caberá ao usuário final do equipamento, manter identificada a documentação específica de acordo</text><text x="49.6" y="655.8" font-family="Arial" font-size="11.0" fill="#000">com a norma NR – 13 do MTE;</text><text x="49.6" y="670.9" font-family="Arial" font-size="11.0" fill="#000">12.7 -Providenciar e/ou deixar disponível o projeto de instalação, conforme NR 13.5.2.5.</text><text x="49.6" y="686.0" font-family="Arial" font-size="11.0" fill="#000">12.8- Manter o reservatório despressurizado no final do trabalho;</text><text x="49.6" y="701.3" font-family="Arial" font-size="11.0" fill="#000">12.9- Instalar placa auxiliar com a categoria do vaso de pressão. CAT. {{categoria_v}}</text><text x="49.6" y="716.4" font-family="Arial" font-size="11.0" fill="#000">12.10- Providenciar a Pintura do Vaso de pressão</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.9" y="51.1" width="144.6" height="50.2" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="406.1" y="83.0" width="139.2" height="34.2" preserveAspectRatio="xMidYMid meet"/><text x="402.4" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="500.8" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">10/ </text><text x="519.2" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="235.9" y="42.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="402.4" y="59.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="491.0" y="59.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="211.0" y="71.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="402.4" y="73.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="489.2" y="73.5" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="246.5" y="90.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="229.7" y="109.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="252.1" y="149.1" font-family="Arial" font-size="12.0" font-weight="700" fill="#000">12- CONCLUSÃO</text><text x="42.5" y="173.9" font-family="Arial" font-size="11.0" fill="#000">Atendendo as determinações técnicas constantes nas NBR 222 da associação Brasileira de Normas</text><text x="42.5" y="186.4" font-family="Arial" font-size="11.0" fill="#000">Técnicas-ABNT e Norma Regulamentadora NR-13 (Caldeiras, Vasos de Pressão, Tubulações e Tanques</text><text x="42.5" y="199.0" font-family="Arial" font-size="11.0" fill="#000">Metálicos de Armazenamento), expedida através da Portaria MTb nº 1084, de 28 de setembro de 2007,</text><text x="42.5" y="211.9" font-family="Arial" font-size="11.0" fill="#000">assim posteriormente publicada no Diário Oficial da União-DOU em 29 de setembro de 2007.</text><text x="42.5" y="226.9" font-family="Arial" font-size="11.0" fill="#000">Procedeu-se a Inspeção extraordinária externa, Medição de espessura por ultrassom, Inspeção Interna</text><text x="42.5" y="239.6" font-family="Arial" font-size="11.0" fill="#000">por imagem no Vaso de Pressão.</text><text x="42.5" y="254.7" font-family="Arial" font-size="11.0" fill="#000">[TH] Teste Hidrostático, não foi apresentada documental na fase de fabricação do vaso. Na data da</text><text x="42.5" y="267.3" font-family="Arial" font-size="11.0" fill="#000">inspeção já se encontrava em operação, onde por experiência e histórico operacional o este PLH, decidiu</text><text x="42.5" y="279.9" font-family="Arial" font-size="11.0" fill="#000">que não há necessidade de realização do TH pois os Ensaios Não Destrutivos (E.N.D) aplicados </text><text x="529.9" y="279.9" font-family="Arial" font-size="10.0" fill="#000">a um</text><text x="42.5" y="292.6" font-family="Arial" font-size="10.0" fill="#000">programa e plano de inspeções mantem o vaso apto a operação, de acordo com o item 13.5.4.3.1. b) </text><text x="504.4" y="292.6" font-family="Arial" font-size="11.0" fill="#000">Conforme</text><text x="42.5" y="305.3" font-family="Arial" font-size="11.0" fill="#000">os itens 13.5.1.3 e 13.5.1.4 da NR-13, o vaso de pressão deve possuir placa de identificação legível, com</text><text x="42.5" y="318.0" font-family="Arial" font-size="11.0" fill="#000">sua categoria e número de identificação (TAG), instalada em local visível e de fácil acesso. Caso não</text><text x="42.5" y="330.7" font-family="Arial" font-size="11.0" fill="#000">exista, recomenda-se confeccionar e instalar a placa conforme o item 13.5.1.3 da mesma norma.</text><text x="42.5" y="345.8" font-family="Arial" font-size="11.0" fill="#000">Havendo ocorrência de vazamento, incêndio ou explosão envolvendo equipamentos abrangidos na NR-</text><text x="42.5" y="358.4" font-family="Arial" font-size="11.0" fill="#000">13 que tenha como consequência uma das situações listadas o empregador deve comunicar ao órgão</text><text x="42.5" y="371.0" font-family="Arial" font-size="11.0" fill="#000">regional do Ministério do Trabalho e Emprego e ao sindicato da categoria profissional predominante no</text><text x="42.5" y="383.7" font-family="Arial" font-size="11.0" fill="#000">estabelecimento, de acordo com item 13.3.11.</text><text x="48.7" y="398.8" font-family="Arial" font-size="11.0" fill="#000">a) Morte de trabalhador(es);</text><text x="48.7" y="414.0" font-family="Arial" font-size="11.0" fill="#000">b) Acidentes que implicaram em necessidade de internação hospitalar de trabalhador(es);</text><text x="48.7" y="429.2" font-family="Arial" font-size="11.0" fill="#000">c) Eventos de grande proporção.</text><text x="42.5" y="462.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">Conforme Norma ABNT NBR 15417 e NR-13 Afirmo </text><text x="311.4" y="462.8" font-family="Arial" font-size="11.0" fill="#000">que o Vaso de Pressão </text><text x="427.9" y="462.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">RESERVATÓRIO DE</text><text x="319.3" y="481.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{numero_serie}} TAG- {{tag}} </text><text x="483.2" y="481.9" font-family="Arial" font-size="11.0" fill="#000">encontra- se</text><text x="42.5" y="500.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">APROVADO </text><text x="108.4" y="500.8" font-family="Arial" font-size="11.0" fill="#000">para prosseguir em operação até a data da próxima inspeção de acordo com item </text><text x="511.4" y="500.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">4.0</text><text x="42.5" y="519.8" font-family="Arial" font-size="11.0" fill="#000">deste documento desde que as exigências de melhorias e recomendações escritas no item 12 deste</text><text x="42.5" y="538.8" font-family="Arial" font-size="11.0" fill="#000">documento seja todas atendidas.</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
+<section class="page geo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 595.28 841.89" width="210mm" height="297mm"><image href="{{logo_engeserv}}" x="33.5" y="48.3" width="160.5" height="55.5" preserveAspectRatio="xMidYMid meet"/><image href="{{logo_cliente}}" x="406.3" y="82.7" width="142.2" height="34.2" preserveAspectRatio="xMidYMid meet"/><text x="404.0" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PÁGINA: </text><text x="501.7" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">11 </text><text x="515.4" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">/ </text><text x="522.6" y="39.4" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{total_paginas}}</text><text x="244.3" y="42.2" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">LTI- {{tag_laudo}} </text><text x="404.0" y="59.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">DATA: </text><text x="493.3" y="59.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}}</text><text x="219.4" y="71.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">LAUDO TECNICO DE INSPEÇÃO</text><text x="404.0" y="73.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">VALIDADE: </text><text x="492.1" y="73.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}}</text><text x="254.9" y="90.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXTRAORDINÁRIA</text><text x="238.1" y="108.9" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EM ATENDIMENTO NR 13</text><text x="194.8" y="156.6" font-family="Arial" font-size="12.0" font-weight="700" fill="#000">13- DATA PARA PROXIMA INSPEÇÃO</text><text x="49.6" y="178.8" font-family="Arial" font-size="12.0" fill="#000">Deverá ser realizada nova inspeção (Externa) 12(Doze) meses a partir da emissão deste</text><text x="49.6" y="192.6" font-family="Arial" font-size="12.0" fill="#000">documento.</text><text x="49.6" y="206.4" font-family="Arial" font-size="12.0" fill="#000">Caso seja feita alguma manutenção com solda ou alterando a característica do Vaso de</text><text x="49.6" y="220.2" font-family="Arial" font-size="12.0" fill="#000">Pressão, este laudo perderá sua validade conforme descrito no item 13.5.4.11 da NR-13, sendo</text><text x="49.6" y="234.0" font-family="Arial" font-size="12.0" fill="#000">necessário nova inspeção e realização de teste hidrostático</text><text x="229.1" y="262.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">INSPEÇÕES REALIZADAS</text><text x="66.2" y="278.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">EXAME EXTERNO </text><text x="186.5" y="278.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">EXAME INTERNO </text><text x="298.1" y="278.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">ESTANQUEIDADE </text><text x="422.5" y="278.4" font-family="Arial" font-size="10.0" font-weight="700" fill="#000">TESTE HIDROSTÁTICO</text><text x="71.5" y="294.8" font-family="Arial" font-size="11.0" fill="#000">REALIZADO </text><text x="192.1" y="294.8" font-family="Arial" font-size="11.0" fill="#000">REALIZADO </text><text x="310.2" y="294.8" font-family="Arial" font-size="11.0" fill="#000">REALIZADO </text><text x="445.1" y="294.8" font-family="Arial" font-size="11.0" fill="#000">REALIZADO</text><text x="75.1" y="310.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}} </text><text x="195.7" y="310.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}} </text><text x="313.8" y="310.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{data_inspecao}} </text><text x="466.7" y="310.8" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">*******</text><text x="257.0" y="327.4" font-family="Arial" font-size="12.0" fill="#000"> </text><text x="270.1" y="327.4" font-family="Arial" font-size="12.0" font-weight="700" fill="#000">APROVADO</text><text x="238.7" y="360.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">PRÓXIMAS INSPEÇÃO</text><text x="46.1" y="376.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXAME EXTERNO </text><text x="188.4" y="376.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">EXAME INTERNO </text><text x="293.6" y="376.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">ESTANQUEIDADE </text><text x="424.4" y="376.3" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">TESTE HIDROSTÁTICO</text><text x="75.1" y="391.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}} </text><text x="195.7" y="391.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{proxima_interna}} </text><text x="313.8" y="391.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{validade}} </text><text x="454.9" y="391.2" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">**********</text><text x="197.4" y="501.0" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">14 .RESPONSABILIDADE TÉCNICA</text><text x="224.9" y="622.6" font-family="Arial" font-size="11.0" font-weight="700" fill="#000">{{nome_responsavel}}</text><text x="241.3" y="635.1" font-family="Arial" font-size="10.0" fill="#000">ENGENHEIRO MECÂNICO</text><text x="195.8" y="647.3" font-family="Arial" font-size="10.0" fill="#000">ENGENHEIRO DE SEGURANÇA DO TRABALHO</text><text x="140.2" y="659.4" font-family="Arial" font-size="10.0" fill="#000">ENGENHEIRO DE INSPEÇÃO E DIMENSIONAMENTO CONFORME -{{norma}}</text><text x="247.7" y="671.4" font-family="Arial" font-size="10.0" fill="#000">CREA/SP: {{crea}}</text><text x="240.1" y="683.4" font-family="Arial" font-size="10.0" fill="#000">VISTO PE: {{visto_pe}}</text><text x="256.3" y="695.5" font-family="Arial" font-size="10.0" fill="#000">VISTO MS: {{visto_ms}}</text><text x="218.0" y="737.3" font-family="Arial" font-size="18.0" font-weight="700" fill="#000">ART:{{art}}</text><text x="63.2" y="797.3" font-family="Arial" font-size="9.0" fill="#000">ART: {{art}} </text><text x="177.4" y="797.3" font-family="Arial" font-size="9.0" fill="#000">www.engenhariaeinspecoes.com.br</text><text x="395.2" y="798.5" font-family="Arial" font-size="8.0" fill="#000">{{id_laudo}}</text></svg></section>
 <section class="page">
   <header class="doc-header">
     <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
@@ -1004,10 +371,6 @@
     <div>{{id_laudo}}</div>
   </footer>
 </section>
-
-<!-- ============================================================
-     ANEXO II - CERTIFICADO APARELHO DE MEDIÇÃO DE ESPESSURA
-     ============================================================ -->
 <section class="page">
   <header class="doc-header">
     <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
@@ -1035,10 +398,6 @@
     <div>{{id_laudo}}</div>
   </footer>
 </section>
-
-<!-- ============================================================
-     ANEXO III - CERTIFICADO RBC MANÔMETRO PADRÃO
-     ============================================================ -->
 <section class="page">
   <header class="doc-header">
     <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
@@ -1066,10 +425,6 @@
     <div>{{id_laudo}}</div>
   </footer>
 </section>
-
-<!-- ============================================================
-     ANEXO IV - BOMBA COMPARATIVA
-     ============================================================ -->
 <section class="page">
   <header class="doc-header">
     <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
@@ -1097,10 +452,6 @@
     <div>{{id_laudo}}</div>
   </footer>
 </section>
-
-<!-- ============================================================
-     ANEXO V - CERTIFICADO DE CALIBRAÇÃO DO MANÔMETRO
-     ============================================================ -->
 <section class="page">
   <header class="doc-header">
     <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
@@ -1154,10 +505,6 @@
     <div>{{id_laudo}}</div>
   </footer>
 </section>
-
-<!-- ============================================================
-     ANEXO VI - CERTIFICADO DE AFERIÇÃO PSV
-     ============================================================ -->
 <section class="page">
   <header class="doc-header">
     <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
@@ -1209,10 +556,6 @@
     <div>{{id_laudo}}</div>
   </footer>
 </section>
-
-<!-- ============================================================
-     ANEXO VII - ART
-     ============================================================ -->
 <section class="page">
   <header class="doc-header">
     <div class="dh-left"><img class="dh-logo" src="{{logo_engeserv}}" alt="EngeServ"></div>
@@ -1240,6 +583,5 @@
     <div>{{id_laudo}}</div>
   </footer>
 </section>
-
 </body>
 </html>

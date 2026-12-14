@@ -403,6 +403,9 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     req_1: number(requiredThickness),
     req_2: number(requiredThickness),
     req_3: number(requiredThickness),
+    minreq_1: number(requiredThickness),
+    minreq_2: number(requiredThickness),
+    minreq_3: number(requiredThickness),
     enc_1: measurementValue(measurements, 0),
     enc_2: measurementValue(measurements, 1),
     enc_3: measurementValue(measurements, 2),
@@ -470,6 +473,12 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   let currentPage = 2; // capa e certificado nao sao numerados no modelo
   html = html.replace(/\{\{pagina_atual\}\}/g, () => String(++currentPage));
   html = html.replace(/\{\{total_paginas\}\}/g, String(totalPages));
+
+  // Fotos numeradas usadas pelo layout do corpo.
+  html = html.replace(/\{\{foto_(\d+)\}\}/g, (_match, index) => {
+    const photo = photos[Number(index) - 1];
+    return renderableImage(photo?.url) ? photo.url : IMAGE_PLACEHOLDER;
+  });
 
   // Qualquer variavel nao mapeada vira '-'.
   html = html.replace(/\{\{[a-z0-9_]+\}\}/gi, '-');
