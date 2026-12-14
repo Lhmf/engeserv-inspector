@@ -5,9 +5,6 @@ const nextConfig = {
   experimental: {
     serverComponentsExternalPackages: ['@sparticuz/chromium', 'puppeteer-core'],
   },
-  outputFileTracingIncludes: {
-    '/api/reports/[id]/pdf': ['./node_modules/@sparticuz/chromium/**/*'],
-  },
 };
 
 export default nextConfig;
