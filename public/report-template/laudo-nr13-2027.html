@@ -65,7 +65,7 @@
   /* ---------- cabeçalho / rodapé ---------- */
   .doc-header{
     display:flex;align-items:flex-start;gap:3mm;
-    border-bottom:.5mm solid var(--navy);
+    border-bottom:.5mm solid #ee0000;
     padding-bottom:2mm;margin-bottom:5mm;
   }
   .dh-left{width:30mm;flex:0 0 30mm}
@@ -81,17 +81,17 @@
     position:absolute;left:16mm;right:16mm;bottom:7mm;
     font-size:6.8pt;color:#222;
     display:flex;justify-content:space-between;gap:6mm;
-    border-top:.25mm solid #999;padding-top:1mm;
+    border-top:.5mm solid #ee0000;padding-top:1mm;
   }
 
   /* ---------- blocos ---------- */
   .band{
     font-weight:700;text-align:center;text-transform:uppercase;
-    letter-spacing:.3px;padding:1.4mm 2mm;margin:4mm 0 2mm;
-    color:#fff;font-size:10pt;
+    letter-spacing:.3px;padding:1.2mm 2mm;margin:3.5mm 0 1.6mm;
+    color:#000;font-size:10pt;border-bottom:.3mm solid #000;
   }
-  .band.blue{background:var(--blue)}
-  .band.cyan{background:var(--cyan)}
+  .band.blue,.band.cyan{background:transparent;border-bottom:.3mm solid #000}
+  .band.teal{background:#22f6be;border-bottom:.3mm solid #000}
   .band:first-child{margin-top:0}
   .sub{font-weight:700;margin:3mm 0 1mm;font-size:10pt}
   p{margin:1.5mm 0;line-height:1.45;text-align:justify}
@@ -109,7 +109,7 @@
 
   .grid{font-size:9pt;margin:1mm 0 2mm}
   .grid th,.grid td{border:.25mm solid var(--line);padding:1.2mm 1.5mm;vertical-align:middle}
-  .grid th{background:#eaf2f8;font-weight:700;text-align:center}
+  .grid th{background:#deeaf6;font-weight:700;text-align:center}
   .grid .lbl{text-align:left;font-weight:700;background:#f7f7f7}
   .grid .val{text-align:left}
   .grid .unit{text-align:right;white-space:nowrap;width:22mm}
@@ -221,11 +221,18 @@
   .plate td{text-align:center}
 
   .keep{page-break-inside:avoid;break-inside:avoid}
+  .hl-yellow td,.hl-yellow th{background:#ffff00!important}
+  .stamp{
+    display:inline-block;border:.8mm solid #ee0000;color:#ee0000;
+    font-weight:800;font-size:15pt;letter-spacing:1.5px;
+    padding:1.4mm 5mm;transform:rotate(-7deg);opacity:.92;
+  }
+  .stamp-wrap{text-align:right;margin-top:3mm}
 
   /* página compacta (seções 1 a 4) */
   .compact .doc-header{margin-bottom:3mm;padding-bottom:1.5mm}
   .compact .band{margin:2.2mm 0 1.2mm;padding:.9mm 2mm;font-size:9.5pt}
-  .compact .fields{font-size:8.4pt;margin-bottom:1.2mm}
+  .compact .fields{font-size:9pt;margin-bottom:1.2mm}
   .compact .fields th,.compact .fields td{padding:.7mm 1.2mm}
   .compact .grid{font-size:8.4pt;margin-bottom:1.2mm}
   .compact .grid th,.compact .grid td{padding:.7mm 1.2mm}
@@ -491,7 +498,7 @@
     <tr><td class="lbl">3.1 – TIPO DE FLUÍDO:</td><td class="val">{{tipo_fluido}}</td><td class="unit"></td></tr>
     <tr><td class="lbl">3.2 – VOLUME INTERNO:</td><td class="val">{{volume_litros}}</td><td class="unit">litros</td></tr>
     <tr><td class="lbl">3.3 – PRESSÃO OPERAÇÃO:</td><td class="val">{{pressao_operacao}}</td><td class="unit">Kgf/cm²</td></tr>
-    <tr><td class="lbl">3.4 – PRESSÃO MÁXIMA DE TRABALHO ADMISSÍVEL (PMTA):</td><td class="val">{{pmta}}</td><td class="unit">Kgf/cm²</td></tr>
+    <tr class="hl-yellow"><td class="lbl">3.4 – PRESSÃO MÁXIMA DE TRABALHO ADMISSÍVEL (PMTA):</td><td class="val">{{pmta}}</td><td class="unit">Kgf/cm²</td></tr>
     <tr><td class="lbl">3.5 – PRESSÃO DE TESTE HIDROSTÁTICO (PTH):</td><td class="val">{{pth}}</td><td class="unit">Kgf/cm²</td></tr>
     <tr><td class="lbl">3.6 – TEMPERATURA MÁXIMA DE PROJETO:</td><td class="val">{{temperatura_projeto}}</td><td class="unit">°C</td></tr>
     <tr><td class="lbl">3.7 – OPERA VÁCUO?</td><td class="val">{{opera_vacuo}}</td><td class="unit"></td></tr>
@@ -775,6 +782,7 @@
     </tr>
   </table>
   <p style="margin-top:4mm">Mediante os cálculos de vida remanescente, <b>AFIRMO</b> que o vaso de pressão opera em segurança com a pressão de trabalho de <b>{{pressao_trabalho}} Kgf/cm²</b> por <b>{{vida_remanescente}} anos</b>.</p>
+  <div class="stamp-wrap"><span class="stamp">APROVADO</span></div>
 
   <footer class="doc-footer">
     <div>ART: {{art}} &nbsp; www.engenhariaeinspecoes.com.br</div>
