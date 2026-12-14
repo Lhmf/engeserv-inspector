@@ -44,6 +44,42 @@ export async function GET(
   }
 
   const inspectionData = parseJson(report.inspectionData) || {};
+
+  // O laudo guarda um snapshot do equipamento/cliente no momento da geração.
+  // Mesclamos com o cadastro ATUAL para que alterações recentes apareçam.
+  const storedEquipment: Record<string, any> = parseJson(report.equipmentData) || {};
+  const storedClient: Record<string, any> = parseJson(report.clientData) || {};
+  const dbEquipment: Record<string, any> = (report.inspection as any)?.equipment || {};
+  const dbClient: Record<string, any> = dbEquipment.client || {};
+  const equipmentFields = [
+    'tag', 'artNumber', 'type', 'description', 'manufacturer', 'manufactureYear', 'serialNumber',
+    'designCode', 'designPressureBar', 'designTempC', 'operatingPressureBar', 'operatingTempC',
+    'mawpBar', 'hydroTestPressureBar', 'originalThicknessMm', 'minThicknessMm', 'headType',
+    'headMaterial', 'bodyMaterial', 'headNominalThicknessMm', 'volumeLiters', 'corrosionAllowanceMm',
+    'jointEfficiency', 'fluidType', 'fluidClass', 'riskGroup', 'nr13Category', 'lengthMm',
+    'insideDiameterMm', 'orientation', 'jointType', 'installationLocation',
+  ] as const;
+  const equipment: Record<string, any> = {
+    ...storedEquipment,
+    siteName: dbEquipment.site?.name ?? storedEquipment.siteName,
+  };
+  for (const field of equipmentFields) {
+    const item = dbEquipment[field];
+    if (item !== null && item !== undefined && item !== '') equipment[field] = item;
+  }
+  const client: Record<string, any> = {
+    ...storedClient,
+    name: dbClient.companyName || storedClient.name,
+    cnpj: dbClient.cnpj ?? storedClient.cnpj,
+    address: dbClient.address ?? storedClient.address,
+    city: dbClient.city ?? storedClient.city,
+    state: dbClient.state ?? storedClient.state,
+    contactName: dbClient.contactName ?? storedClient.contactName,
+    contactEmail: dbClient.contactEmail ?? storedClient.contactEmail,
+    contactPhone: dbClient.contactPhone ?? storedClient.contactPhone,
+    logoUrl: storedClient.logoUrl ?? storedClient.logo,
+  };
+
   const document = {
     id: report.id,
     identification: {
@@ -58,8 +94,8 @@ export async function GET(
       inspectorName: report.inspectorName,
       engineerName: report.engineerName,
     },
-    client: parseJson(report.clientData),
-    equipment: parseJson(report.equipmentData),
+    client,
+    equipment,
     executiveSummary: parseJson(report.executiveSummary),
     inspectionData: {
       ...inspectionData,
@@ -85,6 +121,13 @@ export async function GET(
     },
     metadata: parseJson(report.metadata),
   };
+
+  // Defaults seguros: o template legado (2025) acessa arrays diretamente.
+  if (!Array.isArray(document.inspectionData.measurements)) document.inspectionData.measurements = [];
+  if (!Array.isArray(document.inspectionData.photos)) document.inspectionData.photos = [];
+  if (!Array.isArray(document.attachments.photos)) document.attachments.photos = [];
+  if (!Array.isArray(document.attachments.documents)) document.attachments.documents = [];
+  if (!Array.isArray(document.attachments.calculations)) document.attachments.calculations = [];
 
   const company = demoMode ? DEMO_COMPANY_INFO : resolveCompanyInfoFromEnv();
   if (!company) {

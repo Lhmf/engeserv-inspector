@@ -23,6 +23,7 @@ const ENGSERV_LOGO = templateAsset('engserv-logo.png', 'image/png');
 const CLIENT_LOGO = templateAsset('client-logo.jpg', 'image/jpeg');
 const QR_A = templateAsset('qr-a.jpg', 'image/jpeg');
 const QR_B = templateAsset('qr-b.jpg', 'image/jpeg');
+const IMAGE_PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="900" height="520" viewBox="0 0 900 520"><rect x="8" y="8" width="884" height="504" fill="#f8fafc" stroke="#94a3b8" stroke-width="6" stroke-dasharray="18 12"/><g fill="#64748b" font-family="Arial" text-anchor="middle"><text x="450" y="245" font-size="40" font-weight="700">ADICIONAR IMAGEM</text><text x="450" y="295" font-size="26">Registro fotográfico da inspeção</text></g></svg>').toString('base64')}`;
 
 function equipmentDiagram(report: AnyRecord) {
   const profile = getNr13EquipmentProfile(report.equipment || {});
@@ -133,13 +134,14 @@ function findAttachment(documents: AnyRecord[], ...terms: string[]) {
 
 function photoSource(photos: AnyRecord[], index: number, fallback = '') {
   const source = imageSource(photos[index]?.url, fallback);
-  return isRenderableImageSource(source) ? source : '';
+  return isRenderableImageSource(source) ? source : IMAGE_PLACEHOLDER;
 }
 
 function photoGrid(photos: AnyRecord[], indexes: number[], className = '') {
-  const items = indexes
-    .map((index) => photos[index])
-    .filter((photo) => photo && isRenderableImageSource(photo.url));
+  const items = indexes.map((index) => {
+    const photo = photos[index];
+    return photo && isRenderableImageSource(photo.url) ? photo : { url: IMAGE_PLACEHOLDER, caption: 'Adicionar imagem' };
+  });
   if (!items.length) return `<div class="photo-empty">Registro fotográfico não anexado a esta inspeção.</div>`;
   return `<div class="photo-grid ${className}">${items.map((photo) => `<figure><img src="${html(value(photo.url))}" alt="${html(photo.caption, 'Registro fotográfico')}"><figcaption>${html(photo.caption, 'Registro fotográfico da inspeção')}</figcaption></figure>`).join('')}</div>`;
 }

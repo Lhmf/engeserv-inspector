@@ -30,6 +30,7 @@ export async function GET(
             equipment: {
               include: {
                 client: { include: { documents: true } },
+                site: true,
               },
             },
             inspector: true,
@@ -65,6 +66,23 @@ export async function GET(
         attachments: technicalReport.attachments || '{}',
         signatures: technicalReport.signatures || '{}',
       });
+    }
+
+    // Mescla o cadastro ATUAL do equipamento/cliente sobre o snapshot do laudo.
+    const dbEquipment: any = (technicalReport.inspection as any)?.equipment;
+    if (dbEquipment) {
+      const equipmentAny: any = report.equipment;
+      for (const field of ['tag', 'artNumber', 'type', 'description', 'manufacturer', 'manufactureYear', 'serialNumber', 'designCode', 'designPressureBar', 'designTempC', 'operatingPressureBar', 'operatingTempC', 'mawpBar', 'hydroTestPressureBar', 'originalThicknessMm', 'minThicknessMm', 'headType', 'headMaterial', 'bodyMaterial', 'headNominalThicknessMm', 'volumeLiters', 'corrosionAllowanceMm', 'jointEfficiency', 'fluidType', 'fluidClass', 'riskGroup', 'nr13Category', 'lengthMm', 'insideDiameterMm', 'orientation', 'jointType', 'installationLocation']) {
+        const item = dbEquipment[field];
+        if (item !== null && item !== undefined && item !== '') equipmentAny[field] = item;
+      }
+      equipmentAny.siteName = dbEquipment.site?.name ?? equipmentAny.siteName;
+      const dbClient: any = dbEquipment.client || {};
+      if (dbClient.companyName) report.client.name = dbClient.companyName;
+      if (dbClient.cnpj) report.client.cnpj = dbClient.cnpj;
+      if (dbClient.address) report.client.address = dbClient.address;
+      if (dbClient.city) report.client.city = dbClient.city;
+      if (dbClient.state) report.client.state = dbClient.state;
     }
 
     const demoMode = req.nextUrl.searchParams.get('mode')?.toLowerCase() === 'demo';
