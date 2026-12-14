@@ -96,15 +96,32 @@ export async function GET(
     },
     client,
     equipment,
-    executiveSummary: parseJson(report.executiveSummary),
+    executiveSummary: parseJson(report.executiveSummary) || {
+      overview: '',
+      keyFindings: [],
+      overallStatus: 'INDETERMINADO',
+      criticalityLevel: 'LOW',
+      requiresImmediateAction: false,
+    },
     inspectionData: {
       ...inspectionData,
       fieldChecklist: inspectionData.fieldChecklist || (report.inspection as any).fieldChecklist || {},
     },
-    engineeringResults: parseJson(report.engineeringResults),
-    technicalConclusion: parseJson(report.technicalConclusion),
-    recommendations: parseJson(report.recommendations),
-    nextInspection: parseJson(report.nextInspection),
+    engineeringResults: parseJson(report.engineeringResults) || { calculations: [], normativeReferences: [], formulaVersions: {} },
+    technicalConclusion: parseJson(report.technicalConclusion) || {
+      conclusion: 'INDETERMINADO',
+      justification: '',
+      riskFactors: [],
+      complianceStatement: '',
+    },
+    recommendations: parseJson(report.recommendations) || {
+      immediate: [],
+      shortTerm: [],
+      mediumTerm: [],
+      longTerm: [],
+      inspection: {},
+    },
+    nextInspection: parseJson(report.nextInspection) || {},
     attachments: {
       ...(parseJson(report.attachments) || {}),
       documents: (parseJson(report.attachments)?.documents?.length
@@ -119,7 +136,14 @@ export async function GET(
           uploadedBy: item.uploadedBy || item.uploadedById || '',
         })),
     },
-    metadata: parseJson(report.metadata),
+    metadata: parseJson(report.metadata) || {},
+    history: parseJson(report.history) || { versions: [], currentVersion: report.version, totalVersions: report.version },
+    validations: parseJson(report.validations) || [],
+    signatures: parseJson(report.signatures) || {
+      requiredRoles: [],
+      isComplete: false,
+      missingRoles: [],
+    },
   };
 
   // Defaults seguros: o template legado (2025) acessa arrays diretamente.
