@@ -76,6 +76,7 @@ export interface ReportIdentification {
 export interface ClientInfo {
   id: string;
   name: string;                   // Razão social
+  logoUrl?: string;               // Logo do cliente (usada no laudo)
   cnpj: string;
   address: string;
   city: string;

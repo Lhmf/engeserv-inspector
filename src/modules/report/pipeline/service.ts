@@ -27,6 +27,7 @@ import { engineeringIntegration, EngineeringIntegrationService } from '@/modules
 import { generateId } from '../utils/id-generator';
 import type { MeasurementPoint } from '@/modules/engineering/types';
 import { prisma } from '@/lib/prisma';
+import { CLIENT_LOGO_PREFIX } from '@/lib/client-logo';
 import { materializeRegionalMeasurements } from '@/modules/report/measurements/regional-adoption';
 import { getMissingTechnicalFields } from './technical-data';
 
@@ -742,7 +743,15 @@ export class InspectionReportPipeline {
         include: {
           equipment: {
             include: {
-              client: true,
+              client: {
+                include: {
+                  documents: {
+                    where: { originalName: { startsWith: CLIENT_LOGO_PREFIX } },
+                    orderBy: { createdAt: 'desc' },
+                    take: 1,
+                  },
+                },
+              },
               site: true,
             },
           },
@@ -862,6 +871,7 @@ export class InspectionReportPipeline {
                     client: {
                       id: client.id,
                       name: client.companyName,
+                      logoUrl: client.documents?.[0]?.url ?? undefined,
                       cnpj: client.cnpj ?? undefined,
                       address: client.address ?? undefined,
                       city: client.city ?? undefined,

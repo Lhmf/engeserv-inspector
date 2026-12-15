@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
+import { isClientLogoDocument } from "@/lib/client-logo";
 import { ClientDocumentsPanel } from "./ClientDocumentsPanel";
+import { ClientLogoPanel } from "./ClientLogoPanel";
 import { ClientSitesPanel } from "./ClientSitesPanel";
 
 const status: Record<string, string> = { EM_ANDAMENTO: "Em andamento", AGUARDANDO_APROVACAO: "Aguardando aprovação", APROVADA: "Aprovada", REJEITADA: "Rejeitada" };
@@ -11,6 +13,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
   if (!client) notFound();
     const inspections = client.equipments.flatMap((equipment) => equipment.inspections.map((inspection) => ({ inspection, equipment })));
   const reports = inspections.filter(({ inspection }) => inspection.technicalReport).map(({ inspection, equipment }) => ({ report: inspection.technicalReport!, equipment }));
+  const logoDocument = client.documents.find((document) => isClientLogoDocument(document)) || null;
 
   // Group reports by site/frente
   const reportsBySite = new Map<string, { report: { id: string; reportNumber: string; inspectionDate: Date | string }; equipment: { tag: string; site: { id: string; name: string } | null } }[]>();
@@ -98,5 +101,10 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
             );
           }) : <p className="text-sm text-slate-500">Nenhuma inspeção registrada.</p>}
         </div>
-      </section><ClientDocumentsPanel clientId={client.id} sites={client.sites} initialDocuments={client.documents.map((document) => ({ ...document, createdAt: document.createdAt.toISOString() }))} /></div>;
+      </section>
+      <ClientLogoPanel
+        clientId={client.id}
+        initialLogo={logoDocument ? { id: logoDocument.id, url: logoDocument.url, originalName: logoDocument.originalName, createdAt: logoDocument.createdAt.toISOString() } : null}
+      />
+      <ClientDocumentsPanel clientId={client.id} sites={client.sites} initialDocuments={client.documents.filter((document) => !isClientLogoDocument(document)).map((document) => ({ ...document, createdAt: document.createdAt.toISOString() }))} /></div>;
 }

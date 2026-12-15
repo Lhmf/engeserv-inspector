@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { canIssueFinalReport, getSession } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { isClientLogoDocument } from '@/lib/client-logo';
 import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { DEMO_COMPANY_INFO, resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
 import { assessTechnicalReportEmission, sanitizeForEmission } from '@/modules/report/safety/emission';
@@ -77,7 +78,10 @@ export async function GET(
     contactName: dbClient.contactName ?? storedClient.contactName,
     contactEmail: dbClient.contactEmail ?? storedClient.contactEmail,
     contactPhone: dbClient.contactPhone ?? storedClient.contactPhone,
-    logoUrl: storedClient.logoUrl ?? storedClient.logo,
+    logoUrl:
+      (dbClient.documents || []).find((document: any) => isClientLogoDocument(document))?.url ??
+      storedClient.logoUrl ??
+      storedClient.logo,
   };
 
   const document = {

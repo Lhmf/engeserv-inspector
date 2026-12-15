@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSession, canIssueFinalReport } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { isClientLogoDocument } from '@/lib/client-logo';
 import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { renderHtmlToPdf } from '@/modules/report/pdf/server-renderer';
 import { resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
@@ -83,6 +84,8 @@ export async function GET(
       if (dbClient.address) report.client.address = dbClient.address;
       if (dbClient.city) report.client.city = dbClient.city;
       if (dbClient.state) report.client.state = dbClient.state;
+      const logoDocument = (dbClient.documents || []).find((document: any) => isClientLogoDocument(document));
+      if (logoDocument?.url) report.client.logoUrl = logoDocument.url;
     }
 
     const demoMode = req.nextUrl.searchParams.get('mode')?.toLowerCase() === 'demo';

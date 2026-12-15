@@ -227,6 +227,7 @@ export interface RawInspectionData {
   client: {
     id: string;
     name: string;
+    logoUrl?: string;
     cnpj?: string;
     address?: string;
     city?: string;
