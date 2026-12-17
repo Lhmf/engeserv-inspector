@@ -17,12 +17,16 @@ export async function GET(req: NextRequest) {
     const equipments = await prisma.equipment.findMany({
       where: { active: true },
       include: {
-        client: { select: { id: true, companyName: true } },
+        client: { select: { id: true, companyName: true, tradeName: true, cnpj: true } },
         inspections: {
           where: { status: "APROVADA" },
           orderBy: { approvedAt: "desc" },
           take: 1,
-          select: { approvedAt: true, id: true },
+          select: {
+            approvedAt: true,
+            id: true,
+            technicalReport: { select: { id: true, reportNumber: true } },
+          },
         },
       },
     });
@@ -30,7 +34,7 @@ export async function GET(req: NextRequest) {
     let validades = equipments.map((eq) => {
       const lastInspection = eq.inspections[0];
       const periodicityMonths = 12; // TODO: Quando houver campo de periodicidade customizado no Equipment, utilizar eq.periodicityMonths
-      return buildValidadeInfo({
+      const info = buildValidadeInfo({
         equipmentId: eq.id,
         equipmentTag: eq.tag,
         equipmentType: eq.type,
@@ -39,6 +43,14 @@ export async function GET(req: NextRequest) {
         lastApprovedAt: lastInspection?.approvedAt || null,
         periodicityMonths,
       });
+      return {
+        ...info,
+        clientCnpj: eq.client.cnpj,
+        clientTradeName: eq.client.tradeName,
+        equipmentDescription: eq.description,
+        reportId: lastInspection?.technicalReport?.id ?? null,
+        reportNumber: lastInspection?.technicalReport?.reportNumber ?? null,
+      };
     });
 
     if (clientFilter && clientFilter !== "all") {
@@ -56,7 +68,42 @@ export async function GET(req: NextRequest) {
       semData: validades.filter((v) => v.status === "SEM_DATA").length,
     };
 
-    return NextResponse.json({ validades, stats });
+    // Resumo por cliente: vasos, vencimento mais próximo e situação.
+    // N/C (não conforme) quando algum vaso está vencido ou ainda sem laudo aprovado.
+    const byClient = new Map<string, typeof validades>();
+    for (const v of validades) {
+      const key = v.clientId || "";
+      if (!byClient.has(key)) byClient.set(key, []);
+      byClient.get(key)!.push(v);
+    }
+    const clientes = Array.from(byClient.entries()).map(([clientId, items]) => {
+      const dates = items
+        .map((i) => i.nextDueDate)
+        .filter((d): d is Date => !!d)
+        .sort((a, b) => a.getTime() - b.getTime());
+      const vencidos = items.filter((i) => i.status === "VENCIDO").length;
+      const semLaudo = items.filter((i) => i.status === "SEM_DATA").length;
+      const proximos = items.filter((i) => i.status === "PROXIMO").length;
+      return {
+        clientId,
+        cnpj: items[0].clientCnpj,
+        tradeName: items[0].clientTradeName,
+        companyName: items[0].clientName,
+        vessels: items.length,
+        nextDueDate: dates[0] ?? null,
+        vencidos,
+        semLaudo,
+        proximos,
+        situacao: vencidos > 0 || semLaudo > 0 ? "NC" : "OK",
+      };
+    }).sort((a, b) => {
+      if (a.situacao !== b.situacao) return a.situacao === "NC" ? -1 : 1;
+      if (!a.nextDueDate) return 1;
+      if (!b.nextDueDate) return -1;
+      return a.nextDueDate.getTime() - b.nextDueDate.getTime();
+    });
+
+    return NextResponse.json({ validades, stats, clientes });
 
   } catch (error: any) {
     return NextResponse.json({ error: error.message || "Erro ao carregar validades" }, { status: 500 });

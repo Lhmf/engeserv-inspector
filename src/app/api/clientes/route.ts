@@ -7,6 +7,7 @@ const clientSchema = z.object({
   companyName: z.string().min(2, "Razão social é obrigatória.").optional().or(z.literal("")),
   name: z.string().min(2, "Razão social é obrigatória.").optional().or(z.literal("")),
   cnpj: z.string().optional(),
+  tradeName: z.string().max(120).optional(),
   address: z.string().optional(),
   contactName: z.string().optional(),
   contactPhone: z.string().optional(),
@@ -50,7 +51,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { companyName, name, cnpj, address, contactName, contactPhone, contactEmail, responsibleId } = parsed.data;
+  const { companyName, name, cnpj, tradeName, address, contactName, contactPhone, contactEmail, responsibleId } = parsed.data;
   const finalCompanyName = companyName || name || "";
 
   // Verifica CNPJ duplicado
@@ -76,6 +77,7 @@ export async function POST(req: NextRequest) {
     data: {
       companyName: finalCompanyName,
       cnpj,
+      tradeName: tradeName?.trim() || null,
       address,
       contactName,
       contactPhone,

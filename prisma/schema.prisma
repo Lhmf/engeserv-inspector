@@ -86,6 +86,7 @@ model User {
 model Client {
   id           String   @id @default(cuid())
   companyName  String
+  tradeName    String? // nome fantasia
   cnpj         String?
   address      String?
   city         String?

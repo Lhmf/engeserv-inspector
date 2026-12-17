@@ -8,6 +8,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
   const router = useRouter();
   const [name, setName] = useState("");
   const [cnpj, setCnpj] = useState("");
+  const [tradeName, setTradeName] = useState("");
   const [address, setAddress] = useState("");
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -43,6 +44,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
     try {
       const payload: Record<string, any> = { name };
       if (cnpj) payload.cnpj = cnpj;
+      if (tradeName) payload.tradeName = tradeName;
       if (address) payload.address = address;
       if (contactName) payload.contactName = contactName;
       if (contactPhone) payload.contactPhone = contactPhone;
@@ -66,6 +68,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
       setSuccess("Cliente criado com sucesso!");
       setName("");
       setCnpj("");
+      setTradeName("");
       setAddress("");
       setContactName("");
       setContactPhone("");
@@ -137,6 +140,17 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
             placeholder="00.000.000/0000-00"
             maxLength={18}
+          />
+        </div>
+
+        <div>
+          <label className="mb-1 block text-sm font-medium text-slate-700">Nome fantasia</label>
+          <input
+            type="text"
+            value={tradeName}
+            onChange={(e) => setTradeName(e.target.value)}
+            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
+            placeholder="Nome conhecido da empresa"
           />
         </div>
 
