@@ -25,6 +25,13 @@ export interface CompanyInfo {
   email?: string;
   website?: string;
   cnpj?: string;
+  /** Inscrição estadual */
+  stateRegistration?: string;
+  addressNumber?: string;
+  district?: string;
+  city?: string;
+  state?: string;
+  zipCode?: string;
   isDemoPlaceholder?: boolean;
 }
 

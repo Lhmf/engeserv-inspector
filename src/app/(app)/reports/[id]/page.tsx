@@ -44,6 +44,10 @@ const HistoryTimeline = dynamic(
   () => import("@/components/report/HistoryTimeline").then((m) => m.HistoryTimeline),
   { loading: () => <SectionSkeleton /> }
 );
+const ReportFieldsForm = dynamic(
+  () => import("@/components/report/ReportFieldsForm").then((m) => m.ReportFieldsForm),
+  { loading: () => <SectionSkeleton /> }
+);
 const SignaturePanel = dynamic(
   () => import("@/components/report/SignaturePanel").then((m) => m.SignaturePanel),
   { loading: () => <SectionSkeleton /> }
@@ -82,6 +86,7 @@ import {
   Calendar,
   Building2,
   Factory,
+  ListChecks,
 } from "lucide-react";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -90,6 +95,7 @@ import { cn, formatDate } from "@/lib/utils";
 const SECTIONS = [
   { id: "resumo", label: "Resumo", icon: FileText },
   { id: "preview", label: "Preview", icon: FileOutput },
+  { id: "dados", label: "Dados do laudo", icon: ListChecks },
   { id: "inspecao", label: "Inspeção", icon: ClipboardList },
   { id: "fotos", label: "Fotos", icon: Image },
   { id: "medicoes", label: "Medições", icon: Ruler },
@@ -130,6 +136,7 @@ export default function ReportPage() {
   const [workflowAction, setWorkflowAction] = useState<{ loading: boolean; stepId: string | null }>({ loading: false, stepId: null });
   const [manualSignatureMode, setManualSignatureMode] = useState(false);
   const [layoutVersion, setLayoutVersion] = useState<'2025' | '2027'>('2027');
+  const [previewVersion, setPreviewVersion] = useState(0);
   const [sessionRole, setSessionRole] = useState<string | undefined>();
   const [emissionAssessment, setEmissionAssessment] = useState<any>(null);
 
@@ -866,12 +873,20 @@ export default function ReportPage() {
                       </div>
                       <div className="overflow-hidden rounded-xl border border-slate-200 bg-slate-100" style={{ height: '800px' }}>
                         <iframe
-                          src={`/api/reports/${technicalReportId}/official-html?mode=${emissionAssessment?.canEmitDefinitive ? "definitive" : "demo"}&layout=${layoutVersion}`}
+                          key={previewVersion}
+                          src={`/api/reports/${technicalReportId}/official-html?mode=${emissionAssessment?.canEmitDefinitive ? "definitive" : "demo"}&layout=${layoutVersion}&v=${previewVersion}`}
                           className="h-full w-full border-0"
                           title="Prévia demonstrativa do Laudo NR-13"
                         />
                       </div>
                     </div>
+                  )}
+                  {activeSection === "dados" && technicalReportId && (
+                    <ReportFieldsForm
+                      reportId={technicalReportId}
+                      readOnly={["PUBLISHED", "ARCHIVED"].includes(String((report as any).identification?.status || (report as any).status))}
+                      onSaved={() => setPreviewVersion((v) => v + 1)}
+                    />
                   )}
                   {activeSection === "inspecao" && (
                     <InspectionDataCard

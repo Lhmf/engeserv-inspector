@@ -5,6 +5,7 @@ import {
   EQUIPMENT_DIAGRAM_DATA_URI,
   NR13_2027_TEMPLATE,
 } from './official-html-2027-assets';
+import { NR13_2027_FIELD_DEFS, readReportFields } from './report-fields-2027';
 
 /**
  * Renderizador do laudo NR-13 - modelo 2027.
@@ -403,13 +404,13 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     // empresa / responsavel
     empresa_inspetora: value(company?.name, 'ENGSERV-ENGENHARIA E SERVIÇOS'),
     cnpj_inspetora: value(company?.cnpj),
-    ie_inspetora: '-',
+    ie_inspetora: value(company?.stateRegistration),
     endereco_inspetora: value(company?.address),
-    numero_inspetora: '-',
-    bairro_inspetora: '-',
-    cidade_inspetora: '-',
-    cep_inspetora: '-',
-    estado_inspetora: '-',
+    numero_inspetora: value(company?.addressNumber),
+    bairro_inspetora: value(company?.district),
+    cidade_inspetora: value(company?.city),
+    cep_inspetora: value(company?.zipCode),
+    estado_inspetora: value(company?.state),
     contato_inspetora: value(company?.phone),
     email_inspetora: value(company?.email),
     nome_responsavel: RESPONSAVEL_TECNICO.nome,
@@ -523,6 +524,42 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     imagem_anexo_vi: IMAGE_PLACEHOLDER,
     imagem_anexo_vii: IMAGE_PLACEHOLDER,
   };
+
+  // Tipo de inspecao (titulo, cabecalhos e texto corrido) e anos do calculo.
+  const inspectionType = String(inspectionData.inspection?.type || 'EXTRAORDINARIA');
+  const tipoTitulo: Record<string, string> = {
+    EXTRAORDINARIA: 'EXTRAORDINÁRIA',
+    PERIODICA: 'PERIÓDICA',
+    INICIAL: 'INICIAL',
+  };
+  vars.tipo_inspecao_titulo = tipoTitulo[inspectionType] || 'EXTRAORDINÁRIA';
+  vars.tipo_inspecao_minusculo = vars.tipo_inspecao_titulo.toLowerCase();
+  const inspectionYear = inspectionDate ? new Date(inspectionDate as string).getFullYear() : NaN;
+  const year = Number.isFinite(inspectionYear) ? inspectionYear : new Date().getFullYear();
+  vars.ano_inspecao = String(year);
+  vars.ano_anterior = String(year - 1);
+
+  // Campos complementares preenchidos na tela do laudo (metadata.reportFields).
+  // Precedencia: valor digitado > valor calculado do cadastro > padrao do modelo > '-'.
+  const reportFields = readReportFields(anyReport.metadata);
+  for (const def of NR13_2027_FIELD_DEFS) {
+    const typed = reportFields[def.key];
+    if (typed) vars[def.key] = typed;
+    else if (!vars[def.key] || vars[def.key] === '-') vars[def.key] = def.defaultValue || vars[def.key] || '-';
+  }
+  const realizado = (v: string | undefined) => (String(v).toUpperCase() === 'SIM' ? 'REALIZADO' : 'NÃO REALIZADO');
+  vars.realizado_externo = realizado(vars.exame_visual_externo);
+  vars.realizado_interno = realizado(vars.exame_interno);
+  vars.realizado_hidrostatico = realizado(vars.teste_hidrostatico);
+  if (!reportFields.erro_maximo) {
+    const errors = ['00', '05', '10', '17']
+      .map((id) => ({ raw: vars[`erro_${id}`], n: Number(String(vars[`erro_${id}`]).replace('%', '').replace(',', '.')) }))
+      .filter((e) => e.raw && e.raw !== '-' && Number.isFinite(e.n));
+    if (errors.length) {
+      const worst = errors.reduce((a, b) => (Math.abs(b.n) > Math.abs(a.n) ? b : a));
+      vars.erro_maximo = worst.raw.includes('%') ? worst.raw : `${worst.raw}%`;
+    }
+  }
 
   let html = loadTemplate();
 
