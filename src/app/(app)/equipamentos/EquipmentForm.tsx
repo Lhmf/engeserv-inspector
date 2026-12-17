@@ -8,7 +8,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2, Save } from "lucide-react";
+import { ChevronDown, ChevronUp, Gauge, Loader2, Save } from "lucide-react";
+import { ReportFieldGroupEditor } from "@/components/report/ReportFieldGroupEditor";
+import { EQUIPMENT_DEVICE_GROUPS, sanitizeDeviceFields } from "@/modules/report/templates/nr13/report-fields-2027";
 import { cn } from "@/lib/utils";
 
 type Kind = "text" | "int" | "decimal" | "date" | "select" | "textarea";
@@ -152,6 +154,10 @@ export default function EquipmentForm({
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(ALL_FIELDS.map((f) => [f.key, toFormValue(f, equipment?.[f.key])]))
   );
+  const [devices, setDevices] = useState<Record<string, string>>(() => sanitizeDeviceFields(equipment?.deviceData));
+  const [showCalibration, setShowCalibration] = useState(() =>
+    Object.keys(sanitizeDeviceFields(equipment?.deviceData)).some((k) => k.startsWith("cal_") || k.startsWith("erro_"))
+  );
   const [clientId, setClientId] = useState(equipment?.clientId || "");
   const [clients, setClients] = useState<Array<{ id: string; companyName: string }>>([]);
   const [error, setError] = useState<string | null>(null);
@@ -182,6 +188,7 @@ export default function EquipmentForm({
     }
     if (typeof payload.tag === "string") payload.tag = payload.tag.toUpperCase();
     if (mode === "create") payload.clientId = clientId;
+    payload.deviceData = devices;
 
     setSaving(true);
     try {
@@ -277,6 +284,49 @@ export default function EquipmentForm({
           </div>
         </section>
       ))}
+
+      {/* Válvula de segurança, manômetro e calibração */}
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div className="flex items-start gap-3">
+          <div className="rounded-lg bg-navy/10 p-2 text-navy"><Gauge className="h-5 w-5" /></div>
+          <div>
+            <h2 className="text-base font-semibold text-slate-800">Válvula de segurança e manômetro</h2>
+            <p className="mt-0.5 text-xs text-slate-500">
+              Dados da placa e dos certificados de calibração. Ficam no vaso e seguem para todos os laudos;
+              atualize quando a válvula ou o manômetro forem trocados ou recalibrados.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 space-y-4">
+          {EQUIPMENT_DEVICE_GROUPS.filter((g) => !g.calibrationGrid).map((group) => (
+            <ReportFieldGroupEditor
+              key={group.id}
+              group={group}
+              values={devices}
+              onChange={(key, value) => setDevices((prev) => ({ ...prev, [key]: value }))}
+            />
+          ))}
+          <button
+            type="button"
+            onClick={() => setShowCalibration((v) => !v)}
+            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+            aria-expanded={showCalibration}
+          >
+            Calibração do manômetro (leituras do certificado)
+            {showCalibration ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+          </button>
+          {showCalibration &&
+            EQUIPMENT_DEVICE_GROUPS.filter((g) => g.calibrationGrid).map((group) => (
+              <ReportFieldGroupEditor
+                key={group.id}
+                group={group}
+                values={devices}
+                onChange={(key, value) => setDevices((prev) => ({ ...prev, [key]: value }))}
+                showHeader={false}
+              />
+            ))}
+        </div>
+      </section>
 
       <div className="sticky bottom-0 z-10 -mx-2 flex flex-wrap items-center gap-3 rounded-t-xl border-t border-slate-200 bg-white/95 p-3 backdrop-blur">
         <button

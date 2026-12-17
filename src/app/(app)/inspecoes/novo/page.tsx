@@ -25,12 +25,24 @@ export default function NewInspectionPage() {
   const [equipments, setEquipments] = useState<any[]>([]);
   const [creating, setCreating] = useState(false);
 
-  const { register, handleSubmit, formState: { errors } } = useForm<EquipmentFormData>({
+  const { register, handleSubmit, setValue, formState: { errors } } = useForm<EquipmentFormData>({
     resolver: zodResolver(equipmentSchema),
   });
 
   useEffect(() => {
-    loadClients();
+    loadClients().then(async () => {
+      // Atalho do dashboard: /inspecoes/novo?clientId=...&equipmentId=...
+      const params = new URLSearchParams(window.location.search);
+      const preClient = params.get("clientId");
+      const preEquipment = params.get("equipmentId");
+      if (preClient) {
+        setValue("clientId", preClient);
+        await handleClientChange(preClient);
+        // espera as opções de equipamento renderizarem
+        if (preEquipment) setTimeout(() => setValue("equipmentId", preEquipment), 50);
+      }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadClients = async () => {

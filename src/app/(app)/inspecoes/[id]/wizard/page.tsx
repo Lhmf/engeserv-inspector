@@ -16,7 +16,6 @@ import { missingRequiredFieldMeasurementPoints } from "@/modules/report/measurem
 import {
   StepStart,
   StepMeasurementMap,
-  StepDevices,
   DocumentsPanel,
   inspectionPendencies,
   inspectionScopeText,
@@ -61,16 +60,14 @@ const STEPS = [
   { id: 1, title: "Início", description: "Vaso, tipo e exames", icon: FileText },
   { id: 2, title: "Fotos", description: "Fotos obrigatórias do laudo", icon: Camera },
   { id: 3, title: "Medições", description: "Espessura por ultrassom", icon: Ruler },
-  { id: 4, title: "Válvula e manômetro", description: "Dispositivos e estanqueidade", icon: Gauge },
-  { id: 5, title: "Condições", description: "Checklist e recomendações", icon: ClipboardCheck },
-  { id: 6, title: "Documentos e envio", description: "Anexos, pendências e envio", icon: Send },
+  { id: 4, title: "Condições", description: "Checklist e recomendações", icon: ClipboardCheck },
+  { id: 5, title: "Documentos e envio", description: "Anexos, pendências e envio", icon: Send },
 ];
 
 const STEP_COLORS = [
   "bg-blue-500",
   "bg-purple-500",
   "bg-amber-500",
-  "bg-cyan-600",
   "bg-green-500",
   "bg-navy",
 ];
@@ -449,7 +446,7 @@ export default function InspectionWizardPage() {
         }
 
         await clearDraft(inspectionId);
-        router.push(`/inspecoes/${inspectionId}`);
+        router.push(`/inspecoes/${inspectionId}?enviada=1`);
       } catch (e: any) {
         alert(e.message);
       } finally {
@@ -560,10 +557,8 @@ export default function InspectionWizardPage() {
       case 3:
         return <StepMeasurementMap measurements={measurements} setMeasurements={setMeasurements} minThickness={inspection?.equipment?.minThicknessMm} />;
       case 4:
-        return <StepDevices fieldData={fieldData} setField={setField} />;
-      case 5:
         return <StepObservations notes={notes} setNotes={setNotes} recommendations={recommendations} setRecommendations={setRecommendations} fieldChecklist={fieldChecklist} setFieldChecklist={setFieldChecklist} />;
-      case 6:
+      case 5:
         return (
           <div className="space-y-6">
             <DocumentsPanel inspectionId={inspectionId} photos={photos} setPhotos={setPhotos} onDelete={deletePhoto} />

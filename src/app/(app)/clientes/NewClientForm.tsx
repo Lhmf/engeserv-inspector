@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { LocationPicker } from "@/components/map/LocationPicker";
+import type { LatLng } from "@/components/map/geo";
 
 export default function NewClientForm({ embedded = false, onCancel }: { embedded?: boolean; onCancel?: () => void }) {
   const router = useRouter();
@@ -10,6 +12,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
   const [cnpj, setCnpj] = useState("");
   const [tradeName, setTradeName] = useState("");
   const [address, setAddress] = useState("");
+  const [location, setLocation] = useState<LatLng | null>(null);
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
   const [contactEmail, setContactEmail] = useState("");
@@ -46,6 +49,10 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
       if (cnpj) payload.cnpj = cnpj;
       if (tradeName) payload.tradeName = tradeName;
       if (address) payload.address = address;
+      if (location) {
+        payload.latitude = location.lat;
+        payload.longitude = location.lng;
+      }
       if (contactName) payload.contactName = contactName;
       if (contactPhone) payload.contactPhone = contactPhone;
       if (contactEmail) payload.contactEmail = contactEmail;
@@ -70,6 +77,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
       setCnpj("");
       setTradeName("");
       setAddress("");
+      setLocation(null);
       setContactName("");
       setContactPhone("");
       setContactEmail("");
@@ -163,6 +171,14 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
             className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
             placeholder="Rua, número, bairro, cidade, UF, CEP"
           />
+        </div>
+
+        <div className="lg:col-span-4">
+          <label className="mb-1 block text-sm font-medium text-slate-700">Localização no mapa</label>
+          <p className="mb-2 text-xs text-slate-500">
+            Opcional. Marca o cliente no mapa do dashboard. Use o endereço acima, um link do Google Maps ou o GPS no local.
+          </p>
+          <LocationPicker value={location} onChange={setLocation} defaultQuery={address.replace(/\s+/g, " ").trim()} />
         </div>
 
         <div className="lg:col-span-4 border-t pt-6">

@@ -11,12 +11,15 @@ import {
   ChevronRight,
   X,
   LayoutDashboard,
+  BadgeCheck,
 } from "lucide-react";
+import { ApprovalBadge } from "@/components/ApprovalBadge";
 type NavItem = {
   href: string;
   label: string;
   icon: React.ElementType;
   rolesAllowed?: ("ADMIN_MASTER" | "GESTOR" | "FUNCIONARIO")[];
+  badge?: boolean;
 };
 
 const NAV_ITEMS: NavItem[] = [
@@ -24,6 +27,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/clientes", label: "Clientes", icon: Building2 },
   { href: "/equipamentos", label: "Equipamentos", icon: Box },
   { href: "/inspecoes", label: "Inspeções", icon: ClipboardCheck },
+  { href: "/aprovacoes", label: "Aprovações", icon: BadgeCheck, badge: true },
   { href: "/laudos", label: "Laudos", icon: FileText },
   { href: "/validades", label: "Validades", icon: Calendar },
   { href: "/usuarios", label: "Usuários", icon: Users, rolesAllowed: ["ADMIN_MASTER", "GESTOR"] },
@@ -113,8 +117,12 @@ export function Sidebar({ role, collapsed = false, onToggle, onCloseMobile, mobi
             )}
             title={!showFull ? item.label : undefined}
           >
-            <item.icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
+            <span className="relative flex-shrink-0">
+              <item.icon className="w-5 h-5" strokeWidth={2} aria-hidden="true" />
+              {item.badge && !showFull && <ApprovalBadge className="absolute -right-2 -top-2 h-4 min-w-4 px-1 text-[9px]" />}
+            </span>
             {showFull && <span className="truncate">{item.label}</span>}
+            {showFull && item.badge && <ApprovalBadge className="ml-auto" />}
           </Link>
         ))}
       </nav>

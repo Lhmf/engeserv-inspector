@@ -30,7 +30,7 @@ import { prisma } from '@/lib/prisma';
 import { CLIENT_LOGO_PREFIX } from '@/lib/client-logo';
 import { materializeRegionalMeasurements } from '@/modules/report/measurements/regional-adoption';
 import { getMissingTechnicalFields } from './technical-data';
-import { readReportFields } from '../templates/nr13/report-fields-2027';
+import { readReportFields, sanitizeDeviceFields } from '../templates/nr13/report-fields-2027';
 
 // ============================================================
 // PIPELINE CONFIG PADRÃO
@@ -675,9 +675,14 @@ export class InspectionReportPipeline {
       // já foi corrigido na tela do laudo continua valendo.
       const fieldSource = await prisma.inspection.findUnique({
         where: { id: input.inspectionId },
-        select: { fieldData: true, equipment: { select: { lastHydroTestDate: true } } },
+        select: { fieldData: true, equipment: { select: { lastHydroTestDate: true, deviceData: true } } },
       });
-      const fieldValues = readReportFields({ reportFields: fieldSource?.fieldData });
+      // Válvula/manômetro/calibração vêm da ficha do vaso; inspeções antigas
+      // que trouxeram esses dados em campo continuam valendo por cima.
+      const fieldValues = {
+        ...sanitizeDeviceFields(fieldSource?.equipment?.deviceData),
+        ...readReportFields({ reportFields: fieldSource?.fieldData }),
+      };
       const lastHydro = fieldSource?.equipment?.lastHydroTestDate;
       if (lastHydro && !fieldValues.data_hidrostatico) {
         fieldValues.data_hidrostatico = new Date(lastHydro).toLocaleDateString('pt-BR', { timeZone: 'UTC' });

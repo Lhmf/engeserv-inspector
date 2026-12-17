@@ -7,6 +7,8 @@ import { UserAvatar } from "@/components/ui/UserAvatar";
 import { useOnline } from "@/lib/useOnline";
 import { ChevronDown, Menu, X, Bell, Moon, Sun, Settings, WifiOff } from "lucide-react";
 import { useState, useEffect } from "react";
+import { usePathname } from "next/navigation";
+import { fetchApprovals } from "@/lib/approval-actions";
 
 const ROLE_LABEL: Record<string, string> = {
   ADMIN_MASTER: "Administrador Master",
@@ -45,11 +47,22 @@ export function TopBar({ name, role, email, sidebarCollapsed, onToggleSidebar, o
     });
   }
 
-  const notifications = [
-    { id: 1, title: "Nova inspeção agendada", description: "V-101 - Petrobras", time: "10 min", unread: true },
-    { id: 2, title: "Laudo aprovado", description: "C-201 - Vale", time: "2h", unread: true },
-    { id: 3, title: "Equipamento crítico", description: "V-401 - Espessura abaixo do mínimo", time: "1 dia", unread: false },
-  ];
+  // Pendências reais da central de aprovações (substitui os exemplos fixos).
+  const pathname = usePathname();
+  const [approvals, setApprovals] = useState<any>(null);
+  useEffect(() => {
+    fetchApprovals().then(setApprovals);
+  }, [pathname]);
+  const notifications: Array<{ id: string; title: string; description: string; href: string; unread: boolean }> = approvals
+    ? [
+        ...(approvals.canApprove
+          ? approvals.waiting.map((i: any) => ({ id: `w-${i.id}`, title: "Inspeção aguardando aprovação", description: `${i.tag} · ${i.clientName} · ${i.inspectorName}`, href: `/inspecoes/${i.id}`, unread: true }))
+          : []),
+        ...approvals.ready.map((i: any) => ({ id: `r-${i.id}`, title: "Aprovada: gerar laudo", description: `${i.tag} · ${i.clientName}`, href: "/aprovacoes", unread: approvals.canApprove })),
+        ...approvals.reports.map((r: any) => ({ id: `l-${r.id}`, title: `Laudo ${r.reportNumber} em andamento`, description: `${r.tag} · ${r.clientName}`, href: `/reports/${r.id}`, unread: approvals.canApprove })),
+        ...approvals.rejected.map((i: any) => ({ id: `x-${i.id}`, title: "Inspeção rejeitada", description: `${i.tag} · ${i.rejectionReason || ""}`, href: `/inspecoes/${i.id}`, unread: !approvals.canApprove })),
+      ].slice(0, 8)
+    : [];
 
   return (
     <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/80 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 backdrop-blur-sm transition-all duration-300 sm:py-3 dark:border-slate-800 dark:bg-[#0d1526]/80">
@@ -112,28 +125,32 @@ export function TopBar({ name, role, email, sidebarCollapsed, onToggleSidebar, o
             <div className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-2rem)] bg-white rounded-xl border border-slate-200 shadow-lg py-2 z-50 animate-in fade-in slide-in-from-top-2 dark:bg-[#141e34] dark:border-slate-700">
               <div className="px-4 py-3 border-b border-slate-200 flex items-center justify-between dark:border-slate-700">
                 <h3 className="font-semibold text-slate-800 dark:text-slate-100">Notificações</h3>
-                <button className="text-xs text-slate-500 hover:text-slate-700">Marcar todas como lidas</button>
+                <span className="text-xs text-slate-500">{notifications.length} pendência(s)</span>
               </div>
               <div className="max-h-96 overflow-y-auto">
+                {notifications.length === 0 && (
+                  <p className="px-4 py-6 text-center text-sm text-slate-500">Nenhuma pendência no momento.</p>
+                )}
                 {notifications.map((notif) => (
-                  <div
+                  <Link
+                    href={notif.href}
+                    onClick={() => setNotificationsOpen(false)}
                     key={notif.id}
-                    className={cn("px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-700/50 last:border-0", notif.unread && "bg-blue-50/50 dark:bg-blue-900/30")}
+                    className={cn("block px-4 py-3 hover:bg-slate-50 dark:hover:bg-slate-800 border-b border-slate-100 dark:border-slate-700/50 last:border-0", notif.unread && "bg-blue-50/50 dark:bg-blue-900/30")}
                   >
                     <div className="flex items-start gap-3">
                       <div className={cn("w-2 h-2 mt-2 rounded-full flex-shrink-0", notif.unread ? "bg-navy dark:bg-brand" : "bg-slate-300 dark:bg-slate-600")} />
                       <div className="flex-1 min-w-0">
                         <p className={cn("text-sm font-medium text-slate-800 dark:text-slate-100", notif.unread && "font-semibold")}>{notif.title}</p>
                         <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">{notif.description}</p>
-                        <p className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">{notif.time}</p>
                       </div>
                     </div>
-                  </div>
+                  </Link>
                 ))}
               </div>
               <div className="px-4 py-2 border-t border-slate-200 dark:border-slate-700">
-                <Link href="/notificacoes" className="block text-center text-sm text-navy hover:text-brand dark:text-brand font-medium">
-                  Ver todas as notificações
+                <Link href="/aprovacoes" onClick={() => setNotificationsOpen(false)} className="block text-center text-sm text-navy hover:text-brand dark:text-brand font-medium">
+                  Abrir central de aprovações
                 </Link>
               </div>
             </div>

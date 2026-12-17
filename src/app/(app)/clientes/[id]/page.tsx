@@ -5,6 +5,7 @@ import { isClientLogoDocument } from "@/lib/client-logo";
 import { ClientDocumentsPanel } from "./ClientDocumentsPanel";
 import { ClientLogoPanel } from "./ClientLogoPanel";
 import { ClientSitesPanel } from "./ClientSitesPanel";
+import { ClientLocationPanel } from "./ClientLocationPanel";
 
 const status: Record<string, string> = { EM_ANDAMENTO: "Em andamento", AGUARDANDO_APROVACAO: "Aguardando aprovação", APROVADA: "Aprovada", REJEITADA: "Rejeitada" };
 
@@ -35,6 +36,11 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
     inspectionsBySite.get(key)!.push({ inspection, equipment });
   });
   return <div className="space-y-6"><Link href="/clientes" className="text-sm font-medium text-navy hover:underline">← Clientes</Link><div><h1 className="text-2xl font-bold text-slate-800">{client.companyName}</h1><p className="mt-1 text-sm text-slate-500">CNPJ/CPF: {client.cnpj || "Não informado"}</p></div><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[["Equipamentos", client.equipments.length], ["Inspeções", inspections.length], ["Laudos", reports.length], ["Documentos", client.documents.length]].map(([label, count]) => <div key={String(label)} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-slate-800">{count}</p></div>)}</div>
+      <ClientLocationPanel
+        clientId={client.id}
+        initial={client.latitude !== null && client.longitude !== null ? { lat: client.latitude, lng: client.longitude } : null}
+        address={[client.address, client.city, client.state].filter(Boolean).join(", ")}
+      />
       <ClientSitesPanel
         clientId={client.id}
         initialSites={client.sites.map((s) => ({
