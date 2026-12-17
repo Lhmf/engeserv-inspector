@@ -430,7 +430,7 @@ export class TechnicalReportBuilder {
           responsibleTechnicalName: client.responsibleTechnicalName,
         },
         measurements,
-        photos: photos.map((p, i) => ({
+        photos: photos.filter((p) => p.category !== 'DOCUMENTO').map((p, i) => ({
           id: p.id || generateId('pho'),
           category: p.category,
           url: p.url,
@@ -457,7 +457,7 @@ export class TechnicalReportBuilder {
         missingRoles: ['INSPECTOR', 'ENGINEER', 'MANAGER'],
       },
       attachments: {
-        photos: photos.map((p, i) => ({
+        photos: photos.filter((p) => p.category !== 'DOCUMENTO').map((p, i) => ({
           id: p.id || generateId('pho'),
           category: p.category,
           url: p.url,
@@ -466,7 +466,16 @@ export class TechnicalReportBuilder {
           takenAt: p.takenAt,
           takenBy: p.takenBy,
         })),
-        documents: [],
+        // Documentos anexados na inspeção (certificados, ART...) viram anexos do laudo.
+        documents: photos.filter((p) => p.category === 'DOCUMENTO').map((p) => ({
+          id: p.id || generateId('doc'),
+          name: p.caption || 'Documento',
+          type: 'JPG',
+          url: p.url,
+          description: p.caption,
+          uploadedAt: p.takenAt || now,
+          uploadedBy: p.takenBy || '',
+        })),
         calculations: [],
       },
       history: {

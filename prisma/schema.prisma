@@ -36,6 +36,10 @@ enum PhotoCategory {
   SOLDA
   TRINCA
   REPARO
+  VASO_LOCAL      // vaso no local onde está instalado
+  MENOR_ESP_CASCO // medição da menor espessura do casco
+  MENOR_ESP_TAMPO // medição da menor espessura dos tampos
+  DOCUMENTO       // documento anexado ao laudo (certificados, ART...)
 }
 
 enum EquipmentType {
@@ -128,6 +132,7 @@ model Equipment {
   operatingTempC Float?
   mawpBar Float?                  // PMTA - pressao maxima de trabalho admissivel
   hydroTestPressureBar Float?     // PTH
+  lastHydroTestDate DateTime?     // data do último teste hidrostático
   headType String?                // ex: "Semieliptico", "Semiesferico", "Torisferico"
   lengthMm Float?                 // comprimento entre soldas
   insideDiameterMm Float?         // diâmetro interno
@@ -236,6 +241,9 @@ model Inspection {
   type        InspectionType @default(PERIODICA)
   notes       String?
   fieldChecklist Json?
+  // Dados coletados em campo: exames feitos, válvula, manômetro, estanqueidade.
+  // Mesmas chaves dos campos complementares do laudo (report-fields-2027).
+  fieldData   Json?
   recommendations String  // JSON string array
   status      InspectionStatus @default(EM_ANDAMENTO)
   startedAt   DateTime   @default(now())

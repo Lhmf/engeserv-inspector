@@ -331,8 +331,11 @@ export class EngineeringEngineService {
           return stress;
         }
         // Retornar valor a temperatura ambiente se não tiver temperatura
-        const temps = Object.keys(materialRef.allowableStressByTempMpa).map(Number).sort((a, b) => a - b);
-        return materialRef.allowableStressByTempMpa[temps[0]];
+        if (materialRef) {
+          const temps = Object.keys(materialRef.allowableStressByTempMpa).map(Number).sort((a, b) => a - b);
+          return materialRef.allowableStressByTempMpa[temps[0]];
+        }
+        // Material fora da tabela de referência: segue para o valor padrão abaixo.
       }
       // Default conservador para aço carbono
       return 138; // MPa (SA-516 Gr.70 a 50°C)

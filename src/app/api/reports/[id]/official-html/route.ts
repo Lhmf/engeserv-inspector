@@ -128,9 +128,11 @@ export async function GET(
     nextInspection: parseJson(report.nextInspection) || {},
     attachments: {
       ...(parseJson(report.attachments) || {}),
-      documents: (parseJson(report.attachments)?.documents?.length
-        ? parseJson(report.attachments).documents
-        : (report.inspection.equipment.client as any).documents || []).map((item: any) => ({
+      // Documentos anexados na inspeção + documentos do cadastro do cliente.
+      documents: [
+        ...(Array.isArray(parseJson(report.attachments)?.documents) ? parseJson(report.attachments).documents : []),
+        ...((report.inspection.equipment.client as any).documents || []),
+      ].map((item: any) => ({
           id: item.id,
           name: item.name || item.originalName,
           type: item.type || item.mimeType,

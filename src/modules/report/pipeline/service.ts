@@ -670,8 +670,21 @@ export class InspectionReportPipeline {
         select: { metadata: true },
       });
       const previousFields = readReportFields(previous?.metadata);
-      if (Object.keys(previousFields).length > 0) {
-        report.metadata = { ...(report.metadata || {}), reportFields: previousFields } as typeof report.metadata;
+      // Dados coletados em campo (exames, válvula, manômetro...) e a data do
+      // último teste hidrostático do vaso entram como valores iniciais; o que
+      // já foi corrigido na tela do laudo continua valendo.
+      const fieldSource = await prisma.inspection.findUnique({
+        where: { id: input.inspectionId },
+        select: { fieldData: true, equipment: { select: { lastHydroTestDate: true } } },
+      });
+      const fieldValues = readReportFields({ reportFields: fieldSource?.fieldData });
+      const lastHydro = fieldSource?.equipment?.lastHydroTestDate;
+      if (lastHydro && !fieldValues.data_hidrostatico) {
+        fieldValues.data_hidrostatico = new Date(lastHydro).toLocaleDateString('pt-BR', { timeZone: 'UTC' });
+      }
+      const mergedFields = { ...fieldValues, ...previousFields };
+      if (Object.keys(mergedFields).length > 0) {
+        report.metadata = { ...(report.metadata || {}), reportFields: mergedFields } as typeof report.metadata;
       }
     
       // Persistir no banco de dados

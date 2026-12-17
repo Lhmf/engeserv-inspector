@@ -12,7 +12,18 @@ import { Badge } from "@/components/ui/Badge";
 import { CameraCapture, compressImage } from "@/components/CameraCapture";
 import { useOnline } from "@/lib/useOnline";
 import { normalizeRecommendations, serializeRecommendations } from "@/lib/inspection-normalization";
-import { OFFICIAL_MEASUREMENT_LABELS } from "@/modules/report/measurements/regional-adoption";
+import { missingRequiredFieldMeasurementPoints } from "@/modules/report/measurements/field-requirements";
+import {
+  StepStart,
+  StepMeasurementMap,
+  StepDevices,
+  DocumentsPanel,
+  inspectionPendencies,
+  inspectionScopeText,
+  REQUIRED_PHOTOS,
+  EXTRA_PHOTOS,
+  type FieldData,
+} from "./flow";
 import {
   saveDraft,
   getDraft,
@@ -31,6 +42,8 @@ import {
   Loader2,
   Camera,
   Upload,
+  Gauge,
+  ClipboardCheck,
   Ruler,
   FileText,
   Send,
@@ -45,17 +58,19 @@ import {
 } from "lucide-react";
 
 const STEPS = [
-  { id: 1, title: "Informações", description: "Tipo, observações iniciais", icon: FileText },
-  { id: 2, title: "Fotografias", description: "Fotos categorizadas NR-13", icon: Camera },
+  { id: 1, title: "Início", description: "Vaso, tipo e exames", icon: FileText },
+  { id: 2, title: "Fotos", description: "Fotos obrigatórias do laudo", icon: Camera },
   { id: 3, title: "Medições", description: "Espessura por ultrassom", icon: Ruler },
-  { id: 4, title: "Observações", description: "Notas e recomendações", icon: FileText },
-  { id: 5, title: "Revisão", description: "Enviar para aprovação", icon: Send },
+  { id: 4, title: "Válvula e manômetro", description: "Dispositivos e estanqueidade", icon: Gauge },
+  { id: 5, title: "Condições", description: "Checklist e recomendações", icon: ClipboardCheck },
+  { id: 6, title: "Documentos e envio", description: "Anexos, pendências e envio", icon: Send },
 ];
 
 const STEP_COLORS = [
   "bg-blue-500",
   "bg-purple-500",
   "bg-amber-500",
+  "bg-cyan-600",
   "bg-green-500",
   "bg-navy",
 ];
@@ -105,6 +120,15 @@ export default function InspectionWizardPage() {
   const [notes, setNotes] = useState("");
   const [recommendations, setRecommendations] = useState<string[]>([]);
   const [fieldChecklist, setFieldChecklist] = useState<Record<string, boolean>>({});
+  const [fieldData, setFieldData] = useState<FieldData>({});
+  const setField = useCallback((key: string, value: string) => {
+    setFieldData((prev) => {
+      const next = { ...prev, [key]: value };
+      // Texto do item "tipo de inspeção executada" acompanha os exames marcados.
+      next.tipo_inspecao = inspectionScopeText(next);
+      return next;
+    });
+  }, []);
   const [loadingInspection, setLoadingInspection] = useState(true);
   const [offlinePhotos, setOfflinePhotos] = useState<any[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
@@ -148,7 +172,8 @@ export default function InspectionWizardPage() {
         setPhotos(insp.photos || []);
         setMeasurements(insp.measurements || []);
         setNotes(insp.notes || "");
-         setFieldChecklist(insp.fieldChecklist || {});
+        setFieldChecklist(insp.fieldChecklist || {});
+        setFieldData(insp.fieldData || {});
         setRecommendations(normalizeRecommendations(insp.recommendations));
         setValue("type", insp.type || "PERIODICA");
         setValue("initialNotes", insp.notes || "");
@@ -183,6 +208,7 @@ export default function InspectionWizardPage() {
     setMeasurements(draft.measurements || []);
     setNotes(draft.notes || "");
     setFieldChecklist(draft.fieldChecklist || {});
+    setFieldData(draft.fieldData || insp?.fieldData || {});
     setRecommendations(normalizeRecommendations(draft.recommendations));
     setValue("type", (draft.type as any) || insp?.type || "PERIODICA");
     setValue("initialNotes", draft.notes || "");
@@ -192,6 +218,7 @@ export default function InspectionWizardPage() {
     setMeasurements(draft.measurements || []);
     setNotes(draft.notes || "");
     setFieldChecklist(draft.fieldChecklist || {});
+    setFieldData(draft.fieldData || {});
     setRecommendations(normalizeRecommendations(draft.recommendations));
     setValue("type", (draft.type as any) || "PERIODICA");
     setValue("initialNotes", draft.notes || "");
@@ -209,11 +236,12 @@ export default function InspectionWizardPage() {
         recommendations,
         measurements,
         fieldChecklist,
+        fieldData,
         updatedAt: Date.now(),
       }).catch(() => {});
     }, 400);
     return () => clearTimeout(t);
-  }, [selectedType, notes, recommendations, measurements, fieldChecklist, loadingInspection, inspectionId]);
+  }, [selectedType, notes, recommendations, measurements, fieldChecklist, fieldData, loadingInspection, inspectionId]);
 
   // Manual save with feedback (RC3: "Salvar rascunho")
   const [draftSaved, setDraftSaved] = useState(false);
@@ -226,8 +254,10 @@ export default function InspectionWizardPage() {
       recommendations,
       measurements,
       fieldChecklist,
+      fieldData,
       updatedAt: Date.now(),
     }).catch(() => {});
+    autoSave();
     setDraftSaved(true);
     setTimeout(() => setDraftSaved(false), 2000);
   }
@@ -259,6 +289,7 @@ export default function InspectionWizardPage() {
             type: selectedType,
             notes: notes || null,
             fieldChecklist,
+            fieldData,
             recommendations: serializeRecommendations(recommendations),
           }),
         });
@@ -342,9 +373,9 @@ export default function InspectionWizardPage() {
 
   async function saveMeasurements() {
     if (!inspectionId) throw new Error("Inspeção inválida.");
-    if (measurements.length < 9) throw new Error("Informe pelo menos 9 medições reais: 5 do casco e 4 dos tampos.");
     const validMeasurements = measurements.filter((measurement) => measurement.point && Number.isFinite(Number(measurement.thicknessMm)) && Number(measurement.thicknessMm) > 0);
-    if (validMeasurements.length < 9) throw new Error("Preencha ponto e espessura para as 9 medições reais.");
+    const missingPoints = missingRequiredFieldMeasurementPoints(validMeasurements.map((m) => String(m.point)));
+    if (missingPoints.length) throw new Error(`Medições incompletas. ${missingPoints.join(". ")}.`);
     if (new Set(validMeasurements.map((measurement) => measurement.point)).size !== validMeasurements.length) throw new Error("Não repita o mesmo ponto de medição.");
     if (!navigator.onLine) {
       console.log("[Offline] medições preservadas no rascunho local");
@@ -390,6 +421,9 @@ export default function InspectionWizardPage() {
           return;
         }
 
+        const blocking = inspectionPendencies({ inspection, photos, measurements, fieldData }).filter((p) => p.level === "erro");
+        if (blocking.length) throw new Error(blocking.map((p) => p.text).join("\n"));
+
         // Garante que fotos da fila sejam enviadas antes de finalizar
         await flushOfflinePhotos();
 
@@ -403,11 +437,16 @@ export default function InspectionWizardPage() {
             completedAt: new Date().toISOString(),
             type: selectedType,
             notes: notes || null,
+            fieldChecklist,
+            fieldData,
             recommendations: serializeRecommendations(recommendations),
           }),
         });
 
-        if (!res.ok) throw new Error("Erro ao enviar para revisão");
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({}));
+          throw new Error([err.error, ...(err.missingPoints || [])].filter(Boolean).join("\n") || "Erro ao enviar para revisão");
+        }
 
         await clearDraft(inspectionId);
         router.push(`/inspecoes/${inspectionId}`);
@@ -431,6 +470,7 @@ export default function InspectionWizardPage() {
 
         await flushOfflinePhotos();
         await saveMeasurements();
+        await autoSave();
 
         const res = await fetch("/api/reports/pipeline", {
           method: "POST",
@@ -467,42 +507,81 @@ export default function InspectionWizardPage() {
       }
     }
 
+  async function deletePhoto(photoId: string) {
+    if (!confirm("Remover esta foto?")) return;
+    try {
+      const res = await fetch(`/api/inspections/${inspectionId}/photos?photoId=${encodeURIComponent(photoId)}`, { method: "DELETE" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Não foi possível remover a foto.");
+      setPhotos((prev) => prev.filter((p) => p.id !== photoId));
+    } catch (e: any) {
+      alert(e.message);
+    }
+  }
+
+  // Botão "Próximo" da barra inferior: valida o que a etapa exige antes de avançar.
+  async function goNext() {
+    if (currentStep === 3) {
+      try {
+        await saveMeasurements();
+      } catch (e: any) {
+        alert(e.message);
+        return;
+      }
+    }
+    nextStep();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
   // Step builders
   function renderStepContent() {
     switch (currentStep) {
       case 1:
-        return <StepInfo inspection={inspection} register={register} errors={errors} handleSubmit={handleSubmit} onSubmit={onSubmit} saving={saving} />;
+        return (
+          <StepStart
+            inspection={inspection}
+            type={selectedType}
+            setType={(t) => setValue("type", t as any)}
+            fieldData={fieldData}
+            setField={setField}
+          />
+        );
       case 2:
         return (
           <StepPhotos
             inspectionId={inspectionId}
             photos={photos}
             setPhotos={setPhotos}
-            onBack={prevStep}
-            onNext={nextStep}
             offlinePhotos={offlinePhotos}
             onEnqueuePhoto={enqueuePhotoLocal}
+            onDeletePhoto={deletePhoto}
           />
         );
       case 3:
-        return <StepMeasurements measurements={measurements} setMeasurements={setMeasurements} minThickness={inspection?.equipment?.minThicknessMm} onBack={prevStep} onNext={async () => { await saveMeasurements(); nextStep(); }} />;
+        return <StepMeasurementMap measurements={measurements} setMeasurements={setMeasurements} minThickness={inspection?.equipment?.minThicknessMm} />;
       case 4:
-        return <StepObservations notes={notes} setNotes={setNotes} recommendations={recommendations} setRecommendations={setRecommendations} fieldChecklist={fieldChecklist} setFieldChecklist={setFieldChecklist} onBack={prevStep} onNext={nextStep} />;
+        return <StepDevices fieldData={fieldData} setField={setField} />;
       case 5:
+        return <StepObservations notes={notes} setNotes={setNotes} recommendations={recommendations} setRecommendations={setRecommendations} fieldChecklist={fieldChecklist} setFieldChecklist={setFieldChecklist} />;
+      case 6:
         return (
-          <StepReview
-            inspection={inspection}
-            selectedType={selectedType}
-            photos={photos}
-            measurements={measurements}
-            notes={notes}
-            recommendations={recommendations}
-            onBack={prevStep}
-            onSubmitReview={submitForReview}
-            onGenerateReport={handleGenerateReport}
-            saving={saving}
-            generatingReport={generatingReport}
-          />
+          <div className="space-y-6">
+            <DocumentsPanel inspectionId={inspectionId} photos={photos} setPhotos={setPhotos} onDelete={deletePhoto} />
+            <StepReview
+              inspection={inspection}
+              selectedType={selectedType}
+              photos={photos}
+              measurements={measurements}
+              notes={notes}
+              recommendations={recommendations}
+              pendencies={inspectionPendencies({ inspection, photos, measurements, fieldData })}
+              onGoToStep={(step: number) => setCurrentStep(step)}
+              onSubmitReview={submitForReview}
+              onGenerateReport={handleGenerateReport}
+              saving={saving}
+              generatingReport={generatingReport}
+            />
+          </div>
         );
       default:
         return null;
@@ -660,14 +739,17 @@ export default function InspectionWizardPage() {
             {draftSaved ? <Check className="w-4 h-4 mr-1" /> : <Save className="w-4 h-4 mr-1" />}
             {draftSaved ? "Salvo!" : "Salvar"}
           </Button>
-          <Button
-            onClick={() => (currentStep === STEPS.length ? undefined : currentStep === STEPS.length - 1 ? submitForReview() : nextStep())}
-            className="flex-1 min-h-12"
-            disabled={saving}
-          >
-            {currentStep < STEPS.length - 1 ? "Próximo" : currentStep === STEPS.length - 1 ? "Revisar" : "Finalizar"}
-            <ChevronRight className="w-4 h-4 ml-1" />
-          </Button>
+          {currentStep < STEPS.length ? (
+            <Button onClick={goNext} className="flex-1 min-h-12" disabled={saving}>
+              Próximo
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          ) : (
+            <Button onClick={submitForReview} className="flex-1 min-h-12" disabled={saving || generatingReport}>
+              {saving ? <Loader2 className="w-4 h-4 mr-1 animate-spin" /> : <Send className="w-4 h-4 mr-1" />}
+              Enviar
+            </Button>
+          )}
         </div>
         {draftSaved && (
           <p className="text-center text-xs font-medium text-emerald-600">Rascunho salvo localmente ✓</p>
@@ -683,85 +765,23 @@ export default function InspectionWizardPage() {
 }
 
 // ================================================================
-// STEP 1: Informações Básicas
-// ================================================================
-function StepInfo({ inspection, register, errors, handleSubmit, onSubmit, saving }: any) {
-  return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-      <h3 className="text-lg font-semibold text-slate-800">Informações Básicas</h3>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">Cliente</label>
-          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-            {inspection?.equipment?.client?.companyName || "—"}
-          </p>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm font-medium text-slate-700">Equipamento</label>
-          <p className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600">
-            {inspection?.equipment?.tag || "—"} — {inspection?.equipment?.type?.replace("_", " ") || "—"}
-          </p>
-        </div>
-      </div>
-
-      <div>
-        <label className="mb-1 block text-sm font-medium text-slate-700">
-          Tipo de Inspeção <span className="text-red-500">*</span>
-        </label>
-        <select
-          {...register("type")}
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-        >
-          <option value="INICIAL">Inicial</option>
-          <option value="PERIODICA">Periódica</option>
-          <option value="EXTRAORDINARIA">Extraordinária</option>
-        </select>
-        {errors.type && <p className="mt-1 text-sm text-rose-600">{errors.type.message}</p>}
-      </div>
-
-      <div>
-        <label className="mb-1 block text-sm font-medium text-slate-700">Observações Iniciais</label>
-        <textarea
-          {...register("initialNotes")}
-          rows={4}
-          className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-          placeholder="Observações gerais sobre a inspeção..."
-        />
-      </div>
-
-      <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
-        <Link href="/inspecoes" className="rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-200">
-          Cancelar
-        </Link>
-        <Button type="submit" disabled={saving}>
-          {saving ? "Salvando..." : "Salvar e Continuar"}
-          <ChevronRight className="w-4 h-4 ml-2" />
-        </Button>
-      </div>
-    </form>
-  );
-}
-
-// ================================================================
 // STEP 2: Fotografias
 // ================================================================
-function StepPhotos({ inspectionId, photos, setPhotos, onBack, onNext, offlinePhotos, onEnqueuePhoto }: {
+function StepPhotos({ inspectionId, photos, setPhotos, offlinePhotos, onEnqueuePhoto, onDeletePhoto }: {
   inspectionId: string;
   photos: any[];
   setPhotos: (p: any[]) => void;
-  onBack: () => void;
-  onNext: () => void;
   offlinePhotos?: any[];
   onEnqueuePhoto?: (blob: Blob, category: string) => Promise<void>;
+  onDeletePhoto: (photoId: string) => Promise<void>;
 }) {
   const [uploading, setUploading] = useState(false);
   const online = useOnline();
 
-  const categories = [
-    "PLACA", "CORROSAO", "VALVULA", "MANOMETRO",
-    "ULTRASSOM", "VISTA_GERAL", "SOLDA", "TRINCA", "REPARO"
-  ];
+  const [showExtras, setShowExtras] = useState(() => EXTRA_PHOTOS.some((e) => photos.some((p) => p.category === e.category)));
+  const done = REQUIRED_PHOTOS.filter((slot) =>
+    photos.some((p) => p.category === slot.category) || (offlinePhotos || []).some((p) => p.category === slot.category)
+  ).length;
 
   async function handleUpload(files: File[], category: string) {
     setUploading(true);
@@ -830,102 +850,82 @@ function StepPhotos({ inspectionId, photos, setPhotos, onBack, onNext, offlinePh
     }
   }
 
+  const zone = (slot: { category: string; label: string; hint?: string }, required: boolean) => (
+    <PhotoCategoryDropZone
+      key={slot.category}
+      category={slot.category}
+      label={slot.label}
+      hint={slot.hint}
+      required={required}
+      photos={photos.filter((p) => p.category === slot.category)}
+      pendingOffline={(offlinePhotos || []).filter((p) => p.category === slot.category).length}
+      onUpload={(files) => handleUpload(files, slot.category)}
+      uploading={uploading}
+      inspectionId={inspectionId}
+      onCameraUpload={(blob) => handleCameraUpload(blob, slot.category)}
+      onDelete={onDeletePhoto}
+    />
+  );
+
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-semibold text-slate-800">Fotografias NR-13</h3>
-      <p className="text-sm text-slate-500">
-        Adicione fotos categorizadas. Cada categoria deve ter pelo menos uma foto.
-      </p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-semibold text-slate-800">Fotos do laudo</h3>
+          <p className="text-sm text-slate-500">
+            Tire na hora ou envie da galeria. Cada foto vai para o lugar certo do laudo.
+          </p>
+        </div>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-semibold",
+            done === REQUIRED_PHOTOS.length ? "bg-emerald-100 text-emerald-700" : "bg-navy/10 text-navy"
+          )}
+        >
+          <Camera className="w-4 h-4" />
+          {done}/{REQUIRED_PHOTOS.length} obrigatórias
+        </span>
+      </div>
 
       {!online && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
           <Clock className="w-4 h-4 flex-shrink-0" />
-          Você está offline. Fotos capturadas serão salvas localmente e enviadas automaticamente quando a conexão voltar.
-       </div>
+          Você está offline. As fotos ficam salvas no aparelho e são enviadas sozinhas quando a conexão voltar.
+        </div>
       )}
 
-      {/* Photo summary (RC3 — iAuditor-like) */}
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm font-medium text-slate-700">Fotos da inspeção</p>
-          <p className="text-xs text-slate-500">{photos.length} enviadas · {offlinePhotos?.length || 0} offline · {categories.length} categorias</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-navy/10 px-3 py-1 text-xs font-medium text-navy">
-            <Camera className="w-4 h-4" />
-            {photos.length}/{categories.length ? "foto" : "fotos"}
-          </span>
-        </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {REQUIRED_PHOTOS.map((slot) => zone(slot, true))}
       </div>
 
-      {offlinePhotos && offlinePhotos.length > 0 && (
-        <div className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800">
-          <p className="font-medium mb-1">
-            {offlinePhotos.length} foto(s) aguardando sincronização
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {offlinePhotos.map((p) => (
-              <img
-                key={p.id}
-                src={p.dataUrl}
-                alt={`Offline ${p.category}`}
-                className="w-16 h-16 object-cover rounded-lg border border-blue-200"
-              />
-            ))}
+      <div>
+        <button
+          type="button"
+          onClick={() => setShowExtras((v) => !v)}
+          aria-expanded={showExtras}
+          className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
+        >
+          Outras fotos (corrosão, solda, trinca, reparo) — só se houver
+          <ChevronRight className={cn("w-4 h-4 transition-transform", showExtras && "rotate-90")} />
+        </button>
+        {showExtras && (
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {EXTRA_PHOTOS.map((slot) => zone(slot, false))}
           </div>
-        </div>
-      )}
-
-      <div className="grid gap-4 sm:grid-cols-3">
-        {categories.map(cat => (
-          <PhotoCategoryDropZone
-            key={cat}
-            category={cat}
-            photos={photos.filter(p => p.category === cat)}
-            onUpload={(files) => handleUpload(files, cat)}
-            uploading={uploading}
-            inspectionId={inspectionId}
-            onCameraUpload={(blob) => handleCameraUpload(blob, cat)}
-          />
-        ))}
-      </div>
-
-      {photos.length > 0 && (
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-          <h4 className="mb-3 text-sm font-medium text-slate-800">Categorias ({new Set(photos.map(p => p.category)).size}/9)</h4>
-          <div className="flex flex-wrap gap-2">
-            {[...new Set(photos.map(p => p.category))].map(cat => (
-              <Badge key={cat} variant="outline" className="gap-1">
-                <Camera className="w-3 h-3" />
-                {cat}
-                <span className="text-xs ml-1">({photos.filter(p => p.category === cat).length})</span>
-              </Badge>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Navigation */}
-      <div className="flex justify-between border-t border-slate-200 pt-4">
-        <Button variant="secondary" onClick={onBack}>
-          <ChevronLeft className="w-4 h-4 mr-2" />
-          Voltar
-        </Button>
-        <Button onClick={onNext}>
-          Próximo
-          <ChevronRight className="w-4 h-4 ml-2" />
-        </Button>
+        )}
       </div>
     </div>
   );
 }
 
 function PhotoCategoryDropZone({
-  category, photos, onUpload, uploading, inspectionId, onCameraUpload
+  category, label, hint, required, photos, pendingOffline = 0, onUpload, uploading, inspectionId, onCameraUpload, onDelete
 }: {
-  category: string; photos: any[]; onUpload: (files: File[]) => void; uploading: boolean;
-  inspectionId: string; onCameraUpload: (blob: Blob) => void;
+  category: string; label: string; hint?: string; required?: boolean; photos: any[]; pendingOffline?: number;
+  onUpload: (files: File[]) => void; uploading: boolean;
+  inspectionId: string; onCameraUpload: (blob: Blob) => void; onDelete: (photoId: string) => Promise<void>;
 }) {
+  const hasPhoto = photos.length > 0 || pendingOffline > 0;
   const [dragActive, setDragActive] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -941,7 +941,7 @@ function PhotoCategoryDropZone({
     return (
       <div className="rounded-xl border border-slate-200 overflow-hidden bg-white">
         <div className="flex items-center justify-between px-3 py-2 bg-slate-50 border-b border-slate-200">
-          <span className="text-sm font-medium text-slate-700">{category}</span>
+          <span className="text-sm font-medium text-slate-700">{label}</span>
           <button
             onClick={() => setShowCamera(false)}
             className="text-xs text-slate-500 hover:text-slate-700"
@@ -961,8 +961,10 @@ function PhotoCategoryDropZone({
 
   return (
     <div className={cn(
-      "relative rounded-xl border-2 border-dashed p-4 transition-colors",
-      dragActive ? "border-navy bg-navy/5" : "border-slate-300 hover:border-navy"
+      "relative rounded-xl border-2 p-4 transition-colors",
+      dragActive ? "border-dashed border-navy bg-navy/5"
+        : hasPhoto ? "border-solid border-emerald-300 bg-emerald-50/40"
+        : required ? "border-dashed border-slate-300 hover:border-navy" : "border-dashed border-slate-200 hover:border-navy"
     )}
       onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
       onDragLeave={() => setDragActive(false)}
@@ -981,13 +983,16 @@ function PhotoCategoryDropZone({
           e.target.value = "";
         }}
         className="hidden"
-        aria-label={`Enviar fotos de ${category}`}
+        aria-label={`Enviar fotos: ${label}`}
       />
 
       <div className="flex flex-col items-center text-center">
-        <Camera className="w-10 h-10 text-slate-400 mx-auto mb-2" />
-        <p className="text-sm font-medium text-slate-700">{category}</p>
-        <p className="text-xs text-slate-500 mb-2">Tire a foto na hora ou envie da galeria / computador</p>
+        {hasPhoto
+          ? <CheckCircle className="w-8 h-8 text-emerald-600 mx-auto mb-1" />
+          : <Camera className="w-8 h-8 text-slate-400 mx-auto mb-1" />}
+        <p className="text-sm font-semibold text-slate-800">{label}</p>
+        <p className="text-xs text-slate-500 min-h-4">{hint || " "}</p>
+        {pendingOffline > 0 && <p className="mt-1 text-xs font-medium text-amber-700">{pendingOffline} aguardando envio</p>}
 
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <button
@@ -1015,13 +1020,23 @@ function PhotoCategoryDropZone({
           <div className="mt-3 w-full">
             <div className="flex flex-wrap justify-center gap-1.5">
               {photos.slice(0, 4).map((p) => (
-                <img
-                  key={p.id}
-                  src={p.url}
-                  alt={`${category} ${p.caption ?? ""}`}
-                  loading="lazy"
-                  className="h-12 w-12 rounded-lg border border-slate-200 object-cover"
-                />
+                <div key={p.id} className="relative">
+                  <img
+                    src={p.url}
+                    alt={`${label} ${p.caption ?? ""}`}
+                    loading="lazy"
+                    className="h-14 w-14 rounded-lg border border-slate-200 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => onDelete(p.id)}
+                    className="absolute -right-2 -top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white text-rose-600 shadow ring-1 ring-slate-200 hover:bg-rose-50"
+                    aria-label={`Remover foto de ${label}`}
+                    title="Remover foto"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               ))}
               {photos.length > 4 && (
                 <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 text-xs font-medium text-slate-600">
@@ -1038,263 +1053,15 @@ function PhotoCategoryDropZone({
 }
 
 // ================================================================
-// STEP 3: Medições
+// STEP 5: Condições e recomendações
 // ================================================================
-function StepMeasurements({ measurements, setMeasurements, minThickness, onBack, onNext }: {
-  measurements: any[];
-  setMeasurements: (m: any[]) => void;
-  minThickness?: number | null;
-  onBack: () => void;
-  onNext: () => void;
-}) {
-  const [rows, setRows] = useState<any[]>(
-    measurements.length > 0
-      ? measurements
-      : [
-          ...OFFICIAL_MEASUREMENT_LABELS.map((point) => ({ point, thicknessMm: null, angleDeg: null, notes: "", fixed: true })),
-        ]
-  );
-
-  function updateRow(idx: number, field: string, value: any) {
-    setRows(prev => prev.map((r, i) => i === idx ? { ...r, [field]: value } : r));
-  }
-
-  function addRow() {
-    setRows(prev => [...prev, { point: "", thicknessMm: null, angleDeg: null, notes: "" }]);
-  }
-
-  function removeRow(idx: number) {
-    setRows(prev => prev.filter((_, i) => i !== idx));
-  }
-
-  useEffect(() => {
-    setMeasurements(rows);
-  }, [rows, setMeasurements]);
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-slate-800">Medições por Ultrassom</h3>
-        <Button onClick={addRow} variant="outline" size="sm">
-          <Plus className="w-4 h-4 mr-2" />
-          Adicionar Ponto
-        </Button>
-      </div>
-
-      {/* Mobile measurement cards (< md) */}
-      <div className="grid gap-3 md:hidden">
-        {rows.map((row: any, idx: number) => (
-          <div key={idx} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm font-medium text-slate-700">Ponto #{idx + 1}</span>
-              <div className="flex items-center gap-2">
-                {(() => {
-                  if (!row.thicknessMm || !minThickness) return null;
-                  const danger = row.thicknessMm <= minThickness;
-                  const warn = row.thicknessMm <= minThickness * 1.2;
-                  return (
-                    <Badge variant="outline" className={danger
-                      ? "bg-rose-50 text-rose-700 border-rose-200"
-                      : warn
-                      ? "bg-amber-50 text-amber-700 border-amber-200"
-                      : "bg-emerald-50 text-emerald-700 border-emerald-200"}>
-                      {danger ? "Crítico" : warn ? "Atenção" : "OK"}
-                    </Badge>
-                  );
-                })()}
-                <button
-                  onClick={() => removeRow(idx)}
-                  className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-lg text-rose-500 hover:bg-rose-50"
-                  title="Remover ponto"
-                  aria-label="Remover ponto"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Ponto</label>
-                <input
-                  type="text"
-                  value={row.point}
-                  onChange={(e) => updateRow(idx, "point", e.target.value)}
-                  placeholder="P1, A-1..."
-                  readOnly={row.fixed}
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Espessura (mm)</label>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  inputMode="decimal"
-                  value={row.thicknessMm ?? ""}
-                  onChange={(e) => updateRow(idx, "thicknessMm", e.target.value ? parseFloat(e.target.value) : null)}
-                  placeholder="0.00"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-slate-500">Ângulo (°)</label>
-                <input
-                  type="number"
-                  step="1"
-                  min="0"
-                  max="360"
-                  inputMode="numeric"
-                  value={row.angleDeg ?? ""}
-                  onChange={(e) => updateRow(idx, "angleDeg", e.target.value ? parseInt(e.target.value) : null)}
-                  placeholder="0-360"
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                />
-              </div>
-              <div className="col-span-2">
-                <label className="mb-1 block text-xs font-medium text-slate-500">Observações</label>
-                <input
-                  type="text"
-                  value={row.notes || ""}
-                  onChange={(e) => updateRow(idx, "notes", e.target.value)}
-                  placeholder="Notas..."
-                  className="w-full rounded-md border border-slate-300 px-3 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                />
-              </div>
-            </div>
-          </div>
-        ))}
-        {rows.length === 0 && (
-          <div className="rounded-xl border border-dashed border-slate-300 px-4 py-8 text-center text-slate-500">
-            Nenhuma medição adicionada. Clique em "Adicionar Ponto" para começar.
-          </div>
-        )}
-      </div>
-
-      {/* Desktop table (md+) */}
-      <div className="hidden overflow-x-auto md:block">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-slate-50 text-xs uppercase text-slate-500">
-              <th className="px-3 py-2 text-left">Ponto</th>
-              <th className="px-3 py-2 text-left">Espessura (mm)</th>
-              <th className="px-3 py-2 text-left">Ângulo (°)</th>
-              <th className="px-3 py-2 text-left">Observações</th>
-              <th className="px-3 py-2 text-left">Status</th>
-              <th className="px-3 py-2 text-center">Ação</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {rows.map((row: any, idx: number) => (
-              <tr key={idx} className="hover:bg-slate-50">
-                <td className="px-3 py-2">
-                  <input
-                    type="text"
-                    value={row.point}
-                    onChange={(e) => updateRow(idx, "point", e.target.value)}
-                    placeholder="P1, A-1..."
-                    readOnly={row.fixed}
-                    className="w-full rounded-md border border-slate-300 px-2 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={row.thicknessMm ?? ""}
-                    onChange={(e) => updateRow(idx, "thicknessMm", e.target.value ? parseFloat(e.target.value) : null)}
-                    placeholder="0.00"
-                    className="w-full rounded-md border border-slate-300 px-2 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="number"
-                    step="1"
-                    min="0"
-                    max="360"
-                    value={row.angleDeg ?? ""}
-                    onChange={(e) => updateRow(idx, "angleDeg", e.target.value ? parseInt(e.target.value) : null)}
-                    placeholder="0-360"
-                    className="w-full rounded-md border border-slate-300 px-2 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  <input
-                    type="text"
-                    value={row.notes || ""}
-                    onChange={(e) => updateRow(idx, "notes", e.target.value)}
-                    placeholder="Notas..."
-                    className="w-full rounded-md border border-slate-300 px-2 py-2 min-h-11 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-                  />
-                </td>
-                <td className="px-3 py-2">
-                  {row.thicknessMm && minThickness ? (
-                    <Badge variant="outline" className={
-                      row.thicknessMm <= minThickness
-                        ? "bg-rose-50 text-rose-700 border-rose-200"
-                        : row.thicknessMm <= minThickness * 1.2
-                        ? "bg-amber-50 text-amber-700 border-amber-200"
-                        : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    }>
-                      {row.thicknessMm <= minThickness ? "Crítico" :
-                       row.thicknessMm <= minThickness * 1.2 ? "Atenção" : "OK"}
-                    </Badge>
-                  ) : (
-                    <span className="text-slate-400 text-xs">—</span>
-                  )}
-                </td>
-                <td className="px-3 py-2 text-center">
-                  <button
-                    onClick={() => removeRow(idx)}
-                    className="inline-flex min-h-11 min-w-11 items-center justify-center text-rose-500 hover:text-rose-700 text-sm"
-                    title="Remover"
-                    aria-label="Remover ponto"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </td>
-              </tr>
-            ))}
-            {rows.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-slate-500">
-                  Nenhuma medição adicionada. Clique em "Adicionar Ponto" para começar.
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Navigation */}
-      <div className="flex justify-between border-t border-slate-200 pt-4">
-        <Button variant="secondary" onClick={onBack}>
-          <ChevronLeft className="w-4 h-4 mr-2" />
-          Voltar
-        </Button>
-        <Button onClick={onNext}>
-          Salvar e Continuar
-          <ChevronRight className="w-4 h-4 ml-2" />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-// ================================================================
-// STEP 4: Observações
-// ================================================================
-function StepObservations({ notes, setNotes, recommendations, setRecommendations, fieldChecklist, setFieldChecklist, onBack, onNext }: {
+function StepObservations({ notes, setNotes, recommendations, setRecommendations, fieldChecklist, setFieldChecklist }: {
   notes: string;
   setNotes: (n: string) => void;
   recommendations: string[];
   setRecommendations: (r: string[]) => void;
   fieldChecklist: Record<string, boolean>;
   setFieldChecklist: (value: Record<string, boolean>) => void;
-  onBack: () => void;
-  onNext: () => void;
 }) {
   const recommendationList = normalizeRecommendations(recommendations);
 
@@ -1365,28 +1132,20 @@ function StepObservations({ notes, setNotes, recommendations, setRecommendations
         </div>
       </div>
 
-      {/* Navigation */}
-      <div className="flex justify-between border-t border-slate-200 pt-4">
-        <Button variant="secondary" onClick={onBack}>
-          <ChevronLeft className="w-4 h-4 mr-2" />
-          Voltar
-        </Button>
-        <Button onClick={onNext}>
-          Próximo
-          <ChevronRight className="w-4 h-4 ml-2" />
-        </Button>
-      </div>
     </div>
   );
 }
 
 // ================================================================
-// STEP 5: Revisão e Finalização
+// STEP 6: Documentos, pendências e envio
 // ================================================================
 function StepReview({
   inspection, selectedType, photos, measurements, notes, recommendations,
-  onBack, onSubmitReview, onGenerateReport, saving, generatingReport,
+  pendencies, onGoToStep, onSubmitReview, onGenerateReport, saving, generatingReport,
 }: any) {
+  const blocking = (pendencies || []).filter((p: any) => p.level === "erro");
+  const warnings = (pendencies || []).filter((p: any) => p.level === "aviso");
+  const fieldPhotos = photos.filter((p: any) => p.category !== "DOCUMENTO");
   const minThickness = measurements.length > 0
     ? Math.min(...measurements.map((m: any) => m.thicknessMm || Infinity))
     : null;
@@ -1396,13 +1155,43 @@ function StepReview({
 
   return (
     <div className="space-y-6">
-      <h3 className="text-lg font-semibold text-slate-800">Revisão Final</h3>
+      <h3 className="text-lg font-semibold text-slate-800">Revisão final</h3>
+
+      {(pendencies || []).length === 0 ? (
+        <div className="flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
+          <CheckCircle className="h-5 w-5 flex-shrink-0" />
+          Tudo pronto para enviar.
+        </div>
+      ) : (
+        <div className="space-y-2">
+          {[...blocking, ...warnings].map((p: any, i: number) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => onGoToStep(p.step)}
+              className={cn(
+                "flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm",
+                p.level === "erro" ? "border-rose-200 bg-rose-50 text-rose-800" : "border-amber-200 bg-amber-50 text-amber-800"
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+                {p.text}
+              </span>
+              <span className="whitespace-nowrap text-xs font-medium underline">Ir para etapa {p.step}</span>
+            </button>
+          ))}
+          {blocking.length > 0 && (
+            <p className="text-xs text-rose-700">Os itens em vermelho impedem o envio. Os amarelos podem ser completados depois, mas aparecem como “-” no laudo.</p>
+          )}
+        </div>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-lg border border-slate-200 bg-white p-4">
           <h5 className="mb-2 text-sm font-medium text-slate-700">Informações Básicas</h5>
           <div className="space-y-1 text-sm text-slate-600">
-            <p><strong>Tipo:</strong> {selectedType}</p>
+            <p><strong>Tipo:</strong> {({ PERIODICA: "Periódica", EXTRAORDINARIA: "Extraordinária", INICIAL: "Inicial" } as Record<string, string>)[selectedType] || selectedType}</p>
             <p><strong>Equipamento:</strong> {inspection?.equipment?.tag}</p>
             <p><strong>Cliente:</strong> {inspection?.equipment?.client?.companyName}</p>
             <p><strong>Inspetor:</strong> {inspection?.inspector?.name}</p>
@@ -1411,8 +1200,8 @@ function StepReview({
         <div className="rounded-lg border border-slate-200 bg-white p-4">
           <h5 className="mb-2 text-sm font-medium text-slate-700">Fotografias</h5>
           <div className="space-y-1 text-sm text-slate-600">
-            <p><strong>Total:</strong> {photos.length} fotos</p>
-            <p><strong>Categorias:</strong> {new Set(photos.map((p: any) => p.category)).size}/9</p>
+            <p><strong>Fotos:</strong> {fieldPhotos.length}</p>
+            <p><strong>Documentos:</strong> {photos.length - fieldPhotos.length}</p>
           </div>
         </div>
         <div className="rounded-lg border border-slate-200 bg-white p-4">
@@ -1432,20 +1221,9 @@ function StepReview({
         </div>
       </div>
 
-      {photos.length < 3 && (
-        <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-amber-800 text-sm">
-          <AlertTriangle className="w-5 h-5 flex-shrink-0" />
-          Recomenda-se pelo menos 3 fotos (Placa, Vista Geral, Ultrassom)
-        </div>
-      )}
-
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row gap-3 justify-end">
-          <Button variant="secondary" onClick={onBack}>
-            <ChevronLeft className="w-4 h-4 mr-2" />
-            Voltar
-          </Button>
-          <Button onClick={onSubmitReview} disabled={saving || generatingReport} className="flex-1 sm:flex-none">
+          <Button onClick={onSubmitReview} disabled={saving || generatingReport || blocking.length > 0} className="flex-1 sm:flex-none">
             {saving ? (
               <><Loader2 className="w-4 h-4 animate-spin mr-2" />Enviando...</>
             ) : (

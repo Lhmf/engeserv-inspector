@@ -6,7 +6,8 @@ import { validatePhotoUpload } from "@/lib/upload-validation";
 
 const VALID_CATEGORIES = [
   "PLACA", "CORROSAO", "VALVULA", "MANOMETRO",
-  "ULTRASSOM", "VISTA_GERAL", "SOLDA", "TRINCA", "REPARO"
+  "ULTRASSOM", "VISTA_GERAL", "SOLDA", "TRINCA", "REPARO",
+  "VASO_LOCAL", "MENOR_ESP_CASCO", "MENOR_ESP_TAMPO", "DOCUMENTO"
 ];
 
 export async function GET(
@@ -105,4 +106,44 @@ export async function POST(
   }
 
   return NextResponse.json({ photos: createdPhotos }, { status: 201 });
+}
+
+// DELETE /api/inspections/[id]/photos?photoId=... -> remove uma foto enviada por engano
+export async function DELETE(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  }
+
+  const { id } = await params;
+  const photoId = new URL(req.url).searchParams.get("photoId");
+  if (!photoId) {
+    return NextResponse.json({ error: "Informe a foto." }, { status: 400 });
+  }
+
+  const photo = await prisma.inspectionPhoto.findFirst({
+    where: { id: photoId, inspectionId: id },
+    select: { id: true, uploadedById: true, inspection: { select: { status: true, inspectorId: true } } },
+  });
+  if (!photo) {
+    return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });
+  }
+
+  const canDelete =
+    photo.uploadedById === session.userId ||
+    photo.inspection.inspectorId === session.userId ||
+    session.role === "GESTOR" ||
+    session.role === "ADMIN_MASTER";
+  if (!canDelete) {
+    return NextResponse.json({ error: "Sem permissão para remover esta foto." }, { status: 403 });
+  }
+  if (photo.inspection.status !== "EM_ANDAMENTO" && photo.inspection.status !== "REJEITADA") {
+    return NextResponse.json({ error: "A inspeção já foi enviada; não é possível remover fotos." }, { status: 409 });
+  }
+
+  await prisma.inspectionPhoto.delete({ where: { id: photo.id } });
+  return NextResponse.json({ ok: true });
 }

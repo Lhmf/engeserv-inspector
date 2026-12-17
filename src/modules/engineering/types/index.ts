@@ -119,7 +119,11 @@ export type PhotoCategory =
   | 'VISTA_GERAL'
   | 'SOLDA'
   | 'TRINCA'
-  | 'REPARO';
+  | 'REPARO'
+  | 'VASO_LOCAL'
+  | 'MENOR_ESP_CASCO'
+  | 'MENOR_ESP_TAMPO'
+  | 'DOCUMENTO';
 
 // ============================================================
 // PONTOS DE MEDIÇÃO (do banco de dados)
