@@ -6,6 +6,7 @@ import { getSession } from "@/lib/auth";
 const clienteUpdateSchema = z.object({
   companyName: z.string().min(2, "Informe a razão social.").optional(),
   cnpj: z.string().optional(),
+  tradeName: z.string().max(120).optional().nullable(),
   address: z.string().optional(),
   contactName: z.string().optional(),
   contactPhone: z.string().optional(),
@@ -64,7 +65,7 @@ export async function PUT(
     );
   }
 
-  const { companyName, cnpj, address, contactName, contactPhone, contactEmail, responsibleId, active } = parsed.data;
+  const { companyName, cnpj, tradeName, address, contactName, contactPhone, contactEmail, responsibleId, active } = parsed.data;
 
   // Verifica se cliente existe
   const existing = await prisma.client.findUnique({ where: { id } });
@@ -97,6 +98,7 @@ export async function PUT(
     data: {
       companyName,
       cnpj: cnpj ? cnpj.replace(/\D/g, "") : null,
+      tradeName: tradeName === undefined ? undefined : tradeName?.trim() || null,
       address,
       contactName,
       contactPhone,

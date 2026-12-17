@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
@@ -30,6 +30,7 @@ import {
   AlertCircle,
   Loader2,
   Camera,
+  Upload,
   Ruler,
   FileText,
   Send,
@@ -927,6 +928,7 @@ function PhotoCategoryDropZone({
 }) {
   const [dragActive, setDragActive] = useState(false);
   const [showCamera, setShowCamera] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -966,32 +968,48 @@ function PhotoCategoryDropZone({
       onDragLeave={() => setDragActive(false)}
       onDrop={handleDrop}
     >
+      {/* Galeria / arquivo do computador (sem "capture": o celular oferece
+          galeria, arquivos e câmera). A câmera direta fica no botão Câmera. */}
       <input
+        ref={fileInputRef}
         type="file"
         multiple
         accept="image/*"
-        capture="environment"
         onChange={(e) => {
           const files = Array.from(e.target.files || []);
           if (files.length > 0) onUpload(files);
+          e.target.value = "";
         }}
-        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+        className="hidden"
+        aria-label={`Enviar fotos de ${category}`}
       />
 
-      <div className="relative z-10 flex flex-col items-center text-center">
+      <div className="flex flex-col items-center text-center">
         <Camera className="w-10 h-10 text-slate-400 mx-auto mb-2" />
         <p className="text-sm font-medium text-slate-700">{category}</p>
-        <p className="text-xs text-slate-500 mb-2">Clique ou arraste fotos</p>
+        <p className="text-xs text-slate-500 mb-2">Tire a foto na hora ou envie da galeria / computador</p>
 
-        {/* Camera quick capture */}
-        <button
-          onClick={(e) => { e.stopPropagation(); setShowCamera(true); }}
-          className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-full bg-navy/10 px-4 py-2 text-sm font-medium text-navy transition-colors hover:bg-navy/20 active:scale-95"
-          title="Abrir câmera"
-        >
-          <Camera className="w-4 h-4" />
-          Capturar
-        </button>
+        <div className="mt-2 flex flex-wrap justify-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowCamera(true)}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full bg-navy/10 px-4 py-2 text-sm font-medium text-navy transition-colors hover:bg-navy/20 active:scale-95"
+            title="Abrir câmera"
+          >
+            <Camera className="w-4 h-4" />
+            Câmera
+          </button>
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={uploading}
+            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-navy/30 bg-white px-4 py-2 text-sm font-medium text-navy transition-colors hover:bg-navy/5 active:scale-95 disabled:opacity-50"
+            title="Enviar fotos da galeria ou do computador"
+          >
+            <Upload className="w-4 h-4" />
+            Enviar arquivo
+          </button>
+        </div>
 
         {photos.length > 0 && (
           <div className="mt-3 w-full">
