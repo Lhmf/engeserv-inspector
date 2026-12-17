@@ -17,6 +17,12 @@ export interface CompanyEnvInput {
   REPORT_COMPANY_PHONE?: string;
   REPORT_COMPANY_EMAIL?: string;
   REPORT_COMPANY_WEBSITE?: string;
+  REPORT_COMPANY_IE?: string;
+  REPORT_COMPANY_ADDRESS_NUMBER?: string;
+  REPORT_COMPANY_DISTRICT?: string;
+  REPORT_COMPANY_CITY?: string;
+  REPORT_COMPANY_STATE?: string;
+  REPORT_COMPANY_ZIP?: string;
 }
 
 /**
@@ -54,6 +60,12 @@ export function resolveCompanyInfoFromEnv(
     phone: env.REPORT_COMPANY_PHONE?.trim() || undefined,
     email: env.REPORT_COMPANY_EMAIL?.trim() || undefined,
     website: env.REPORT_COMPANY_WEBSITE?.trim() || undefined,
+    stateRegistration: env.REPORT_COMPANY_IE?.trim() || undefined,
+    addressNumber: env.REPORT_COMPANY_ADDRESS_NUMBER?.trim() || undefined,
+    district: env.REPORT_COMPANY_DISTRICT?.trim() || undefined,
+    city: env.REPORT_COMPANY_CITY?.trim() || undefined,
+    state: env.REPORT_COMPANY_STATE?.trim() || undefined,
+    zipCode: env.REPORT_COMPANY_ZIP?.trim() || undefined,
   };
 }
 

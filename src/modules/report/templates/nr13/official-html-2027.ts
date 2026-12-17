@@ -5,6 +5,7 @@ import {
   EQUIPMENT_DIAGRAM_DATA_URI,
   NR13_2027_TEMPLATE,
 } from './official-html-2027-assets';
+import { NR13_2027_FIELD_DEFS, readReportFields } from './report-fields-2027';
 
 /**
  * Renderizador do laudo NR-13 - modelo 2027.
@@ -25,6 +26,54 @@ const IMAGE_PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from(
     '<text x="450" y="295" font-size="26">Registro fotografico da inspecao</text>' +
     '</g></svg>',
 ).toString('base64')}`;
+
+const ANNEX_PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100" viewBox="0 0 900 1100">' +
+    '<rect x="8" y="8" width="884" height="1084" fill="#f8fafc" stroke="#94a3b8" stroke-width="6" stroke-dasharray="18 12"/>' +
+    '<g fill="#64748b" font-family="Arial" text-anchor="middle">' +
+    '<text x="450" y="530" font-size="40" font-weight="700">ANEXAR DOCUMENTO</text>' +
+    '<text x="450" y="580" font-size="26">Imagem (PNG/JPG) de cada pagina do certificado</text>' +
+    '</g></svg>',
+).toString('base64')}`;
+
+/**
+ * Anexos do modelo 2027 que recebem documentos externos (imagens).
+ * Um documento entra no anexo quando o nome/descricao cita "Anexo II" etc.
+ * ou contem uma das palavras-chave.
+ */
+const ANNEX_MATCHERS: Record<string, RegExp[]> = {
+  ii: [/\bultrassom\b/, /medi(dor|cao) de espessura/],
+  iii: [/manometro digital/, /\bpadrao\b/, /\brbc\b/, /\binmetro\b/],
+  iv: [/\bbomba\b/],
+  vii: [/\bart\b/, /anotacao de responsabilidade/],
+};
+
+function isImageDocument(doc: Record<string, any>): boolean {
+  const url = doc?.url;
+  if (!renderableImage(url)) return false;
+  return (
+    /^data:image\//i.test(url) ||
+    /\.(png|jpe?g|webp|gif)(\?|#|$)/i.test(url) ||
+    /^image\//i.test(String(doc.mimeType || doc.type || '')) ||
+    /^(png|jpe?g|webp|gif)$/i.test(String(doc.type || ''))
+  );
+}
+
+function annexImages(documents: Record<string, any>[], id: string): string[] {
+  const explicit = new RegExp(`\\banexo\\s*${id}\\b`);
+  const labelled = (d: Record<string, any>) =>
+    normalise(`${d.name || ''} ${d.description || ''} ${d.category || ''}`);
+  const images = documents.filter(isImageDocument);
+  const byExplicit = images.filter((d) => explicit.test(labelled(d)));
+  const chosen = byExplicit.length
+    ? byExplicit
+    : images.filter(
+        (d) =>
+          !/\banexo\s*[ivx]+\b/.test(labelled(d)) &&
+          (ANNEX_MATCHERS[id] || []).some((re) => re.test(labelled(d))),
+      );
+  return chosen.map((d) => d.url as string);
+}
 
 type AnyRecord = Record<string, any>;
 
@@ -63,6 +112,11 @@ function date(input: unknown, fallback = '-'): string {
   const dd = String(d.getUTCDate()).padStart(2, '0');
   const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
   return `${dd}/${mm}/${d.getUTCFullYear()}`;
+}
+
+function datePart(input: unknown, index: number): string {
+  const parts = date(input, '').split('/');
+  return parts.length === 3 ? parts[index] : '-';
 }
 
 function shortDate(input: unknown, fallback = '-') {
@@ -134,10 +188,16 @@ function conclusionLabel(conclusion: unknown) {
   return map[String(conclusion)] || 'APROVADO';
 }
 
-function measurementValue(measurements: AnyRecord[], index: number) {
-  const m = measurements[index];
-  return m ? number(m.thicknessMm) : '-';
-}
+// Responsavel tecnico (PLH) que assina os laudos do template 2027. Os titulos
+// do bloco de assinatura (engenheiro mecanico, de seguranca etc.) sao dele.
+// Pode ser trocado pelas variaveis de ambiente REPORT_ENGINEER_*.
+const env = typeof process !== 'undefined' ? process.env : ({} as Record<string, string | undefined>);
+const RESPONSAVEL_TECNICO = {
+  nome: env.REPORT_ENGINEER_NAME?.trim() || 'EDISON AP CORREIA',
+  crea: env.REPORT_ENGINEER_CREA?.trim() || '5070613290',
+  vistoPe: env.REPORT_ENGINEER_VISTO_PE?.trim() || 'PE19128455PE',
+  vistoMs: env.REPORT_ENGINEER_VISTO_MS?.trim() || '41546',
+};
 
 export function renderOfficialNr13Html2027(report: TechnicalReport, company?: CompanyInfo): string {
   const anyReport = report as AnyRecord;
@@ -147,11 +207,13 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   const inspectionData: AnyRecord = anyReport.inspectionData || {};
   const engineering: AnyRecord = anyReport.engineeringResults || {};
   const nextInspection: AnyRecord = anyReport.nextInspection || {};
-  const signatures: AnyRecord = anyReport.signatures || {};
   const attachments: AnyRecord = anyReport.attachments || {};
 
   const measurements: AnyRecord[] = Array.isArray(inspectionData.measurements)
     ? inspectionData.measurements
+    : [];
+  const documents: AnyRecord[] = Array.isArray(attachments.documents)
+    ? attachments.documents
     : [];
   const photos: AnyRecord[] = [
     ...(Array.isArray(inspectionData.photos) ? inspectionData.photos : []),
@@ -196,6 +258,32 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     remainingLifeCalc?.rawValue?.remainingLifeYears ??
       (Number.isFinite(overThickness) && corrosionRate > 0 ? overThickness / corrosionRate : NaN),
   );
+
+  // Mapa de medicao: pontos [1]-[10] no casco, [11]-[14] no tampo superior/direito e
+  // [15]-[18] no tampo inferior/esquerdo. O numero vem da identificacao do ponto
+  // ("PM-11", "P3"...); sem numero, os pontos sao distribuidos na ordem informada.
+  const pointsByNumber = new Map<number, AnyRecord>();
+  for (const m of measurements) {
+    const match = String(m.point ?? '').match(/(\d+)\s*$/);
+    const n = match ? Number(match[1]) : NaN;
+    if (n >= 1 && n <= 18 && !pointsByNumber.has(n)) pointsByNumber.set(n, m);
+  }
+  if (!pointsByNumber.size) measurements.slice(0, 18).forEach((m, i) => pointsByNumber.set(i + 1, m));
+  const pointThickness = (n: number) => Number(pointsByNumber.get(n)?.thicknessMm);
+  const regionMinimum = (from: number, to: number) => {
+    const values: number[] = [];
+    for (let n = from; n <= to; n += 1) {
+      const v = pointThickness(n);
+      if (Number.isFinite(v)) values.push(v);
+    }
+    return values.length ? Math.min(...values) : NaN;
+  };
+  // 1 = TP. Sup. (pontos 11-14), 2 = Corpo (1-10), 3 = TP. Inf. (15-18)
+  const regionMin = [regionMinimum(11, 14), regionMinimum(1, 10), regionMinimum(15, 18)];
+  const regionOver = regionMin.map((v) => v - requiredThickness);
+  const regionLife = regionOver.map((v) => (Number.isFinite(v) && corrosionRate > 0 ? v / corrosionRate : NaN));
+  const finiteLives = regionLife.filter((v) => Number.isFinite(v));
+  const conclusionLife = finiteLives.length ? Math.min(...finiteLives) : remainingLife;
 
   const photoByCategory = (...categories: string[]) => {
     const wanted = categories.map((c) => c.toUpperCase());
@@ -257,6 +345,12 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     data_inspecao: date(inspectionDate),
     data_inspecao_curta: shortDate(inspectionDate),
     validade: date(validityDate),
+    inspecao_dia: datePart(inspectionDate, 0),
+    inspecao_mes: datePart(inspectionDate, 1),
+    inspecao_ano: datePart(inspectionDate, 2),
+    validade_dia: datePart(validityDate, 0),
+    validade_mes: datePart(validityDate, 1),
+    validade_ano: datePart(validityDate, 2),
     proxima_externa: date(nextExternal),
     proxima_interna: date(nextInternal),
     proxima_estanqueidade: date(nextExternal),
@@ -310,23 +404,19 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     // empresa / responsavel
     empresa_inspetora: value(company?.name, 'ENGSERV-ENGENHARIA E SERVIÇOS'),
     cnpj_inspetora: value(company?.cnpj),
-    ie_inspetora: '-',
+    ie_inspetora: value(company?.stateRegistration),
     endereco_inspetora: value(company?.address),
-    numero_inspetora: '-',
-    bairro_inspetora: '-',
-    cidade_inspetora: '-',
-    cep_inspetora: '-',
-    estado_inspetora: '-',
+    numero_inspetora: value(company?.addressNumber),
+    bairro_inspetora: value(company?.district),
+    cidade_inspetora: value(company?.city),
+    cep_inspetora: value(company?.zipCode),
+    estado_inspetora: value(company?.state),
     contato_inspetora: value(company?.phone),
     email_inspetora: value(company?.email),
-    nome_responsavel: value(
-      identification.engineerName || identification.inspectorName || signatures.engineer?.userName,
-    ),
-    crea: value(
-      signatures.engineer?.userRegistration || signatures.inspector?.userRegistration,
-    ),
-    visto_pe: '-',
-    visto_ms: '-',
+    nome_responsavel: RESPONSAVEL_TECNICO.nome,
+    crea: RESPONSAVEL_TECNICO.crea,
+    visto_pe: RESPONSAVEL_TECNICO.vistoPe,
+    visto_ms: RESPONSAVEL_TECNICO.vistoMs,
 
     // documentos
     status_prontuario: 'SIM',
@@ -365,27 +455,10 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     anos_operacao: yearsSince(equipment.manufactureYear),
     taxa_corrosao: `${number(corrosionRate)} mm/ano`,
 
-    // mapa de medicao
-    med_01: measurementValue(measurements, 0),
-    med_02: measurementValue(measurements, 1),
-    med_03: measurementValue(measurements, 2),
-    med_04: measurementValue(measurements, 3),
-    med_05: measurementValue(measurements, 4),
-    med_06: measurementValue(measurements, 5),
-    med_07: measurementValue(measurements, 6),
-    med_08: measurementValue(measurements, 7),
-    med_09: measurementValue(measurements, 8),
-    med_10: measurementValue(measurements, 9),
-    med_11: measurementValue(measurements, 10),
-    med_12: measurementValue(measurements, 11),
-    med_13: measurementValue(measurements, 12),
-    med_14: measurementValue(measurements, 13),
-    med_15: measurementValue(measurements, 14),
-    med_16: measurementValue(measurements, 15),
-    med_17: measurementValue(measurements, 16),
-    med_18: measurementValue(measurements, 17),
-    med_19: measurementValue(measurements, 18),
-    med_20: measurementValue(measurements, 19),
+    // mapa de medicao (ponto_1 ... ponto_18)
+    ...Object.fromEntries(
+      Array.from({ length: 18 }, (_, i) => [`ponto_${i + 1}`, number(pointThickness(i + 1))]),
+    ),
 
     // vida util
     local_1: value(measurements[0]?.point, 'TP. SUP.'),
@@ -394,31 +467,29 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     req_1: number(requiredThickness),
     req_2: number(requiredThickness),
     req_3: number(requiredThickness),
-    minreq_1: number(requiredThickness),
-    minreq_2: number(requiredThickness),
-    minreq_3: number(requiredThickness),
-    enc_1: measurementValue(measurements, 0),
-    enc_2: measurementValue(measurements, 1),
-    enc_3: measurementValue(measurements, 2),
+    // Min. Esp. Encontrada 2026: menor espessura medida em cada regiao
+    minreq_1: number(regionMin[0]),
+    minreq_2: number(regionMin[1]),
+    minreq_3: number(regionMin[2]),
+    // Min. Encontrada 2025 (inspecao anterior): ainda nao existe no cadastro
+    enc_1: '-',
+    enc_2: '-',
+    enc_3: '-',
     tx_1: number(corrosionRate),
     tx_2: number(corrosionRate),
     tx_3: number(corrosionRate),
-    sob_1: number(
-      Number(measurements[0]?.thicknessMm) - requiredThickness,
-    ),
-    sob_2: number(
-      Number(measurements[1]?.thicknessMm) - requiredThickness,
-    ),
-    sob_3: number(
-      Number(measurements[2]?.thicknessMm) - requiredThickness,
-    ),
-    vida_1: number(remainingLife),
-    vida_2: number(remainingLife),
-    vida_3: number(remainingLife),
+    sob_1: number(regionOver[0]),
+    sob_2: number(regionOver[1]),
+    sob_3: number(regionOver[2]),
+    vida_1: number(regionLife[0]),
+    vida_2: number(regionLife[1]),
+    vida_3: number(regionLife[2]),
     mark_aprovado: approved ? '☒' : '☐',
+    resultado_simbolo: approved ? '✓' : '✗',
+    resultado_psv: approved ? 'APROVADA' : 'REPROVADA',
     mark_reprovado: approved ? '☐' : '☒',
     pressao_trabalho: number(equipment.mawpBar),
-    vida_remanescente: number(remainingLife),
+    vida_remanescente: number(conclusionLife),
 
     // certificados / anexos
     numero_certificado_manometro: certificateNumber,
@@ -454,14 +525,77 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     imagem_anexo_vii: IMAGE_PLACEHOLDER,
   };
 
+  // Tipo de inspecao (titulo, cabecalhos e texto corrido) e anos do calculo.
+  const inspectionType = String(inspectionData.inspection?.type || 'EXTRAORDINARIA');
+  const tipoTitulo: Record<string, string> = {
+    EXTRAORDINARIA: 'EXTRAORDINÁRIA',
+    PERIODICA: 'PERIÓDICA',
+    INICIAL: 'INICIAL',
+  };
+  vars.tipo_inspecao_titulo = tipoTitulo[inspectionType] || 'EXTRAORDINÁRIA';
+  vars.tipo_inspecao_minusculo = vars.tipo_inspecao_titulo.toLowerCase();
+  const inspectionYear = inspectionDate ? new Date(inspectionDate as string).getFullYear() : NaN;
+  const year = Number.isFinite(inspectionYear) ? inspectionYear : new Date().getFullYear();
+  vars.ano_inspecao = String(year);
+  vars.ano_anterior = String(year - 1);
+
+  // Campos complementares preenchidos na tela do laudo (metadata.reportFields).
+  // Precedencia: valor digitado > valor calculado do cadastro > padrao do modelo > '-'.
+  const reportFields = readReportFields(anyReport.metadata);
+  for (const def of NR13_2027_FIELD_DEFS) {
+    const typed = reportFields[def.key];
+    if (typed) vars[def.key] = typed;
+    else if (!vars[def.key] || vars[def.key] === '-') vars[def.key] = def.defaultValue || vars[def.key] || '-';
+  }
+  const realizado = (v: string | undefined) => (String(v).toUpperCase() === 'SIM' ? 'REALIZADO' : 'NÃO REALIZADO');
+  vars.realizado_externo = realizado(vars.exame_visual_externo);
+  vars.realizado_interno = realizado(vars.exame_interno);
+  vars.realizado_hidrostatico = realizado(vars.teste_hidrostatico);
+  if (!reportFields.erro_maximo) {
+    const errors = ['00', '05', '10', '17']
+      .map((id) => ({ raw: vars[`erro_${id}`], n: Number(String(vars[`erro_${id}`]).replace('%', '').replace(',', '.')) }))
+      .filter((e) => e.raw && e.raw !== '-' && Number.isFinite(e.n));
+    if (errors.length) {
+      const worst = errors.reduce((a, b) => (Math.abs(b.n) > Math.abs(a.n) ? b : a));
+      vars.erro_maximo = worst.raw.includes('%') ? worst.raw : `${worst.raw}%`;
+    }
+  }
+
   let html = loadTemplate();
+
+  // Paginas de anexo: uma pagina por imagem anexada (ou um espaco reservado).
+  html = html.replace(
+    /<section class="page geo annex-image" data-anexo="(\w+)">[\s\S]*?<\/section>/g,
+    (section, id: string) => {
+      const images = annexImages(documents, id);
+      const pages = images.length ? images : [ANNEX_PLACEHOLDER];
+      return pages
+        .map((url, index) => {
+          let page = section;
+          // Bloco de assinatura do responsavel: so na ultima pagina do anexo,
+          // com a imagem encurtada para nao invadir a assinatura.
+          if (page.includes('data-assinatura-final')) {
+            page = index === pages.length - 1
+              ? page.replace(
+                '{{imagem_anexo}}" x="34.0" y="124.0" width="527.0" height="640.0"',
+                '{{imagem_anexo}}" x="34.0" y="124.0" width="527.0" height="512.0"',
+              )
+              : page.replace(/<g data-assinatura-final="1">[\s\S]*?<\/g>/, '');
+          }
+          return page.split('{{imagem_anexo}}').join(url);
+        })
+        .join('\n');
+    },
+  );
 
   for (const [key, replacement] of Object.entries(vars)) {
     html = html.split(`{{${key}}}`).join(replacement);
   }
 
-  const totalPages = (html.match(/<section class="page/g) || []).length;
-  let currentPage = 2; // capa e certificado nao sao numerados no modelo
+  // Como no modelo: capa e certificado ficam fora da contagem; a folha de
+  // titulo e o indice contam (1 e 2) mas nao mostram o numero.
+  const totalPages = (html.match(/<section class="page/g) || []).length - 2;
+  let currentPage = 2;
   html = html.replace(/\{\{pagina_atual\}\}/g, () => String(++currentPage));
   html = html.replace(/\{\{total_paginas\}\}/g, String(totalPages));
 

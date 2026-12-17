@@ -30,6 +30,7 @@ import { prisma } from '@/lib/prisma';
 import { CLIENT_LOGO_PREFIX } from '@/lib/client-logo';
 import { materializeRegionalMeasurements } from '@/modules/report/measurements/regional-adoption';
 import { getMissingTechnicalFields } from './technical-data';
+import { readReportFields } from '../templates/nr13/report-fields-2027';
 
 // ============================================================
 // PIPELINE CONFIG PADRÃO
@@ -661,6 +662,17 @@ export class InspectionReportPipeline {
       if (!reportEntity || !rawData) throw new Error('Entidade do laudo ou dados da inspeção não disponíveis para salvamento');
 
       const report = reportEntity.toJSON();
+
+      // Os campos complementares do laudo (metadata.reportFields) sao digitados
+      // na tela do laudo: regerar o laudo nao pode apaga-los.
+      const previous = await prisma.technicalReport.findUnique({
+        where: { inspectionId: input.inspectionId },
+        select: { metadata: true },
+      });
+      const previousFields = readReportFields(previous?.metadata);
+      if (Object.keys(previousFields).length > 0) {
+        report.metadata = { ...(report.metadata || {}), reportFields: previousFields } as typeof report.metadata;
+      }
     
       // Persistir no banco de dados
       const technicalReport = await prisma.technicalReport.upsert({
