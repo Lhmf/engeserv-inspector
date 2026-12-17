@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSession } from "@/lib/auth";
+import { getSession, canApproveInspection } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { InspectionReportPipeline } from "@/modules/report/pipeline/service";
 import { getMissingTechnicalFields, isTechnicalDataError } from "@/modules/report/pipeline/technical-data";
@@ -173,8 +173,9 @@ export async function POST(req: NextRequest) {
     if (inspection.status === 'REJEITADA') {
       return NextResponse.json({ error: "Inspeção foi rejeitada. Não é possível gerar laudo." }, { status: 400 });
     }
-    if (inspection.status === 'AGUARDANDO_APROVACAO' && session.role !== 'ADMIN_MASTER') {
-      return NextResponse.json({ error: "Inspeção ainda aguardando aprovação. Não é possível gerar laudo." }, { status: 400 });
+    // Gestor/Admin podem gerar a prévia do laudo para decidir a aprovação.
+    if (inspection.status === 'AGUARDANDO_APROVACAO' && !canApproveInspection(session.role)) {
+      return NextResponse.json({ error: "Inspeção aguardando aprovação de um Gestor. O laudo é gerado após a aprovação." }, { status: 400 });
     }
 
     const eqId = equipmentId || inspection.equipmentId;

@@ -65,6 +65,7 @@ export function LineChartComponent({
             tickLine={false}
           />
           <YAxis
+            allowDecimals={false}
             tick={{ fontSize: 11, fill: "#64748b" }}
             axisLine={false}
             tickLine={false}

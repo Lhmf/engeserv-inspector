@@ -95,6 +95,9 @@ model Client {
   address      String?
   city         String?
   state        String?
+  // Localização no mapa (graus decimais, WGS84)
+  latitude     Float?
+  longitude    Float?
   contactName  String?
   contactPhone String?
   contactEmail String?
@@ -133,6 +136,9 @@ model Equipment {
   mawpBar Float?                  // PMTA - pressao maxima de trabalho admissivel
   hydroTestPressureBar Float?     // PTH
   lastHydroTestDate DateTime?     // data do último teste hidrostático
+  // Válvula de segurança, manômetro e calibração (placa e certificados).
+  // Mesmas chaves dos campos do laudo (report-fields-2027).
+  deviceData Json?
   headType String?                // ex: "Semieliptico", "Semiesferico", "Torisferico"
   lengthMm Float?                 // comprimento entre soldas
   insideDiameterMm Float?         // diâmetro interno

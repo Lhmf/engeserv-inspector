@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
+import { sanitizeDeviceFields } from "@/modules/report/templates/nr13/report-fields-2027";
 import {
   ArrowLeft,
   Building2,
@@ -148,6 +149,32 @@ export default async function EquipamentoDetailPage({
           <DataItem label="Cat. NR-13" value={equipment.nr13Category} />
         </div>
       </div>
+
+      {/* Válvula de segurança e manômetro */}
+      {(() => {
+        const d = sanitizeDeviceFields(equipment.deviceData);
+        return (
+          <div className="bg-white rounded-xl border border-slate-200 p-6">
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className="flex items-center gap-2">
+                <Gauge className="w-5 h-5 text-navy" />
+                <h2 className="font-semibold text-slate-800">Válvula de segurança e manômetro</h2>
+              </div>
+              <Link href={`/equipamentos/${equipment.id}/editar`} className="text-sm font-medium text-navy hover:underline">
+                Editar
+              </Link>
+            </div>
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+              <DataItem label="PSV – pressão de calibração" value={d.pressao_psv ? `${d.pressao_psv} kgf/cm²` : undefined} />
+              <DataItem label="PSV – pressão de abertura" value={d.pressao_abertura_psv} />
+              <DataItem label="PSV – certificado" value={d.numero_certificado_psv} />
+              <DataItem label="PSV – fabricante / modelo" value={[d.fabricante_psv, d.modelo_psv].filter(Boolean).join(" / ") || undefined} />
+              <DataItem label="Manômetro – escala" value={d.escala_manometro} />
+              <DataItem label="Manômetro – certificado" value={d.numero_certificado_manometro} />
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Recent Inspections */}
       <div className="bg-white rounded-xl border border-slate-200 p-6">

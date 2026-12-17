@@ -183,3 +183,33 @@ export function readReportFields(metadata: unknown): Record<string, string> {
   if (!meta || typeof meta !== 'object') return {};
   return sanitizeReportFields((meta as Record<string, unknown>).reportFields);
 }
+
+// ----------------------------------------------------------------
+// Válvula de segurança, manômetro e calibração: dados dos dispositivos do
+// vaso (placa e certificados), guardados na ficha do equipamento
+// (Equipment.deviceData) e não na inspeção de campo. O teste de
+// estanqueidade continua sendo coletado em campo.
+// ----------------------------------------------------------------
+
+const FIELD_TEST_KEYS = new Set(['pressao_teste', 'tempo_teste']);
+
+const groupById = (id: string) => NR13_2027_REPORT_FIELDS.find((g) => g.id === id)!;
+
+export const EQUIPMENT_DEVICE_GROUPS: ReportFieldGroup[] = [
+  groupById('psv'),
+  { ...groupById('manometro'), title: 'Manômetro', fields: groupById('manometro').fields.filter((f) => !FIELD_TEST_KEYS.has(f.key)) },
+  groupById('calibracao'),
+];
+
+export const LEAK_TEST_GROUP: ReportFieldGroup = {
+  id: 'estanqueidade',
+  title: 'Teste de estanqueidade',
+  fields: groupById('manometro').fields.filter((f) => FIELD_TEST_KEYS.has(f.key)),
+};
+
+const DEVICE_KEYS = new Set(EQUIPMENT_DEVICE_GROUPS.flatMap((g) => g.fields.map((f) => f.key)));
+
+/** Só as chaves de válvula/manômetro/calibração (ficha do vaso). */
+export function sanitizeDeviceFields(input: unknown): Record<string, string> {
+  return Object.fromEntries(Object.entries(sanitizeReportFields(input)).filter(([k]) => DEVICE_KEYS.has(k)));
+}

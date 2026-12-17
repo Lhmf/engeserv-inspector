@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { sanitizeDeviceFields } from "@/modules/report/templates/nr13/report-fields-2027";
 
 /**
  * Ficha do vaso (dados que não mudam a cada inspeção). Um só esquema para
@@ -68,6 +69,12 @@ export const equipmentDataSchema = z.object({
   fluidClass: text,
   riskGroup: z.number().int().min(1).max(5).optional().nullable(),
   nr13Category: text,
+  // válvula de segurança, manômetro e calibração
+  deviceData: z
+    .record(z.unknown())
+    .optional()
+    .nullable()
+    .transform((v) => (v === undefined ? undefined : sanitizeDeviceFields(v ?? {}))),
 });
 
 export const createEquipmentSchema = equipmentDataSchema.extend({

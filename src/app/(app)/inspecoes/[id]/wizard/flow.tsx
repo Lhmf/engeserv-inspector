@@ -4,8 +4,9 @@
  * Etapas do fluxo de inspeção (v2).
  *
  * Regra do fluxo: o que é do vaso fica na ficha do equipamento; a inspeção
- * coleta só o que muda a cada visita (exames, fotos, medições, válvula,
- * manômetro, condições e documentos). Os dados de campo usam as mesmas chaves
+ * coleta só o que muda a cada visita (exames, estanqueidade, fotos, medições,
+ * condições e documentos). Válvula de segurança e manômetro ficam na ficha
+ * do vaso (Equipment.deviceData). Os dados de campo usam as mesmas chaves
  * dos campos complementares do laudo (report-fields-2027), então seguem
  * direto para o laudo gerado.
  */
@@ -23,7 +24,7 @@ import {
   Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { NR13_2027_REPORT_FIELDS } from "@/modules/report/templates/nr13/report-fields-2027";
+import { LEAK_TEST_GROUP, sanitizeDeviceFields } from "@/modules/report/templates/nr13/report-fields-2027";
 import { ReportFieldGroupEditor, reportFieldInputClass } from "@/components/report/ReportFieldGroupEditor";
 import { pointNumber, missingRequiredFieldMeasurementPoints } from "@/modules/report/measurements/field-requirements";
 
@@ -129,6 +130,43 @@ export function missingVesselFields(equipment: any): string[] {
   return VESSEL_FIELDS.filter((f) => f.required && !vesselValue(equipment, f.key)).map((f) => f.label);
 }
 
+function DevicesSummary({ equipment }: { equipment: any }) {
+  const d = sanitizeDeviceFields(equipment?.deviceData);
+  const items = [
+    { label: "Válvula – pressão de calibração", value: d.pressao_psv && `${d.pressao_psv} kgf/cm²` },
+    { label: "Válvula – certificado", value: d.numero_certificado_psv },
+    { label: "Manômetro – escala", value: d.escala_manometro },
+    { label: "Manômetro – certificado", value: d.numero_certificado_manometro },
+  ];
+  const missing = !d.pressao_psv || !d.escala_manometro;
+  return (
+    <section className="rounded-xl border border-slate-200 p-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="text-xs font-medium uppercase text-slate-500">Válvula de segurança e manômetro</p>
+          <p className="text-sm text-slate-500">Vêm da ficha do vaso (placa e certificados).</p>
+        </div>
+        {equipment?.id && (
+          <Link
+            href={`/equipamentos/${equipment.id}/editar`}
+            className="inline-flex min-h-11 items-center rounded-lg border border-navy/30 px-4 py-2 text-sm font-medium text-navy hover:bg-navy/5"
+          >
+            {missing ? "Cadastrar na ficha" : "Atualizar na ficha"}
+          </Link>
+        )}
+      </div>
+      <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+        {items.map((i) => (
+          <div key={i.label}>
+            <dt className="text-xs text-slate-500">{i.label}</dt>
+            <dd className={cn("font-medium", i.value ? "text-slate-800" : "text-amber-600")}>{i.value || "não informado"}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 export function StepStart({
   inspection,
   type,
@@ -201,6 +239,9 @@ export function StepStart({
         )}
       </section>
 
+      {/* Válvula e manômetro (ficha do vaso) */}
+      <DevicesSummary equipment={equipment} />
+
       {/* Tipo */}
       <section>
         <h3 className="mb-2 text-sm font-semibold text-slate-800">Tipo de inspeção</h3>
@@ -252,6 +293,9 @@ export function StepStart({
               </div>
             );
           })}
+        </div>
+        <div className="mt-3">
+          <ReportFieldGroupEditor group={LEAK_TEST_GROUP} values={fieldData} onChange={setField} />
         </div>
         {thValue === "SIM" && (
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -416,40 +460,7 @@ export function StepMeasurementMap({
 }
 
 // ----------------------------------------------------------------
-// Etapa 4: Válvula, manômetro e estanqueidade
-// ----------------------------------------------------------------
-
-export function StepDevices({ fieldData, setField }: { fieldData: FieldData; setField: (key: string, value: string) => void }) {
-  const [showCalibration, setShowCalibration] = useState(
-    Object.keys(fieldData).some((k) => k.startsWith("cal_") || k.startsWith("erro_"))
-  );
-  const group = (id: string) => NR13_2027_REPORT_FIELDS.find((g) => g.id === id)!;
-
-  return (
-    <div className="space-y-5">
-      <div>
-        <h3 className="text-lg font-semibold text-slate-800">Válvula, manômetro e estanqueidade</h3>
-        <p className="text-sm text-slate-500">Anote o que está na placa da válvula, no manômetro e nos certificados.</p>
-      </div>
-      <ReportFieldGroupEditor group={group("psv")} values={fieldData} onChange={setField} />
-      <ReportFieldGroupEditor group={group("manometro")} values={fieldData} onChange={setField} />
-
-      <button
-        type="button"
-        onClick={() => setShowCalibration((v) => !v)}
-        className="flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-200 px-4 py-3 text-left text-sm font-medium text-slate-700 hover:bg-slate-50"
-        aria-expanded={showCalibration}
-      >
-        Calibração do manômetro (se tiver o certificado em mãos)
-        {showCalibration ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-      </button>
-      {showCalibration && <ReportFieldGroupEditor group={group("calibracao")} values={fieldData} onChange={setField} showHeader={false} />}
-    </div>
-  );
-}
-
-// ----------------------------------------------------------------
-// Etapa 6: Documentos e revisão
+// Etapa 5: Documentos e revisão
 // ----------------------------------------------------------------
 
 export function DocumentsPanel({
@@ -591,12 +602,13 @@ export function inspectionPendencies({
     out.push({ level: "erro", step: 3, text: `Medições: ${text}` });
   }
 
-  if (!fieldData.pressao_psv) out.push({ level: "aviso", step: 4, text: "Pressão de calibração da válvula não informada" });
-  if (!fieldData.escala_manometro) out.push({ level: "aviso", step: 4, text: "Escala do manômetro não informada" });
-  if (!fieldData.pressao_teste) out.push({ level: "aviso", step: 4, text: "Pressão do teste de estanqueidade não informada" });
+  const devices = { ...fieldData, ...sanitizeDeviceFields(inspection?.equipment?.deviceData) };
+  if (!devices.pressao_psv) out.push({ level: "aviso", step: 1, text: "Válvula de segurança sem pressão de calibração na ficha do vaso" });
+  if (!devices.escala_manometro) out.push({ level: "aviso", step: 1, text: "Manômetro sem escala na ficha do vaso" });
+  if (!fieldData.pressao_teste) out.push({ level: "aviso", step: 1, text: "Pressão do teste de estanqueidade não informada" });
 
   if (!photos.some((p) => p.category === "DOCUMENTO" && /anexo vii/i.test(p.caption || ""))) {
-    out.push({ level: "aviso", step: 6, text: "ART não anexada" });
+    out.push({ level: "aviso", step: 5, text: "ART não anexada" });
   }
   return out;
 }

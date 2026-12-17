@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { approveAndGenerate, generateReport, rejectWithPrompt, setInspectionStatus, type GenerateResult } from "@/lib/approval-actions";
 import Link from "next/link";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -74,6 +75,13 @@ interface Inspection {
     createdAt: string;
   }>;
 }
+
+const STATUS_TEXT: Record<string, string> = {
+  EM_ANDAMENTO: "Em andamento",
+  AGUARDANDO_APROVACAO: "Aguardando aprovação",
+  APROVADA: "Aprovada",
+  REJEITADA: "Rejeitada",
+};
 
 const STEPS = [
   { id: 1, title: "Informações", icon: FileText },
@@ -229,7 +237,7 @@ export default function InspectionDetailPage() {
                 {inspection.equipment.tag} — {equipmentType}
               </h1>
               <Badge variant="outline" className={cn(bg, text, border)}>
-                {inspection.status.replace("_", " ")}
+                {STATUS_TEXT[inspection.status] || inspection.status}
               </Badge>
             </div>
             <p className="text-sm text-slate-500">
@@ -410,6 +418,8 @@ export default function InspectionDetailPage() {
         </div>
       </div>
 
+      <StatusActionPanel inspection={inspection} canApprove={canApprove} onChanged={loadInspection} />
+
       {/* Tabs */}
       <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-slate-200">
@@ -489,7 +499,7 @@ export default function InspectionDetailPage() {
                   />
                   <StatBox
                     label="Status Final"
-                    value={inspection.status.replace("_", " ")}
+                    value={STATUS_TEXT[inspection.status] || inspection.status}
                     subtitle={inspection.rejectionReason ? `Motivo: ${inspection.rejectionReason}` : undefined}
                     icon={
                       inspection.status === "APROVADA"
@@ -566,6 +576,145 @@ export default function InspectionDetailPage() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+function StatusActionPanel({
+  inspection,
+  canApprove,
+  onChanged,
+}: {
+  inspection: Inspection;
+  canApprove: boolean;
+  onChanged: () => void;
+}) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [busy, setBusy] = useState(false);
+  const [failure, setFailure] = useState<GenerateResult | null>(null);
+  const justSent = searchParams.get("enviada") === "1";
+
+  async function act(action: () => Promise<GenerateResult | boolean | void>) {
+    setBusy(true);
+    setFailure(null);
+    try {
+      const result = await action();
+      if (result && typeof result === "object") {
+        if (result.ok && result.reportId) {
+          router.push(`/reports/${result.reportId}`);
+          return;
+        }
+        if (!result.ok) setFailure(result);
+      }
+      onChanged();
+    } catch (e: any) {
+      alert(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const btn = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors disabled:opacity-50";
+  const reportId = inspection.technicalReport?.id;
+  let tone = "border-slate-200 bg-white";
+  let title = "";
+  let text = "";
+  let actions: React.ReactNode = null;
+
+  switch (inspection.status) {
+    case "EM_ANDAMENTO":
+      tone = "border-blue-200 bg-blue-50";
+      title = "Inspeção em andamento";
+      text = "Termine as etapas no assistente e envie para aprovação.";
+      actions = (
+        <Link href={`/inspecoes/${inspection.id}/wizard`} className={cn(btn, "bg-navy text-white hover:bg-navy/90")}>
+          <ClipboardCheck className="h-4 w-4" /> Continuar inspeção
+        </Link>
+      );
+      break;
+    case "AGUARDANDO_APROVACAO":
+      tone = "border-amber-300 bg-amber-50";
+      if (canApprove) {
+        title = "Esta inspeção aguarda a sua aprovação";
+        text = "Confira fotos e medições, veja a prévia do laudo e aprove. Ao aprovar, o laudo é gerado e aberto para revisão e assinatura.";
+        actions = (
+          <>
+            <Link href={`/reports/${inspection.id}`} className={cn(btn, "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50")}>
+              <Eye className="h-4 w-4" /> Prévia do laudo
+            </Link>
+            <button disabled={busy} onClick={() => act(() => rejectWithPrompt(inspection.id))} className={cn(btn, "border border-rose-300 bg-white text-rose-700 hover:bg-rose-50")}>
+              <XCircle className="h-4 w-4" /> Rejeitar
+            </button>
+            <button disabled={busy} onClick={() => act(() => approveAndGenerate(inspection.id))} className={cn(btn, "bg-emerald-600 text-white hover:bg-emerald-700")}>
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle className="h-4 w-4" />} Aprovar e gerar laudo
+            </button>
+          </>
+        );
+      } else {
+        title = justSent ? "Inspeção enviada para aprovação" : "Aguardando aprovação";
+        text = "Um Gestor ou Administrador vai revisar. Ela aparece para eles na Central de aprovações e no sino de notificações.";
+      }
+      break;
+    case "APROVADA":
+      tone = "border-emerald-300 bg-emerald-50";
+      title = reportId ? "Inspeção aprovada · laudo gerado" : "Inspeção aprovada · falta gerar o laudo";
+      text = reportId
+        ? "Abra o laudo para revisar, preencher os dados do laudo, assinar e publicar."
+        : "Gere o laudo a partir dos dados desta inspeção.";
+      actions = reportId ? (
+        <Link href={`/reports/${reportId}`} className={cn(btn, "bg-navy text-white hover:bg-navy/90")}>
+          <Eye className="h-4 w-4" /> Abrir laudo
+        </Link>
+      ) : (
+        <button disabled={busy} onClick={() => act(() => generateReport(inspection.id))} className={cn(btn, "bg-navy text-white hover:bg-navy/90")}>
+          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileOutput className="h-4 w-4" />} Gerar laudo
+        </button>
+      );
+      break;
+    case "REJEITADA":
+      tone = "border-rose-300 bg-rose-50";
+      title = "Inspeção rejeitada";
+      text = inspection.rejectionReason ? `Motivo: ${inspection.rejectionReason}` : "Corrija e envie novamente.";
+      actions = (
+        <button
+          disabled={busy}
+          onClick={() =>
+            act(async () => {
+              await setInspectionStatus(inspection.id, "EM_ANDAMENTO");
+              router.push(`/inspecoes/${inspection.id}/wizard`);
+            })
+          }
+          className={cn(btn, "bg-navy text-white hover:bg-navy/90")}
+        >
+          <Edit className="h-4 w-4" /> Reabrir e corrigir
+        </button>
+      );
+      break;
+  }
+
+  return (
+    <div className={cn("rounded-xl border-2 p-5", tone)} role="status">
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p className="text-base font-bold text-slate-800">{title}</p>
+          <p className="mt-1 text-sm text-slate-600">{text}</p>
+        </div>
+        {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      </div>
+      {failure && (
+        <div className="mt-4 rounded-lg border border-amber-300 bg-white p-3 text-sm text-amber-900" role="alert">
+          <p className="font-semibold">A inspeção foi aprovada, mas o laudo não foi gerado: {failure.error}</p>
+          {failure.missingFields && failure.missingFields.length > 0 && (
+            <p className="mt-1">Complete na ficha do vaso: <strong>{failure.missingFields.join(", ")}</strong>.</p>
+          )}
+          {failure.editUrl && (
+            <Link href={failure.editUrl} className="mt-2 inline-flex min-h-10 items-center rounded-lg bg-amber-600 px-4 font-medium text-white hover:bg-amber-700">
+              Completar ficha do vaso
+            </Link>
+          )}
+        </div>
+      )}
     </div>
   );
 }

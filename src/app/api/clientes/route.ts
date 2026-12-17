@@ -13,6 +13,8 @@ const clientSchema = z.object({
   contactPhone: z.string().optional(),
   contactEmail: z.string().email("Email inválido.").optional().or(z.literal("")),
   responsibleId: z.string().cuid("Responsável inválido.").optional(),
+  latitude: z.number().min(-90).max(90).optional().nullable(),
+  longitude: z.number().min(-180).max(180).optional().nullable(),
 }).refine((data) => (data.companyName && data.companyName.length >= 2) || (data.name && data.name.length >= 2), {
   message: "Razão social é obrigatória.",
   path: ["companyName"],
@@ -51,7 +53,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { companyName, name, cnpj, tradeName, address, contactName, contactPhone, contactEmail, responsibleId } = parsed.data;
+  const { companyName, name, cnpj, tradeName, address, contactName, contactPhone, contactEmail, responsibleId, latitude, longitude } = parsed.data;
   const finalCompanyName = companyName || name || "";
 
   // Verifica CNPJ duplicado
@@ -83,6 +85,8 @@ export async function POST(req: NextRequest) {
       contactPhone,
       contactEmail,
       responsibleId,
+      latitude: latitude ?? null,
+      longitude: longitude ?? null,
     },
     include: {
       responsible: { select: { id: true, name: true, email: true } },
