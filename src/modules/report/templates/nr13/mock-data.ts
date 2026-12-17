@@ -35,8 +35,17 @@ export const MOCK_MEASUREMENTS: MeasurementPoint[] = [
   { id: 'm5', inspectionId: 'insp-001', point: 'PM-05', thicknessMm: 8.45, angleDeg: 180, notes: 'Ponto traseiro - casco', createdAt: inspectionDate, updatedAt: inspectionDate },
   { id: 'm6', inspectionId: 'insp-001', point: 'PM-11', thicknessMm: 8.32, angleDeg: 225, notes: 'Tampo superior', createdAt: inspectionDate, updatedAt: inspectionDate },
   { id: 'm7', inspectionId: 'insp-001', point: 'PM-12', thicknessMm: 8.55, angleDeg: 270, notes: 'Tampo superior', createdAt: inspectionDate, updatedAt: inspectionDate },
-  { id: 'm8', inspectionId: 'insp-001', point: 'PM-13', thicknessMm: 7.95, angleDeg: 315, notes: 'Tampo inferior', createdAt: inspectionDate, updatedAt: inspectionDate },
-  { id: 'm9', inspectionId: 'insp-001', point: 'PM-14', thicknessMm: 8.15, angleDeg: 0, notes: 'Tampo inferior', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm8', inspectionId: 'insp-001', point: 'PM-13', thicknessMm: 7.95, angleDeg: 315, notes: 'Tampo superior', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm9', inspectionId: 'insp-001', point: 'PM-14', thicknessMm: 8.15, angleDeg: 0, notes: 'Tampo superior', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm10', inspectionId: 'insp-001', point: 'PM-06', thicknessMm: 8.40, angleDeg: 90, notes: 'Ponto lateral esquerdo - casco', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm11', inspectionId: 'insp-001', point: 'PM-07', thicknessMm: 8.36, angleDeg: 180, notes: 'Casco - região central', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm12', inspectionId: 'insp-001', point: 'PM-08', thicknessMm: 8.44, angleDeg: 270, notes: 'Casco - região central', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm13', inspectionId: 'insp-001', point: 'PM-09', thicknessMm: 8.29, angleDeg: 0, notes: 'Casco - próximo ao tampo', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm14', inspectionId: 'insp-001', point: 'PM-10', thicknessMm: 8.33, angleDeg: 180, notes: 'Casco - próximo ao tampo', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm15', inspectionId: 'insp-001', point: 'PM-15', thicknessMm: 8.21, angleDeg: 0, notes: 'Tampo inferior', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm16', inspectionId: 'insp-001', point: 'PM-16', thicknessMm: 8.27, angleDeg: 90, notes: 'Tampo inferior', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm17', inspectionId: 'insp-001', point: 'PM-17', thicknessMm: 8.12, angleDeg: 180, notes: 'Tampo inferior', createdAt: inspectionDate, updatedAt: inspectionDate },
+  { id: 'm18', inspectionId: 'insp-001', point: 'PM-18', thicknessMm: 8.18, angleDeg: 270, notes: 'Tampo inferior', createdAt: inspectionDate, updatedAt: inspectionDate },
 ];
 
 export const MOCK_PHOTOS: ReportPhoto[] = [
@@ -188,7 +197,7 @@ export function createMockTechnicalReport(): TechnicalReport {
       measurements: MOCK_MEASUREMENTS,
       photos: MOCK_PHOTOS,
       measurementStats: {
-        count: 8,
+        count: 18,
         minThicknessMm: 7.89,
         maxThicknessMm: 8.55,
         avgThicknessMm: 8.31,
