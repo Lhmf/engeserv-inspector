@@ -1,6 +1,5 @@
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import NewEquipmentForm from "./NewEquipmentForm";
 
 export default async function EquipamentosPage() {
   const session = await getSession();
@@ -30,11 +29,9 @@ export default async function EquipamentosPage() {
           href="/equipamentos/novo"
           className="w-full sm:w-auto text-center rounded-md bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-brand"
         >
-          Novo equipamento
+          Novo vaso
         </a>
       </div>
-
-      <NewEquipmentForm />
 
       {/* Mobile cards (< md) */}
       <div className="md:hidden space-y-3">

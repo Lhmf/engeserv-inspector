@@ -5,11 +5,13 @@ import { getSession } from "@/lib/auth";
 import { canApproveInspection } from "@/lib/auth";
 import { serializeRecommendations } from "@/lib/inspection-normalization";
 import { missingRequiredFieldMeasurementPoints } from "@/modules/report/measurements/field-requirements";
+import { sanitizeReportFields } from "@/modules/report/templates/nr13/report-fields-2027";
 
 const updateInspectionSchema = z.object({
   type: z.enum(["INICIAL", "PERIODICA", "EXTRAORDINARIA"]).optional(),
   notes: z.string().optional().nullable(),
   fieldChecklist: z.record(z.boolean()).optional().nullable(),
+  fieldData: z.record(z.unknown()).optional().nullable(),
   recommendations: z.union([z.string(), z.array(z.unknown()), z.record(z.unknown())]).optional(),
   status: z.enum(["EM_ANDAMENTO", "AGUARDANDO_APROVACAO", "APROVADA", "REJEITADA"]).optional(),
   rejectionReason: z.string().optional(),
@@ -30,8 +32,9 @@ export async function GET(
   const inspection = await prisma.inspection.findUnique({
       where: { id },
       include: {
+        // Ficha completa do vaso: o assistente mostra e confere os dados de projeto.
         equipment: {
-          select: { id: true, tag: true, type: true, client: { select: { id: true, companyName: true } } },
+          include: { client: { select: { id: true, companyName: true } } },
         },
         inspector: { select: { id: true, name: true, email: true } },
         approvedBy: { select: { id: true, name: true, email: true } },
@@ -74,7 +77,7 @@ export async function PUT(
     );
   }
 
-  const { type, status, notes, fieldChecklist, recommendations, rejectionReason, completedAt } = parsed.data;
+  const { type, status, notes, fieldChecklist, fieldData, recommendations, rejectionReason, completedAt } = parsed.data;
 
   const existing = await prisma.inspection.findUnique({
     where: { id },
@@ -118,7 +121,7 @@ export async function PUT(
     );
     if (missing.length > 0) {
       return NextResponse.json({
-        error: "O envio exige 9 medições reais de campo.",
+        error: "O envio exige pelo menos 5 medições no casco e 4 nos tampos.",
         missingPoints: missing,
       }, { status: 422 });
     }
@@ -129,6 +132,7 @@ export async function PUT(
   if (status) updateData.status = status;
   if (notes !== undefined) updateData.notes = notes;
   if (fieldChecklist !== undefined) updateData.fieldChecklist = fieldChecklist;
+  if (fieldData !== undefined) updateData.fieldData = fieldData ? sanitizeReportFields(fieldData) : null;
   if (recommendations !== undefined) updateData.recommendations = serializeRecommendations(recommendations);
   if (rejectionReason) updateData.rejectionReason = rejectionReason;
   if (completedAt) updateData.completedAt = new Date(completedAt);

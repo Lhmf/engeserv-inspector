@@ -293,6 +293,8 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   };
 
   const firstPhoto = photos.find((p) => renderableImage(p.url))?.url;
+  const vesselPhotoUrl = photos.find((p) => p.category === 'VISTA_GERAL' && renderableImage(p.url))?.url;
+  const vesselPhoto: string | undefined = vesselPhotoUrl ? String(vesselPhotoUrl) : undefined;
   const clientLogo = client.logoUrl || client.logo;
 
   const inspectionDate = identification.inspectionDate;
@@ -510,9 +512,7 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     logo_engeserv: ENGSERV_LOGO_DATA_URI,
     logo_cliente: renderableImage(clientLogo) ? clientLogo : TRANSPARENT_GIF,
     imagem_fundo_capa: renderableImage(firstPhoto) ? firstPhoto : TRANSPARENT_GIF,
-    foto_equipamento: renderableImage(firstPhoto)
-      ? firstPhoto
-      : EQUIPMENT_DIAGRAM_DATA_URI,
+    foto_equipamento: vesselPhoto || (renderableImage(firstPhoto) ? firstPhoto : EQUIPMENT_DIAGRAM_DATA_URI),
     foto_externo: photoByCategory('VISTA_GERAL', 'GERAL'),
     foto_placa: photoByCategory('PLACA'),
     foto_valvula: photoByCategory('VALVULA', 'VÁLVULA'),
@@ -600,7 +600,32 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   html = html.replace(/\{\{total_paginas\}\}/g, String(totalPages));
 
   // Fotos numeradas usadas pelo layout do corpo.
+  // Fotos das paginas 7 a 10, por categoria (mesma ordem do laudo modelo).
+  // Cada espaco lista [categoria, n-esima foto] em ordem de preferencia.
+  const PHOTO_SLOTS: Array<Array<[string, number]>> = [
+    [['VASO_LOCAL', 0], ['VISTA_GERAL', 1]],          // 1: vaso no local instalado
+    [['VISTA_GERAL', 0]],                             // 2: vaso
+    [['PLACA', 0]],                                   // 3: placa de identificacao
+    [['VALVULA', 0]],                                 // 4: valvula de seguranca
+    [['VALVULA', 1]],                                 // 5: valvula (detalhe)
+    [['MANOMETRO', 0]],                               // 6: manometro
+    [['MANOMETRO', 1]],                               // 7: manometro (detalhe)
+    [['ULTRASSOM', 0]],                               // 8: mapa/esquema do ultrassom
+    [['MENOR_ESP_CASCO', 0], ['ULTRASSOM', 1]],       // 9: menor espessura do casco
+    [['MENOR_ESP_TAMPO', 0], ['ULTRASSOM', 2]],       // 10: menor espessura dos tampos
+  ];
+  const photosOf = (category: string) =>
+    photos.filter((p) => String(p.category || '').toUpperCase() === category && renderableImage(p.url));
+  const hasCategories = photos.some((p) => p.category);
   html = html.replace(/\{\{foto_(\d+)\}\}/g, (_match, index) => {
+    const slot = PHOTO_SLOTS[Number(index) - 1];
+    if (slot && hasCategories) {
+      for (const [category, n] of slot) {
+        const found = photosOf(category)[n];
+        if (found) return found.url;
+      }
+      return IMAGE_PLACEHOLDER;
+    }
     const photo = photos[Number(index) - 1];
     return renderableImage(photo?.url) ? photo.url : IMAGE_PLACEHOLDER;
   });

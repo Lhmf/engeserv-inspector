@@ -382,7 +382,8 @@ function parseTechnicalReport(raw: any): TechnicalReport {
     },
     attachments: {
       photos: attachments.photos || inspectionData.photos || [],
-      documents: attachments.documents?.length ? attachments.documents : clientDocuments.map((document: any) => ({
+      // Documentos anexados na inspeção + documentos do cadastro do cliente.
+      documents: [...(Array.isArray(attachments.documents) ? attachments.documents : []), ...clientDocuments.map((document: any) => ({
         id: document.id,
         name: document.originalName,
         type: document.type,
@@ -390,7 +391,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
         description: document.mimeType,
         uploadedAt: document.createdAt,
         uploadedBy: document.uploadedById || '',
-      })),
+      }))],
       calculations: attachments.calculations || [],
     },
     history: history.versions ? history : {

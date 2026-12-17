@@ -99,6 +99,10 @@ function formatCategory(category: string): string {
     'SOLDA': 'Solda',
     'TRINCA': 'Trinca',
     'REPARO': 'Reparo',
+    'VASO_LOCAL': 'Vaso no local',
+    'MENOR_ESP_CASCO': 'Menor espessura do casco',
+    'MENOR_ESP_TAMPO': 'Menor espessura dos tampos',
+    'DOCUMENTO': 'Documento',
   };
   return map[category] || category;
 }

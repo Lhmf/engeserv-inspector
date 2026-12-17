@@ -1,5 +1,5 @@
-import NewEquipmentForm from "../NewEquipmentForm";
+import EquipmentForm from "../EquipmentForm";
 
 export default function NovoEquipamentoPage() {
-  return <NewEquipmentForm />;
+  return <EquipmentForm mode="create" />;
 }

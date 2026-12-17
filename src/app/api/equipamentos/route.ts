@@ -1,29 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { createEquipmentSchema } from "@/lib/equipment-schema";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-
-const createEquipmentSchema = z.object({
-  clientId: z.string().cuid("Cliente inválido."),
-  tag: z.string().min(1, "TAG é obrigatória."),
-  type: z.enum([
-    "CALDEIRA",
-    "VASO_DE_PRESSAO",
-    "SILO",
-    "TANQUE",
-    "TUBULACAO",
-    "COMPRESSOR",
-    "TROCADOR_DE_CALOR",
-    "REATOR",
-    "OUTRO",
-  ]),
-  description: z.string().optional(),
-  manufacturer: z.string().optional(),
-  manufactureYear: z.number().int().positive().optional(),
-  designPressureBar: z.number().positive().optional(),
-  originalThicknessMm: z.number().positive().optional(),
-  minThicknessMm: z.number().positive().optional(),
-});
 
 export async function GET() {
   const session = await getSession();
@@ -57,7 +35,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { clientId, tag, type, description, manufacturer, manufactureYear, designPressureBar, originalThicknessMm, minThicknessMm } = parsed.data;
+  const { clientId, tag, type, ...data } = parsed.data;
 
   // Verifica se cliente existe e está ativo
   const client = await prisma.client.findUnique({
@@ -84,12 +62,7 @@ export async function POST(req: NextRequest) {
       clientId,
       tag,
       type,
-      description,
-      manufacturer,
-      manufactureYear,
-      designPressureBar,
-      originalThicknessMm,
-      minThicknessMm,
+      ...data,
     },
     include: {
       client: { select: { id: true, companyName: true } },

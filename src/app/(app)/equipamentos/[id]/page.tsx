@@ -72,6 +72,12 @@ export default async function EquipamentoDetailPage({
             <p className="text-sm text-slate-500 mt-1">{equipment.description}</p>
           )}
         </div>
+        <Link
+          href={`/equipamentos/${equipment.id}/editar`}
+          className="inline-flex min-h-11 items-center rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90"
+        >
+          Editar ficha
+        </Link>
       </div>
 
       {/* Client Info */}
@@ -124,6 +130,12 @@ export default async function EquipamentoDetailPage({
           <DataItem label="Material Casco" value={equipment.bodyMaterial} />
           <DataItem label="Material Tampa" value={equipment.headMaterial} />
           <DataItem label="Tipo Tampa" value={equipment.headType} />
+          <DataItem label="Posição" value={equipment.orientation} />
+          <DataItem label="Diâmetro interno" value={equipment.insideDiameterMm ? `${equipment.insideDiameterMm} mm` : undefined} />
+          <DataItem label="Comprimento" value={equipment.lengthMm ? `${equipment.lengthMm} mm` : undefined} />
+          <DataItem label="Tipo de união" value={equipment.jointType} />
+          <DataItem label="Local de instalação" value={equipment.installationLocation} />
+          <DataItem label="Último teste hidrostático" value={equipment.lastHydroTestDate ? formatDate(equipment.lastHydroTestDate) : undefined} />
           <DataItem
             label="Eficiência Solda"
             value={equipment.jointEfficiency ? `${(equipment.jointEfficiency * 100).toFixed(0)}%` : undefined}

@@ -28,6 +28,7 @@ export interface InspectionDraft {
   recommendations: string[];
   measurements: any[];
   fieldChecklist?: Record<string, boolean>;
+  fieldData?: Record<string, string>;
   updatedAt: number;
 }
 
