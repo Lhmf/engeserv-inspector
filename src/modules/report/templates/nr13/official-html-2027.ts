@@ -187,6 +187,17 @@ function conclusionLabel(conclusion: unknown) {
   return map[String(conclusion)] || 'APROVADO';
 }
 
+// Responsavel tecnico (PLH) que assina os laudos do template 2027. Os titulos
+// do bloco de assinatura (engenheiro mecanico, de seguranca etc.) sao dele.
+// Pode ser trocado pelas variaveis de ambiente REPORT_ENGINEER_*.
+const env = typeof process !== 'undefined' ? process.env : ({} as Record<string, string | undefined>);
+const RESPONSAVEL_TECNICO = {
+  nome: env.REPORT_ENGINEER_NAME?.trim() || 'EDISON AP CORREIA',
+  crea: env.REPORT_ENGINEER_CREA?.trim() || '5070613290',
+  vistoPe: env.REPORT_ENGINEER_VISTO_PE?.trim() || 'PE19128455PE',
+  vistoMs: env.REPORT_ENGINEER_VISTO_MS?.trim() || '41546',
+};
+
 export function renderOfficialNr13Html2027(report: TechnicalReport, company?: CompanyInfo): string {
   const anyReport = report as AnyRecord;
   const identification: AnyRecord = anyReport.identification || {};
@@ -195,7 +206,6 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   const inspectionData: AnyRecord = anyReport.inspectionData || {};
   const engineering: AnyRecord = anyReport.engineeringResults || {};
   const nextInspection: AnyRecord = anyReport.nextInspection || {};
-  const signatures: AnyRecord = anyReport.signatures || {};
   const attachments: AnyRecord = anyReport.attachments || {};
 
   const measurements: AnyRecord[] = Array.isArray(inspectionData.measurements)
@@ -402,14 +412,10 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     estado_inspetora: '-',
     contato_inspetora: value(company?.phone),
     email_inspetora: value(company?.email),
-    nome_responsavel: value(
-      identification.engineerName || identification.inspectorName || signatures.engineer?.userName,
-    ),
-    crea: value(
-      signatures.engineer?.userRegistration || signatures.inspector?.userRegistration,
-    ),
-    visto_pe: '-',
-    visto_ms: '-',
+    nome_responsavel: RESPONSAVEL_TECNICO.nome,
+    crea: RESPONSAVEL_TECNICO.crea,
+    visto_pe: RESPONSAVEL_TECNICO.vistoPe,
+    visto_ms: RESPONSAVEL_TECNICO.vistoMs,
 
     // documentos
     status_prontuario: 'SIM',
