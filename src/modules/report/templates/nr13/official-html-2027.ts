@@ -26,6 +26,54 @@ const IMAGE_PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from(
     '</g></svg>',
 ).toString('base64')}`;
 
+const ANNEX_PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1100" viewBox="0 0 900 1100">' +
+    '<rect x="8" y="8" width="884" height="1084" fill="#f8fafc" stroke="#94a3b8" stroke-width="6" stroke-dasharray="18 12"/>' +
+    '<g fill="#64748b" font-family="Arial" text-anchor="middle">' +
+    '<text x="450" y="530" font-size="40" font-weight="700">ANEXAR DOCUMENTO</text>' +
+    '<text x="450" y="580" font-size="26">Imagem (PNG/JPG) de cada pagina do certificado</text>' +
+    '</g></svg>',
+).toString('base64')}`;
+
+/**
+ * Anexos do modelo 2027 que recebem documentos externos (imagens).
+ * Um documento entra no anexo quando o nome/descricao cita "Anexo II" etc.
+ * ou contem uma das palavras-chave.
+ */
+const ANNEX_MATCHERS: Record<string, RegExp[]> = {
+  ii: [/\bultrassom\b/, /medi(dor|cao) de espessura/],
+  iii: [/manometro digital/, /\bpadrao\b/, /\brbc\b/, /\binmetro\b/],
+  iv: [/\bbomba\b/],
+  vii: [/\bart\b/, /anotacao de responsabilidade/],
+};
+
+function isImageDocument(doc: Record<string, any>): boolean {
+  const url = doc?.url;
+  if (!renderableImage(url)) return false;
+  return (
+    /^data:image\//i.test(url) ||
+    /\.(png|jpe?g|webp|gif)(\?|#|$)/i.test(url) ||
+    /^image\//i.test(String(doc.mimeType || doc.type || '')) ||
+    /^(png|jpe?g|webp|gif)$/i.test(String(doc.type || ''))
+  );
+}
+
+function annexImages(documents: Record<string, any>[], id: string): string[] {
+  const explicit = new RegExp(`\\banexo\\s*${id}\\b`);
+  const labelled = (d: Record<string, any>) =>
+    normalise(`${d.name || ''} ${d.description || ''} ${d.category || ''}`);
+  const images = documents.filter(isImageDocument);
+  const byExplicit = images.filter((d) => explicit.test(labelled(d)));
+  const chosen = byExplicit.length
+    ? byExplicit
+    : images.filter(
+        (d) =>
+          !/\banexo\s*[ivx]+\b/.test(labelled(d)) &&
+          (ANNEX_MATCHERS[id] || []).some((re) => re.test(labelled(d))),
+      );
+  return chosen.map((d) => d.url as string);
+}
+
 type AnyRecord = Record<string, any>;
 
 const TEMPLATE = NR13_2027_TEMPLATE
@@ -152,6 +200,9 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
 
   const measurements: AnyRecord[] = Array.isArray(inspectionData.measurements)
     ? inspectionData.measurements
+    : [];
+  const documents: AnyRecord[] = Array.isArray(attachments.documents)
+    ? attachments.documents
     : [];
   const photos: AnyRecord[] = [
     ...(Array.isArray(inspectionData.photos) ? inspectionData.photos : []),
@@ -416,6 +467,8 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     vida_2: number(remainingLife),
     vida_3: number(remainingLife),
     mark_aprovado: approved ? '☒' : '☐',
+    resultado_simbolo: approved ? '✓' : '✗',
+    resultado_psv: approved ? 'APROVADA' : 'REPROVADA',
     mark_reprovado: approved ? '☐' : '☒',
     pressao_trabalho: number(equipment.mawpBar),
     vida_remanescente: number(remainingLife),
@@ -456,12 +509,25 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
 
   let html = loadTemplate();
 
+  // Paginas de anexo: uma pagina por imagem anexada (ou um espaco reservado).
+  html = html.replace(
+    /<section class="page geo annex-image" data-anexo="(\w+)">[\s\S]*?<\/section>/g,
+    (section, id: string) => {
+      const images = annexImages(documents, id);
+      return (images.length ? images : [ANNEX_PLACEHOLDER])
+        .map((url) => section.split('{{imagem_anexo}}').join(url))
+        .join('\n');
+    },
+  );
+
   for (const [key, replacement] of Object.entries(vars)) {
     html = html.split(`{{${key}}}`).join(replacement);
   }
 
-  const totalPages = (html.match(/<section class="page/g) || []).length;
-  let currentPage = 2; // capa e certificado nao sao numerados no modelo
+  // Como no modelo: capa e certificado ficam fora da contagem; a folha de
+  // titulo e o indice contam (1 e 2) mas nao mostram o numero.
+  const totalPages = (html.match(/<section class="page/g) || []).length - 2;
+  let currentPage = 2;
   html = html.replace(/\{\{pagina_atual\}\}/g, () => String(++currentPage));
   html = html.replace(/\{\{total_paginas\}\}/g, String(totalPages));
 
