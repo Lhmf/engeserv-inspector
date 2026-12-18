@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { deleteInspection } from "@/lib/delete-records";
 import { canApproveInspection } from "@/lib/auth";
 import { serializeRecommendations } from "@/lib/inspection-normalization";
 import { missingRequiredFieldMeasurementPoints } from "@/modules/report/measurements/field-requirements";
@@ -176,25 +177,6 @@ export async function DELETE(
   }
 
   const { id } = await params;
-
-  const existing = await prisma.inspection.findUnique({
-    where: { id },
-    select: { id: true, status: true },
-  });
-
-  if (!existing) {
-    return NextResponse.json({ error: "Inspeção não encontrada." }, { status: 404 });
-  }
-
-  // Regra: não apagar, apenas cancelar/arquivar
-  if (existing.status === "APROVADA") {
-    return NextResponse.json({ error: "Inspeção aprovada não pode ser cancelada." }, { status: 400 });
-  }
-
-  await prisma.inspection.update({
-    where: { id },
-    data: { status: "REJEITADA", rejectionReason: "Cancelada pelo usuário" },
-  });
-
-  return NextResponse.json({ message: "Inspeção cancelada (arquivada)." });
+  const result = await deleteInspection(id, session);
+  return NextResponse.json(result.body, { status: result.status });
 }

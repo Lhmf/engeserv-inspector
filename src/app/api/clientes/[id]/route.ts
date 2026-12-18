@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { deleteClient } from "@/lib/delete-records";
 
 const clienteUpdateSchema = z.object({
   companyName: z.string().min(2, "Informe a razão social.").optional(),
@@ -126,29 +127,6 @@ export async function DELETE(
   }
 
   const { id } = await params;
-
-  const existing = await prisma.client.findUnique({ where: { id } });
-  if (!existing) {
-    return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
-  }
-
-  // Verifica se tem equipamentos ativos
-  const equipments = await prisma.equipment.findMany({
-    where: { clientId: id, active: true },
-    select: { id: true },
-  });
-
-  if (equipments.length > 0) {
-    return NextResponse.json(
-      { error: "Cliente possui equipamentos ativos. Desative-os primeiro." },
-      { status: 400 }
-    );
-  }
-
-  await prisma.client.update({
-    where: { id },
-    data: { active: false },
-  });
-
-  return NextResponse.json({ message: "Cliente desativado com sucesso." });
+  const result = await deleteClient(id, session.role);
+  return NextResponse.json(result.body, { status: result.status });
 }

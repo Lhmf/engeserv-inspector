@@ -10,6 +10,7 @@ export async function GET() {
   }
 
   const equipamentos = await prisma.equipment.findMany({
+    where: { active: true },
     include: {
       client: { select: { id: true, companyName: true } },
     },
@@ -52,7 +53,7 @@ export async function POST(req: NextRequest) {
   });
   if (existing) {
     return NextResponse.json(
-      { error: "Já existe equipamento com esta TAG neste cliente." },
+      { error: existing.active ? "Já existe equipamento com esta TAG neste cliente." : "Existe um equipamento excluído com esta TAG neste cliente (as inspeções dele estão no histórico). Use outra TAG." },
       { status: 409 }
     );
   }

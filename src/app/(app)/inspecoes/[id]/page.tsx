@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { DeleteButton } from "@/components/DeleteButton";
+import { inspectionDeleteText } from "@/lib/inspection-delete-text";
 import { approveAndGenerate, generateReport, rejectWithPrompt, setInspectionStatus, type GenerateResult } from "@/lib/approval-actions";
 import Link from "next/link";
 import { format } from "date-fns";
@@ -330,6 +332,13 @@ export default function InspectionDetailPage() {
                     <Printer className="w-4 h-4" />
                     Imprimir / Salvar PDF
                   </button>
+                  <DeleteButton
+                    label="Excluir inspeção"
+                    url={`/api/inspections/${inspection.id}`}
+                    confirmText={inspectionDeleteText(inspection.equipment.tag, inspection.status)}
+                    redirectTo="/inspecoes"
+                    className="w-full justify-start rounded-none border-0 px-4 py-2 font-normal"
+                  />
                 </div>
               </>
             )}
