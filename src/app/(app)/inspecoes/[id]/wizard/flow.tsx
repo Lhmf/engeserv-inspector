@@ -24,6 +24,8 @@ import {
   Upload,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { isPdf, pdfToImages } from "@/lib/pdf-to-images";
+import { compressImage } from "@/components/CameraCapture";
 import { LEAK_TEST_GROUP, sanitizeDeviceFields } from "@/modules/report/templates/nr13/report-fields-2027";
 import { ReportFieldGroupEditor, reportFieldInputClass } from "@/components/report/ReportFieldGroupEditor";
 import { pointNumber, missingRequiredFieldMeasurementPoints } from "@/modules/report/measurements/field-requirements";
@@ -43,7 +45,7 @@ export interface PhotoSlot {
 /** Fotos que todo laudo precisa (mesma ordem das páginas 7 a 10 do laudo). */
 export const REQUIRED_PHOTOS: PhotoSlot[] = [
   { category: "VISTA_GERAL", label: "Vaso", hint: "O vaso inteiro, de frente" },
-  { category: "VASO_LOCAL", label: "Vaso no local", hint: "Onde o vaso está instalado" },
+  { category: "VASO_LOCAL", label: "Vaso no local", hint: "Onde o vaso está instalado (até 2 fotos)" },
   { category: "PLACA", label: "Placa de identificação", hint: "De frente e legível" },
   { category: "VALVULA", label: "Válvula de segurança", hint: "Até 2 fotos vão para o laudo" },
   { category: "MANOMETRO", label: "Manômetro", hint: "Até 2 fotos vão para o laudo" },
@@ -70,8 +72,10 @@ export const PHOTO_LABELS: Record<string, string> = Object.fromEntries(
  */
 export const DOCUMENT_TYPES = [
   { key: "ultrassom", label: "Certificado do aparelho de ultrassom", annex: "Anexo II", caption: "Anexo II - Certificado de calibração do aparelho de ultrassom" },
-  { key: "manometro", label: "Certificado do manômetro padrão", annex: "Anexo III", caption: "Anexo III - Certificado do manômetro padrão" },
+  { key: "manometro", label: "Certificado do manômetro padrão (digital)", annex: "Anexo III", caption: "Anexo III - Certificado do manômetro padrão" },
   { key: "bomba", label: "Laudo da bomba de teste", annex: "Anexo IV", caption: "Anexo IV - Laudo da bomba de teste" },
+  { key: "cert_manometro", label: "Certificado de calibração do manômetro do vaso", annex: "Anexo V", caption: "Anexo V - Certificado de calibração do manômetro" },
+  { key: "cert_psv", label: "Certificado de calibração da válvula de segurança (PSV)", annex: "Anexo VI", caption: "Anexo VI - Certificado de calibração da PSV" },
   { key: "art", label: "ART", annex: "Anexo VII", caption: "Anexo VII - ART" },
   { key: "outro", label: "Outro documento", annex: "", caption: "Documento" },
 ] as const;
@@ -476,6 +480,7 @@ export function DocumentsPanel({
 }) {
   const [docType, setDocType] = useState<string>(DOCUMENT_TYPES[0].key);
   const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const documents = photos.filter((p) => p.category === "DOCUMENTO");
@@ -484,19 +489,42 @@ export function DocumentsPanel({
     const type = DOCUMENT_TYPES.find((d) => d.key === docType) || DOCUMENT_TYPES[0];
     setUploading(true);
     setError(null);
+    const added: any[] = [];
     try {
-      const form = new FormData();
-      files.forEach((f) => form.append("files", f));
-      form.append("category", "DOCUMENTO");
-      form.append("caption", type.caption);
-      const res = await fetch(`/api/inspections/${inspectionId}/photos`, { method: "POST", body: form });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Falha ao enviar o documento.");
-      setPhotos([...photos, ...data.photos]);
+      // PDF: cada página vira uma imagem (é assim que entra no anexo do laudo).
+      const pages: File[] = [];
+      for (const file of files) {
+        if (isPdf(file)) {
+          const images = await pdfToImages(file, (n, total) => setProgress(`Convertendo ${file.name}: página ${n} de ${total}...`));
+          pages.push(...images);
+        } else {
+          pages.push(file);
+        }
+      }
+      // Uma página por envio, para não estourar o limite de tamanho do servidor.
+      for (let i = 0; i < pages.length; i += 1) {
+        setProgress(pages.length > 1 ? `Enviando página ${i + 1} de ${pages.length}...` : "Enviando...");
+        let file: File = pages[i];
+        if (file.size > 3.5 * 1024 * 1024 && file.type.startsWith("image/")) {
+          const blob = await compressImage(file, 0.85, 1800);
+          file = new File([blob], file.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" });
+        }
+        const form = new FormData();
+        form.append("files", file);
+        form.append("category", "DOCUMENTO");
+        form.append("caption", pages.length > 1 ? `${type.caption} (pág. ${i + 1})` : type.caption);
+        form.append("order", String(1000 + documents.length + added.length));
+        const res = await fetch(`/api/inspections/${inspectionId}/photos`, { method: "POST", body: form });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "Falha ao enviar o documento.");
+        added.push(...(data.photos || []));
+      }
     } catch (e: any) {
-      setError(e.message);
+      setError(e?.message || "Falha ao enviar o documento.");
     } finally {
+      if (added.length) setPhotos([...photos, ...added]);
       setUploading(false);
+      setProgress(null);
     }
   }
 
@@ -504,7 +532,7 @@ export function DocumentsPanel({
     <section className="rounded-xl border border-slate-200 p-4">
       <h3 className="font-semibold text-slate-800">Documentos do laudo</h3>
       <p className="mb-3 text-sm text-slate-500">
-        Certificados e ART entram como anexos do laudo. Envie como imagem (foto ou print de cada página).
+        Certificados e ART entram como anexos do laudo. Pode enviar o PDF do certificado (cada página vira uma folha do anexo) ou fotos das páginas. O certificado da PSV e o do manômetro do vaso entram no lugar das folhas preenchidas automaticamente.
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">
         <select
@@ -520,7 +548,7 @@ export function DocumentsPanel({
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept="image/*,application/pdf,.pdf"
           multiple
           className="hidden"
           onChange={(e) => {
@@ -539,6 +567,7 @@ export function DocumentsPanel({
           Enviar documento
         </button>
       </div>
+      {progress && <p className="mt-2 text-sm text-slate-500">{progress}</p>}
       {error && <p className="mt-2 text-sm text-rose-600">{error}</p>}
 
       {documents.length > 0 && (

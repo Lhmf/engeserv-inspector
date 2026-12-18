@@ -10,7 +10,7 @@ const PUBLIC_PATHS = ["/login", "/cadastrar", "/esqueci-senha", "/api/auth/login
 
 // Assets públicos da PWA que NÃO exigem autenticação:
 // manifest, service worker, ícones, favicon e arquivos estáticos raiz.
-const PUBLIC_ASSETS = ["/manifest.json", "/sw.js", "/icons", "/favicon", "/screenshots", "/offline"];
+const PUBLIC_ASSETS = ["/manifest.json", "/sw.js", "/icons", "/favicon", "/screenshots", "/offline", "/pdfjs"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

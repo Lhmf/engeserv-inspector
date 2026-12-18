@@ -45,8 +45,64 @@ const ANNEX_MATCHERS: Record<string, RegExp[]> = {
   ii: [/\bultrassom\b/, /medi(dor|cao) de espessura/],
   iii: [/manometro digital/, /\bpadrao\b/, /\brbc\b/, /\binmetro\b/],
   iv: [/\bbomba\b/],
+  v: [/certificado de calibracao do manometro/, /certificado do manometro(?! padrao)/],
+  vi: [/\bpsv\b/, /valvula de seguranca/],
   vii: [/\bart\b/, /anotacao de responsabilidade/],
 };
+
+/**
+ * Separa numero, bairro e CEP quando o cadastro do cliente guarda o endereco
+ * inteiro numa linha so ("Rua X, 123 - Bairro, 12345-678").
+ */
+export function splitClientAddress(address: unknown) {
+  let rest = String(address || '').replace(/\s+/g, ' ').trim();
+  const out = { street: '', number: '', district: '', zip: '' };
+  const zip = rest.match(/\b(?:cep:?\s*)?(\d{5})-?(\d{3})\b/i);
+  if (zip) {
+    out.zip = `${zip[1]}-${zip[2]}`;
+    rest = rest.replace(zip[0], '').replace(/[\s,;-]+$/, '').replace(/^[\s,;-]+/, '').replace(/\s*,\s*,/g, ',');
+  }
+  const dash = rest.split(/\s+-\s+/);
+  if (dash.length > 1) {
+    rest = dash[0];
+    out.district = dash.slice(1).join(' - ').split(',')[0].trim();
+  }
+  const num = rest.match(/,?\s*(?:n[º°o]\.?\s*)?(\d+[a-z]?|s\/?n\.?)\s*$/i);
+  if (num && num.index !== undefined && num.index > 0 && /,|n[º°o]/i.test(num[0])) {
+    out.number = num[1].toUpperCase().replace(/^SN\.?$/, 'S/N');
+    rest = rest.slice(0, num.index);
+  }
+  out.street = rest.replace(/[\s,]+$/, '').trim();
+  return out;
+}
+
+// Empresa inspetora do modelo (EDISON APARECIDO CORREIA-ME). Completa os dados
+// que nao vierem da configuracao quando o CNPJ for o dela (ou nao houver empresa).
+const EMPRESA_MODELO = {
+  name: 'EDISON APARECIDO CORREIA-ME',
+  cnpj: '22.358.377/0001-50',
+  stateRegistration: '259.021.600.115',
+  address: 'BELARMINO SILVA FRANÇA',
+  addressNumber: '1035',
+  district: 'LARANJEIRA',
+  city: 'CASTILHO',
+  zipCode: '16920-300',
+  state: 'SÃO PAULO',
+  phone: '(18) 996386770',
+  email: 'edison@engenhariaeinspecoes.com.br',
+  website: 'www.engenhariaeinspecoes.com.br',
+};
+
+function withModelCompany(company?: CompanyInfo): Partial<CompanyInfo> {
+  const digits = (s: unknown) => String(s || '').replace(/\D/g, '');
+  if (!company || company.isDemoPlaceholder || !company.cnpj || digits(company.cnpj) === digits(EMPRESA_MODELO.cnpj)) {
+    const merged: Record<string, unknown> = { ...EMPRESA_MODELO };
+    for (const [k, v] of Object.entries(company || {})) if (v) merged[k] = v;
+    if (company?.isDemoPlaceholder) merged.name = EMPRESA_MODELO.name;
+    return merged as Partial<CompanyInfo>;
+  }
+  return company;
+}
 
 function isImageDocument(doc: Record<string, any>): boolean {
   const url = doc?.url;
@@ -306,6 +362,8 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     String(anyReport.technicalConclusion?.conclusion),
   );
   const certificateNumber = identification.reportNumber || '-';
+  const clientAddress = splitClientAddress(client.address);
+  const inspetora = withModelCompany(company);
 
   const vars: Record<string, string> = {
     // identificacao geral
@@ -319,12 +377,12 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     // cliente
     cliente_razao_social: value(client.name),
     cliente_cnpj: value(client.cnpj),
-    cliente_endereco: value(client.address),
-    cliente_numero: value(client.addressNumber),
-    cliente_bairro: value(client.neighborhood),
+    cliente_endereco: value(client.addressNumber ? client.address : clientAddress.street || client.address),
+    cliente_numero: value(client.addressNumber || clientAddress.number),
+    cliente_bairro: value(client.neighborhood || clientAddress.district),
     cliente_cidade: value(client.city),
     cliente_uf: value(client.state),
-    cliente_cep: value(client.zipCode),
+    cliente_cep: value(client.zipCode || clientAddress.zip),
 
     // equipamento
     equipamento_descricao: value(equipment.description || typeLabel(equipment.type)),
@@ -383,7 +441,7 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     espessura_nominal_tampos: number(equipment.headNominalThicknessMm),
     eficiencia_solda: number(equipment.jointEfficiency),
     codigo_localizacao: value(equipment.tag),
-    site_inspetora: value(company?.website),
+    site_inspetora: value(inspetora.website),
 
     // inspecao
     subtitulo_inspecao: inspectionLabel(inspectionData.inspection?.type),
@@ -404,17 +462,17 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     data_hidrostatico: '-',
 
     // empresa / responsavel
-    empresa_inspetora: value(company?.name, 'ENGSERV-ENGENHARIA E SERVIÇOS'),
-    cnpj_inspetora: value(company?.cnpj),
-    ie_inspetora: value(company?.stateRegistration),
-    endereco_inspetora: value(company?.address),
-    numero_inspetora: value(company?.addressNumber),
-    bairro_inspetora: value(company?.district),
-    cidade_inspetora: value(company?.city),
-    cep_inspetora: value(company?.zipCode),
-    estado_inspetora: value(company?.state),
-    contato_inspetora: value(company?.phone),
-    email_inspetora: value(company?.email),
+    empresa_inspetora: value(inspetora.name, 'ENGSERV-ENGENHARIA E SERVIÇOS'),
+    cnpj_inspetora: value(inspetora.cnpj),
+    ie_inspetora: value(inspetora.stateRegistration),
+    endereco_inspetora: value(inspetora.address),
+    numero_inspetora: value(inspetora.addressNumber),
+    bairro_inspetora: value(inspetora.district),
+    cidade_inspetora: value(inspetora.city),
+    cep_inspetora: value(inspetora.zipCode),
+    estado_inspetora: value(inspetora.state),
+    contato_inspetora: value(inspetora.phone),
+    email_inspetora: value(inspetora.email),
     nome_responsavel: RESPONSAVEL_TECNICO.nome,
     crea: RESPONSAVEL_TECNICO.crea,
     visto_pe: RESPONSAVEL_TECNICO.vistoPe,
@@ -563,6 +621,21 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
 
   let html = loadTemplate();
 
+  // Certificados da PSV (Anexo VI) e do manometro (Anexo V): quando o
+  // certificado foi enviado (imagem de cada pagina), ele entra no lugar da
+  // folha preenchida automaticamente.
+  const annexPage = html.match(/<section class="page geo annex-image" data-anexo="iii">[\s\S]*?<\/section>/)?.[0];
+  html = html.replace(
+    /<section class="page geo" data-certificado="(\w+)">[\s\S]*?<\/section>/g,
+    (section, id: string) => {
+      const images = annexImages(documents, id);
+      if (!images.length || !annexPage) return section;
+      return images
+        .map((url) => annexPage.replace(' data-anexo="iii"', ` data-anexo-enviado="${id}"`).split('{{imagem_anexo}}').join(url))
+        .join('\n');
+    },
+  );
+
   // Paginas de anexo: uma pagina por imagem anexada (ou um espaco reservado).
   html = html.replace(
     /<section class="page geo annex-image" data-anexo="(\w+)">[\s\S]*?<\/section>/g,
@@ -603,9 +676,9 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   // Fotos das paginas 7 a 10, por categoria (mesma ordem do laudo modelo).
   // Cada espaco lista [categoria, n-esima foto] em ordem de preferencia.
   const PHOTO_SLOTS: Array<Array<[string, number]>> = [
-    [['VASO_LOCAL', 0], ['VISTA_GERAL', 1]],          // 1: vaso no local instalado
-    [['VISTA_GERAL', 0]],                             // 2: vaso
-    [['PLACA', 0]],                                   // 3: placa de identificacao
+    [['VASO_LOCAL', 0], ['VISTA_GERAL', 1]],          // 1: 8.1 vaso no local (esquerda)
+    [['PLACA', 0]],                                   // 2: 8.2 placa de identificacao
+    [['VASO_LOCAL', 1], ['VISTA_GERAL', 2]],          // 3: 8.1 vaso no local (direita)
     [['VALVULA', 0]],                                 // 4: valvula de seguranca
     [['VALVULA', 1]],                                 // 5: valvula (detalhe)
     [['MANOMETRO', 0]],                               // 6: manometro
@@ -617,6 +690,19 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   const photosOf = (category: string) =>
     photos.filter((p) => String(p.category || '').toUpperCase() === category && renderableImage(p.url));
   const hasCategories = photos.some((p) => p.category);
+  // 8.1 com uma so foto do local: ela ocupa a largura toda em vez de deixar
+  // um quadro vazio (a vista geral ja aparece na folha de titulo).
+  const slotFilled = (slot: Array<[string, number]>) => slot.some(([c, n]) => photosOf(c)[n]);
+  if (hasCategories && slotFilled(PHOTO_SLOTS[0]) && !slotFilled(PHOTO_SLOTS[2])) {
+    html = html
+      .replace(/<image data-foto="local-2"[^>]*\/>/, '')
+      .replace(/<path data-moldura="local-2"[^>]*\/>/, '')
+      .replace(/(<path data-moldura="local-1") d="[^"]*"/, '$1 d="M52.40 249.28L549.05 249.28L549.05 494.13L52.40 494.13Z"')
+      .replace(
+        /(<image data-foto="local-1" href="\{\{foto_1\}\}") x="52\.4" y="249\.3" width="240\.0"/,
+        '$1 x="52.4" y="249.3" width="496.6"',
+      );
+  }
   html = html.replace(/\{\{foto_(\d+)\}\}/g, (_match, index) => {
     const slot = PHOTO_SLOTS[Number(index) - 1];
     if (slot && hasCategories) {
