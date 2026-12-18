@@ -26,6 +26,7 @@ type Row = {
   equipmentId: string;
   siteId: string;
   documentDate: string;
+  validUntil: string;
   include: boolean;
   duplicate: boolean;
   status: "pendente" | "enviando" | "ok" | "erro";
@@ -80,6 +81,7 @@ export function DocumentImporter({
   const [clientId, setClientId] = useState(fixedClientId || "");
   const [rows, setRows] = useState<Row[]>([]);
   const [dragging, setDragging] = useState(false);
+  const [visibleToClient, setVisibleToClient] = useState(false);
   const [running, setRunning] = useState(false);
   const [direct, setDirect] = useState<boolean | null>(null);
   const filesRef = useRef<HTMLInputElement>(null);
@@ -136,6 +138,7 @@ export function DocumentImporter({
         equipmentId: guessEquipmentId(path, equipments),
         siteId: guessSiteId(path, sites),
         documentDate: guessDocumentDate(path),
+        validUntil: "",
         include: !duplicate,
         duplicate,
         status: "pendente",
@@ -167,6 +170,8 @@ export function DocumentImporter({
       siteId: row.siteId,
       equipmentId: row.equipmentId,
       documentDate: row.documentDate,
+      validUntil: row.type === "LAUDO" ? row.validUntil : "",
+      visibleToClient: visibleToClient ? "true" : "false",
       folder: folderPath,
     };
     try {
@@ -194,7 +199,7 @@ export function DocumentImporter({
       } else {
         const form = new FormData();
         form.append("file", row.file);
-        Object.entries(meta).forEach(([k, v]) => form.append(k, v));
+        Object.entries(meta).forEach(([k, v]) => form.append(k, String(v)));
         res = await fetch(`/api/clientes/${clientId}/documents`, { method: "POST", body: form });
       }
       const data = await res.json().catch(() => ({}));
@@ -234,7 +239,7 @@ export function DocumentImporter({
           <div>
             <h2 className="text-lg font-semibold text-slate-800">Importar documentos</h2>
             <p className="text-sm text-slate-500">
-              Arraste arquivos ou uma pasta inteira. O app sugere o tipo, o vaso (pela TAG no nome) e a data; confira antes de enviar.
+              Arraste arquivos ou uma pasta inteira. O app sugere o tipo, o vaso (pela TAG no nome) e a data; confira antes de enviar. Laudos técnicos ligados a um vaso e com data entram em Validades.
             </p>
           </div>
           <button onClick={onClose} disabled={running} className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100" aria-label="Fechar">
@@ -326,7 +331,7 @@ export function DocumentImporter({
                       <th className="px-2 py-2">Tipo</th>
                       <th className="px-2 py-2">Equipamento</th>
                       {sites.length > 0 && <th className="px-2 py-2">Frente</th>}
-                      <th className="px-2 py-2">Data do documento</th>
+                      <th className="px-2 py-2">Data do documento / vencimento</th>
                       <th className="w-28 px-2 py-2">Situação</th>
                       <th className="w-8 px-2 py-2" />
                     </tr>
@@ -364,7 +369,13 @@ export function DocumentImporter({
                             </td>
                           )}
                           <td className="px-2 py-2">
-                            <input type="date" className={inputClass} value={r.documentDate} disabled={locked} onChange={(e) => update(r.key, { documentDate: e.target.value })} />
+                            <input type="date" className={inputClass} value={r.documentDate} disabled={locked} onChange={(e) => update(r.key, { documentDate: e.target.value })} aria-label={`Data de ${r.file.name}`} />
+                            {r.type === "LAUDO" && (
+                              <label className="mt-1 block text-[11px] font-medium text-slate-500">
+                                Vence em (próxima inspeção)
+                                <input type="date" className={inputClass} value={r.validUntil} disabled={locked} onChange={(e) => update(r.key, { validUntil: e.target.value })} aria-label={`Vencimento de ${r.file.name}`} />
+                              </label>
+                            )}
                           </td>
                           <td className="px-2 py-2 text-xs">
                             {r.status === "ok" && <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Enviado</span>}
@@ -394,6 +405,10 @@ export function DocumentImporter({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
+            <input type="checkbox" checked={visibleToClient} onChange={(e) => setVisibleToClient(e.target.checked)} disabled={running} />
+            Deixar visível no portal do cliente
+          </label>
           <p className="text-sm text-slate-500">
             {rows.length ? `${selected.length} para enviar (${formatBytes(totalBytes)}) · ${done} enviado(s)${failed ? ` · ${failed} com erro` : ""}` : "Nenhum arquivo escolhido."}
           </p>

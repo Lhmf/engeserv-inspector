@@ -23,6 +23,29 @@ export interface ValidadeItem {
   status: ValidadeStatus;
   reportId?: string | null;
   reportNumber?: string | null;
+  laudoSource?: "APP" | "BIBLIOTECA" | null;
+  libraryDocName?: string | null;
+  libraryDocUrl?: string | null;
+}
+
+/** Laudo vigente: do app (abre o laudo) ou da biblioteca (abre o arquivo). */
+function LaudoLink({ item, compact }: { item: ValidadeItem; compact?: boolean }) {
+  if (item.reportId) {
+    return (
+      <Link href={`/reports/${item.reportId}`} className="font-medium text-navy hover:underline">
+        {item.reportNumber || "Abrir"}
+      </Link>
+    );
+  }
+  if (item.laudoSource === "BIBLIOTECA" && item.libraryDocUrl) {
+    return (
+      <a href={item.libraryDocUrl} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-[220px] items-center gap-1 font-medium text-navy hover:underline" title={item.libraryDocName || undefined}>
+        <span className="shrink-0 rounded bg-blue-50 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-blue-700">Biblioteca</span>
+        {!compact && <span className="truncate">{item.libraryDocName}</span>}
+      </a>
+    );
+  }
+  return <span className="text-slate-400">Sem laudo</span>;
 }
 
 export function parseValidade(v: any): ValidadeItem {
@@ -114,7 +137,7 @@ export function ValidadeTable({ items }: { items: ValidadeItem[] }) {
                   <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3 text-sm">
                     <div>
                       <p className="text-xs uppercase text-slate-400">Laudo</p>
-                      <p className="truncate text-slate-700">{item.reportNumber || "Sem laudo"}</p>
+                      <p className="truncate text-slate-700"><LaudoLink item={item} compact /></p>
                     </div>
                     <div>
                       <p className="text-xs uppercase text-slate-400">Próxima</p>
@@ -178,11 +201,7 @@ export function ValidadeTable({ items }: { items: ValidadeItem[] }) {
                       <td className="px-4 py-3 font-medium text-slate-800 whitespace-nowrap">{item.equipmentTag}</td>
                       <td className="px-4 py-3 text-slate-600"><span className="block max-w-[220px] truncate">{item.equipmentDescription || item.equipmentType.replace(/_/g, " ")}</span></td>
                       <td className="px-4 py-3 whitespace-nowrap">
-                        {item.reportId ? (
-                          <Link href={`/reports/${item.reportId}`} className="font-medium text-navy hover:underline">
-                            {item.reportNumber || "Abrir"}
-                          </Link>
-                        ) : <span className="text-slate-400">Sem laudo</span>}
+                        <LaudoLink item={item} />
                       </td>
                       <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{item.lastApprovedAt ? formatDate(item.lastApprovedAt) : "—"}</td>
                       <td className="px-4 py-3 text-slate-500 whitespace-nowrap">{item.nextDueDate ? formatDate(item.nextDueDate) : "—"}</td>

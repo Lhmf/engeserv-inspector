@@ -11,12 +11,14 @@ export async function GET(req: NextRequest) {
     }
 
     const documentos = await prisma.clientDocument.findMany({
-      where: { clientId: session.clientId },
+      // Só o que a EngeServ marcou como visível (a logo do cliente nunca entra).
+      where: { clientId: session.clientId, visibleToClient: true, NOT: { originalName: { startsWith: "[LOGO] " } } },
       include: {
         site: { select: { id: true, name: true } },
+        equipment: { select: { id: true, tag: true } },
         uploadedBy: { select: { name: true } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ documentDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     });
 
     const formatted = documentos.map((d) => ({
@@ -26,7 +28,10 @@ export async function GET(req: NextRequest) {
       url: d.url,
       mimeType: d.mimeType,
       sizeBytes: d.sizeBytes,
-      site: d.site?.name,
+      site: d.site?.name ?? null,
+      equipment: d.equipment?.tag ?? null,
+      documentDate: d.documentDate ? d.documentDate.toISOString().split("T")[0] : null,
+      validUntil: d.validUntil ? d.validUntil.toISOString().split("T")[0] : null,
       uploadedBy: d.uploadedBy?.name,
       createdAt: d.createdAt.toISOString().split("T")[0],
     }));

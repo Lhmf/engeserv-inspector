@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPortalSession } from "@/portal/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
+import { LIBRARY_LAUDOS_INCLUDE, resolveLaudoVigente } from "@/lib/validades";
 
 export async function GET(req: NextRequest) {
   try {
@@ -23,6 +24,7 @@ export async function GET(req: NextRequest) {
           take: 1,
           select: { approvedAt: true, id: true },
         },
+        documents: LIBRARY_LAUDOS_INCLUDE,
       },
       orderBy: { createdAt: "desc" },
     });
@@ -35,9 +37,9 @@ export async function GET(req: NextRequest) {
       let diasRestantes = null;
       let venceEm = null;
 
-      if (lastInspection?.approvedAt) {
-        const vence = new Date(lastInspection.approvedAt);
-        vence.setMonth(vence.getMonth() + periodicityMonths);
+      const laudo = resolveLaudoVigente(lastInspection?.approvedAt, eq.documents, periodicityMonths);
+      if (laudo.nextDueDate) {
+        const vence = laudo.nextDueDate;
         venceEm = vence.toISOString().split("T")[0];
 
         const hoje = new Date();
@@ -65,7 +67,7 @@ export async function GET(req: NextRequest) {
         status,
         diasRestantes,
         venceEm,
-        lastInspectionAt: lastInspection?.approvedAt?.toISOString().split("T")[0] || null,
+        lastInspectionAt: laudo.lastApprovedAt?.toISOString().split("T")[0] || null,
       };
     });
 

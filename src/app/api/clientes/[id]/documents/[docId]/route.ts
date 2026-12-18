@@ -43,6 +43,12 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       ? new Date(`${body.documentDate}T12:00:00Z`)
       : null;
   }
+  if (body.validUntil !== undefined) {
+    data.validUntil = typeof body.validUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(body.validUntil)
+      ? new Date(`${body.validUntil}T12:00:00Z`)
+      : null;
+  }
+  if (body.visibleToClient !== undefined) data.visibleToClient = body.visibleToClient === true;
   if (body.notes !== undefined) data.notes = typeof body.notes === "string" && body.notes.trim() ? body.notes.trim().slice(0, 2000) : null;
   if (body.folder !== undefined) data.folder = typeof body.folder === "string" && body.folder.trim() ? body.folder.trim().slice(0, 300) : null;
 

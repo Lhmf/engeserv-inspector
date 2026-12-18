@@ -10,6 +10,8 @@ export type LibraryDocument = {
   sizeBytes: number;
   createdAt: string;
   documentDate: string | null;
+  validUntil: string | null;
+  visibleToClient: boolean;
   folder: string | null;
   notes: string | null;
   uploadedById: string;

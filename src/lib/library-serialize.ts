@@ -10,6 +10,8 @@ type DbDocument = {
   sizeBytes: number;
   createdAt: Date;
   documentDate: Date | null;
+  validUntil: Date | null;
+  visibleToClient: boolean;
   folder: string | null;
   notes: string | null;
   uploadedById: string;
@@ -31,6 +33,8 @@ export function toLibraryDocument(d: DbDocument): LibraryDocument {
     sizeBytes: d.sizeBytes,
     createdAt: d.createdAt.toISOString(),
     documentDate: d.documentDate ? d.documentDate.toISOString() : null,
+    validUntil: d.validUntil ? d.validUntil.toISOString() : null,
+    visibleToClient: d.visibleToClient,
     folder: d.folder,
     notes: d.notes,
     uploadedById: d.uploadedById,

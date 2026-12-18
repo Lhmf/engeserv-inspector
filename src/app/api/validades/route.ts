@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { buildValidadeInfo } from "@/lib/validades";
+import { buildValidadeInfoFromLaudo, LIBRARY_LAUDOS_INCLUDE, resolveLaudoVigente } from "@/lib/validades";
 
 export async function GET(req: NextRequest) {
   const session = await getSession();
@@ -28,28 +28,32 @@ export async function GET(req: NextRequest) {
             technicalReport: { select: { id: true, reportNumber: true } },
           },
         },
+        documents: LIBRARY_LAUDOS_INCLUDE,
       },
     });
 
     let validades = equipments.map((eq) => {
       const lastInspection = eq.inspections[0];
       const periodicityMonths = 12; // TODO: Quando houver campo de periodicidade customizado no Equipment, utilizar eq.periodicityMonths
-      const info = buildValidadeInfo({
+      const laudo = resolveLaudoVigente(lastInspection?.approvedAt, eq.documents, periodicityMonths);
+      const info = buildValidadeInfoFromLaudo({
         equipmentId: eq.id,
         equipmentTag: eq.tag,
         equipmentType: eq.type,
         clientName: eq.client.companyName,
         clientId: eq.client.id,
-        lastApprovedAt: lastInspection?.approvedAt || null,
-        periodicityMonths,
-      });
+      }, laudo, periodicityMonths);
+      const fromApp = laudo.source === "APP";
       return {
         ...info,
         clientCnpj: eq.client.cnpj,
         clientTradeName: eq.client.tradeName,
         equipmentDescription: eq.description,
-        reportId: lastInspection?.technicalReport?.id ?? null,
-        reportNumber: lastInspection?.technicalReport?.reportNumber ?? null,
+        reportId: fromApp ? lastInspection?.technicalReport?.id ?? null : null,
+        reportNumber: fromApp ? lastInspection?.technicalReport?.reportNumber ?? null : null,
+        laudoSource: laudo.source,
+        libraryDocName: laudo.libraryLaudo?.originalName ?? null,
+        libraryDocUrl: laudo.libraryLaudo?.url ?? null,
       };
     });
 
