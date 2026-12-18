@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { formatDate } from "@/lib/utils";
+import { canDeleteRegistry } from "@/lib/delete-records";
+import { DeleteButton } from "@/components/DeleteButton";
 import { sanitizeDeviceFields } from "@/modules/report/templates/nr13/report-fields-2027";
 import {
   ArrowLeft,
@@ -35,6 +37,7 @@ export default async function EquipamentoDetailPage({
     where: { id },
     include: {
       client: true,
+      _count: { select: { inspections: true } },
       inspections: {
         orderBy: { startedAt: "desc" },
         take: 10,
@@ -73,12 +76,25 @@ export default async function EquipamentoDetailPage({
             <p className="text-sm text-slate-500 mt-1">{equipment.description}</p>
           )}
         </div>
-        <Link
-          href={`/equipamentos/${equipment.id}/editar`}
-          className="inline-flex min-h-11 items-center rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90"
-        >
-          Editar ficha
-        </Link>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link
+            href={`/equipamentos/${equipment.id}/editar`}
+            className="inline-flex min-h-11 items-center rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90"
+          >
+            Editar ficha
+          </Link>
+          {canDeleteRegistry(session.role) && (
+            <DeleteButton
+              url={`/api/equipamentos/${equipment.id}`}
+              redirectTo="/equipamentos"
+              confirmText={
+                equipment._count.inspections > 0
+                  ? `Excluir o equipamento ${equipment.tag}?\n\nEle tem ${equipment._count.inspections} inspeção(ões). O equipamento sai das listas, mas as inspeções e laudos continuam guardados no histórico.`
+                  : `Excluir o equipamento ${equipment.tag}? Esta ação não pode ser desfeita.`
+              }
+            />
+          )}
+        </div>
       </div>
 
       {/* Client Info */}

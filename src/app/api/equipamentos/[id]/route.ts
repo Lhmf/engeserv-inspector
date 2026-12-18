@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { updateEquipmentSchema } from "@/lib/equipment-schema";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { deleteEquipment } from "@/lib/delete-records";
 
 export async function GET(
   req: NextRequest,
@@ -91,17 +92,6 @@ export async function DELETE(
   }
 
   const { id } = await params;
-
-  const existing = await prisma.equipment.findUnique({
-    where: { id },
-    select: { id: true },
-  });
-
-  if (!existing) {
-    return NextResponse.json({ error: "Equipamento não encontrado." }, { status: 404 });
-  }
-
-  await prisma.equipment.delete({ where: { id } });
-
-  return NextResponse.json({ message: "Equipamento excluído com sucesso." });
+  const result = await deleteEquipment(id, session.role);
+  return NextResponse.json(result.body, { status: result.status });
 }

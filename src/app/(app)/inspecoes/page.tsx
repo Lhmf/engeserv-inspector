@@ -4,6 +4,8 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { StatCard } from "@/components/StatCard";
+import { DeleteButton } from "@/components/DeleteButton";
+import { inspectionDeleteText } from "@/lib/inspection-delete-text";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -213,6 +215,14 @@ export default function InspecoesPage() {
                       >
                         <Eye className="w-5 h-5" />
                       </Link>
+                      <DeleteButton
+                        iconOnly
+                        label="Excluir inspeção"
+                        url={`/api/inspections/${insp.id}`}
+                        confirmText={inspectionDeleteText(insp.equipment.tag, insp.status)}
+                        onDeleted={loadInspections}
+                        className="min-h-11 min-w-11"
+                      />
                     </div>
                   </div>
                 </div>
@@ -278,6 +288,14 @@ export default function InspecoesPage() {
                           >
                             <Eye className="w-5 h-5" />
                           </Link>
+                      <DeleteButton
+                        iconOnly
+                        label="Excluir inspeção"
+                        url={`/api/inspections/${insp.id}`}
+                        confirmText={inspectionDeleteText(insp.equipment.tag, insp.status)}
+                        onDeleted={loadInspections}
+                        className="min-h-11 min-w-11"
+                      />
                         </div>
                       </td>
                     </tr>
