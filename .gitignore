@@ -11,3 +11,6 @@ prisma/dev.db-journal
 
 .vercel
 .env*
+
+# copiado de node_modules no build
+public/pdfjs
