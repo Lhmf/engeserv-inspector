@@ -1,29 +1,123 @@
 import { NextRequest, NextResponse } from "next/server";
+import { head } from "@vercel/blob";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getStorage } from "@/modules/storage";
+import { DOCUMENT_TYPE_VALUES, isAllowedLibraryFile, LIBRARY_MAX_BYTES, safeStorageName, type DocumentTypeValue } from "@/lib/document-library";
 
-const validTypes = ["LAUDO", "ART", "INSPECAO", "OUTRO"] as const;
+export const maxDuration = 60;
 
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   if (!await getSession()) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  const documents = await prisma.clientDocument.findMany({ where: { clientId: params.id }, include: { site: { select: { id: true, name: true } }, uploadedBy: { select: { name: true } } }, orderBy: { createdAt: "desc" } });
+  const documents = await prisma.clientDocument.findMany({
+    where: { clientId: params.id },
+    include: { site: { select: { id: true, name: true } }, equipment: { select: { id: true, tag: true } }, uploadedBy: { select: { name: true } } },
+    orderBy: { createdAt: "desc" },
+  });
   return NextResponse.json({ documents });
 }
+
+type Meta = {
+  type?: unknown; siteId?: unknown; equipmentId?: unknown; folder?: unknown; documentDate?: unknown; notes?: unknown;
+};
+
+/** Confere tipo, frente e vaso informados (precisam ser deste cliente). */
+async function readMeta(clientId: string, meta: Meta) {
+  const type = String(meta.type || "");
+  if (!DOCUMENT_TYPE_VALUES.includes(type as DocumentTypeValue)) return { error: "Informe o tipo do documento." };
+  const siteId = typeof meta.siteId === "string" && meta.siteId ? meta.siteId : null;
+  if (siteId && !(await prisma.clientSite.findFirst({ where: { id: siteId, clientId }, select: { id: true } }))) {
+    return { error: "Frente inválida para este cliente." };
+  }
+  const equipmentId = typeof meta.equipmentId === "string" && meta.equipmentId ? meta.equipmentId : null;
+  if (equipmentId && !(await prisma.equipment.findFirst({ where: { id: equipmentId, clientId }, select: { id: true } }))) {
+    return { error: "Equipamento inválido para este cliente." };
+  }
+  const folder = typeof meta.folder === "string" && meta.folder.trim() ? meta.folder.trim().slice(0, 300) : null;
+  const notes = typeof meta.notes === "string" && meta.notes.trim() ? meta.notes.trim().slice(0, 2000) : null;
+  let documentDate: Date | null = null;
+  if (typeof meta.documentDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(meta.documentDate)) {
+    documentDate = new Date(`${meta.documentDate}T12:00:00Z`);
+  }
+  return { data: { type: type as DocumentTypeValue, siteId, equipmentId, folder, notes, documentDate } };
+}
+
+const include = {
+  site: { select: { id: true, name: true } },
+  equipment: { select: { id: true, tag: true } },
+  uploadedBy: { select: { name: true } },
+};
 
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) return NextResponse.json({ error: "Armazenamento de documentos não está configurado." }, { status: 503 });
-  const data = await req.formData();
-  const file = data.get("file"); const type = data.get("type"); const siteId = data.get("siteId");
-  if (!(file instanceof File) || !validTypes.includes(type as typeof validTypes[number])) return NextResponse.json({ error: "Informe o tipo e selecione um arquivo." }, { status: 400 });
   const client = await prisma.client.findUnique({ where: { id: params.id }, select: { id: true } });
   if (!client) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
-  if (siteId && typeof siteId === "string") { const site = await prisma.clientSite.findFirst({ where: { id: siteId, clientId: client.id } }); if (!site) return NextResponse.json({ error: "Frente inválida para este cliente." }, { status: 400 }); }
-  const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-  const storedName = `clients/${client.id}/documents/${Date.now()}-${safeName}`;
-  const upload = await (await getStorage()).upload(file, storedName);
-  const document = await prisma.clientDocument.create({ data: { clientId: client.id, siteId: typeof siteId === "string" && siteId ? siteId : null, type: type as typeof validTypes[number], originalName: file.name, storedName: upload.pathname, url: upload.url, mimeType: file.type || "application/octet-stream", sizeBytes: file.size, uploadedById: session.userId } });
+
+  // 1) Registro de um arquivo que o navegador já enviou direto ao armazenamento.
+  if ((req.headers.get("content-type") || "").includes("application/json")) {
+    const body = await req.json().catch(() => null);
+    if (!body?.url || !body?.originalName) return NextResponse.json({ error: "Dados do arquivo incompletos." }, { status: 400 });
+    let url: URL;
+    try { url = new URL(String(body.url)); } catch { return NextResponse.json({ error: "Endereço do arquivo inválido." }, { status: 400 }); }
+    const pathname = decodeURIComponent(url.pathname.replace(/^\//, ""));
+    if (url.protocol !== "https:" || !url.hostname.endsWith(".blob.vercel-storage.com") || !pathname.startsWith(`engeserv/clients/${client.id}/library/`)) {
+      return NextResponse.json({ error: "Arquivo fora da biblioteca deste cliente." }, { status: 400 });
+    }
+    let sizeBytes = Number(body.sizeBytes) || 0;
+    let mimeType = String(body.mimeType || "") || "application/octet-stream";
+    try {
+      const info = await head(url.toString());
+      sizeBytes = info.size;
+      mimeType = info.contentType || mimeType;
+    } catch {
+      return NextResponse.json({ error: "Arquivo não encontrado no armazenamento." }, { status: 400 });
+    }
+    const meta = await readMeta(client.id, body);
+    if ("error" in meta) return NextResponse.json({ error: meta.error }, { status: 400 });
+    const document = await prisma.clientDocument.create({
+      data: {
+        clientId: client.id,
+        ...meta.data,
+        originalName: String(body.originalName).split("/").pop()!.slice(0, 250),
+        storedName: pathname,
+        url: url.toString(),
+        mimeType,
+        sizeBytes,
+        uploadedById: session.userId,
+      },
+      include,
+    });
+    return NextResponse.json({ document }, { status: 201 });
+  }
+
+  // 2) Envio pelo servidor (arquivos pequenos e logo do cliente).
+  const data = await req.formData();
+  const file = data.get("file");
+  if (!(file instanceof File)) return NextResponse.json({ error: "Selecione um arquivo." }, { status: 400 });
+  const isLogo = file.name.startsWith("[LOGO] ") || String(data.get("originalName") || "").startsWith("[LOGO] ");
+  if (!isLogo && !isAllowedLibraryFile(file.name)) return NextResponse.json({ error: "Tipo de arquivo não aceito." }, { status: 400 });
+  if (file.size <= 0 || file.size > LIBRARY_MAX_BYTES) return NextResponse.json({ error: "Arquivo vazio ou grande demais." }, { status: 400 });
+  const meta = await readMeta(client.id, Object.fromEntries(data.entries()));
+  if ("error" in meta) return NextResponse.json({ error: meta.error }, { status: 400 });
+
+  let url: string;
+  let storedName: string;
+  if (process.env.BLOB_READ_WRITE_TOKEN) {
+    const upload = await (await getStorage()).upload(file, `clients/${client.id}/documents/${Date.now()}-${safeStorageName(file.name)}`);
+    url = upload.url;
+    storedName = upload.pathname;
+  } else if (process.env.DOCUMENTS_DEV_INLINE === "1" && file.size < 2 * 1024 * 1024) {
+    // Só para testes locais, sem armazenamento configurado.
+    url = `data:${file.type || "application/octet-stream"};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
+    storedName = `dev/${file.name}`;
+  } else {
+    return NextResponse.json({ error: "Armazenamento de documentos não está configurado." }, { status: 503 });
+  }
+  const originalName = String(data.get("originalName") || file.name).split("/").pop()!.slice(0, 250);
+  const document = await prisma.clientDocument.create({
+    data: { clientId: client.id, ...meta.data, originalName, storedName, url, mimeType: file.type || "application/octet-stream", sizeBytes: file.size, uploadedById: session.userId },
+    include,
+  });
   return NextResponse.json({ document }, { status: 201 });
 }

@@ -12,6 +12,7 @@ import {
   X,
   LayoutDashboard,
   BadgeCheck,
+  FolderOpen,
 } from "lucide-react";
 import { ApprovalBadge } from "@/components/ApprovalBadge";
 type NavItem = {
@@ -29,6 +30,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/inspecoes", label: "Inspeções", icon: ClipboardCheck },
   { href: "/aprovacoes", label: "Aprovações", icon: BadgeCheck, badge: true },
   { href: "/laudos", label: "Laudos", icon: FileText },
+  { href: "/documentos", label: "Biblioteca", icon: FolderOpen },
   { href: "/validades", label: "Validades", icon: Calendar },
   { href: "/usuarios", label: "Usuários", icon: Users, rolesAllowed: ["ADMIN_MASTER", "GESTOR"] },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
