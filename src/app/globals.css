@@ -238,3 +238,18 @@ a {
     appearance: none;
   }
 }
+
+/* Nome do cliente ao lado do alfinete no mapa */
+.leaflet-tooltip.map-pin-label {
+  background: rgba(15, 23, 42, 0.82);
+  color: #fff;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+.leaflet-tooltip.map-pin-label::before {
+  display: none;
+}
