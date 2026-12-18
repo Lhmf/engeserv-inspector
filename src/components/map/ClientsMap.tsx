@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { Map as MapIcon, Maximize2, Minimize2, MapPinOff } from "lucide-react";
+import { Map as MapIcon, Maximize2, Minimize2, MapPinOff, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MapMarker } from "./LeafletMap";
 
@@ -63,6 +63,8 @@ function popup(c: ClientPin) {
 
 export function ClientsMap({ clients, withoutLocation }: { clients: ClientPin[]; withoutLocation: Array<{ id: string; name: string }> }) {
   const [expanded, setExpanded] = useState(false);
+  const [focusId, setFocusId] = useState<string | null>(null);
+  const [filter, setFilter] = useState("");
 
   useEffect(() => {
     if (!expanded) return;
@@ -120,8 +122,48 @@ export function ClientsMap({ clients, withoutLocation }: { clients: ClientPin[];
             </button>
           </div>
         </header>
-        <div className={cn("relative w-full", expanded ? "flex-1" : "h-[380px]")}>
-          <LeafletMap markers={markers} className="absolute inset-0" />
+        <div className={cn("relative flex w-full", expanded ? "min-h-0 flex-1" : "h-[420px]")}>
+          {expanded && (
+            <aside className="hidden w-72 flex-shrink-0 flex-col border-r border-slate-200 bg-white md:flex dark:border-slate-800 dark:bg-[#141e34]">
+              <div className="relative p-3">
+                <Search className="pointer-events-none absolute left-6 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input
+                  value={filter}
+                  onChange={(e) => setFilter(e.target.value)}
+                  placeholder="Procurar cliente ou cidade"
+                  className="w-full min-h-10 rounded-lg border border-slate-300 py-2 pl-9 pr-3 text-sm focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/30"
+                  aria-label="Procurar cliente no mapa"
+                />
+              </div>
+              <ul className="flex-1 divide-y divide-slate-100 overflow-y-auto dark:divide-slate-800">
+                {clients
+                  .filter((c) => `${c.name} ${c.city || ""}`.toLowerCase().includes(filter.toLowerCase()))
+                  .map((c) => (
+                    <li key={c.id}>
+                      <button
+                        type="button"
+                        onClick={() => setFocusId(c.id + ":" + Date.now())}
+                        className={cn("flex w-full items-start gap-2 px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800", focusId?.startsWith(c.id + ":") && "bg-slate-100 dark:bg-slate-800")}
+                      >
+                        <span className="mt-1 h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: pinColor(c) }} />
+                        <span className="min-w-0">
+                          <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-100">{c.name}</span>
+                          <span className="block text-xs text-slate-500">{[c.city, `${c.vessels} vaso(s)`].filter(Boolean).join(" · ")}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+              </ul>
+            </aside>
+          )}
+          <div className="relative min-w-0 flex-1">
+          <LeafletMap
+            markers={markers}
+            className="absolute inset-0"
+            showLabels={expanded || markers.length <= 25}
+            scrollZoom={expanded}
+            focusId={focusId}
+          />
           {clients.length === 0 && (
             <div className="pointer-events-none absolute inset-0 z-[500] flex items-center justify-center">
               <div className="pointer-events-auto max-w-sm rounded-xl bg-white/95 p-4 text-center text-sm text-slate-600 shadow-lg">
@@ -129,6 +171,7 @@ export function ClientsMap({ clients, withoutLocation }: { clients: ClientPin[];
               </div>
             </div>
           )}
+          </div>
         </div>
         {withoutLocation.length > 0 && (
           <footer className="flex flex-wrap items-center gap-2 border-t border-slate-100 p-3 text-xs text-slate-600 dark:border-slate-800 dark:text-slate-300">
