@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPortalSession } from "@/portal/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
+import { LIBRARY_LAUDOS_INCLUDE, resolveLaudoVigente } from "@/lib/validades";
 
 export async function GET(req: NextRequest) {
   try {
@@ -22,6 +23,7 @@ export async function GET(req: NextRequest) {
           take: 1,
           select: { approvedAt: true, id: true },
         },
+        documents: LIBRARY_LAUDOS_INCLUDE,
       },
     });
 
@@ -35,9 +37,8 @@ export async function GET(req: NextRequest) {
 
     for (const eq of equipamentos) {
       const lastInspection = eq.inspections[0];
-      if (lastInspection?.approvedAt) {
-        const vence = new Date(lastInspection.approvedAt);
-        vence.setMonth(vence.getMonth() + periodicityMonths);
+      const vence = resolveLaudoVigente(lastInspection?.approvedAt, eq.documents, periodicityMonths).nextDueDate;
+      if (vence) {
         const hoje = new Date();
         const diffMs = vence.getTime() - hoje.getTime();
         const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));

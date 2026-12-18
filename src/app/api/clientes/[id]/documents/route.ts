@@ -18,7 +18,7 @@ export async function GET(_: NextRequest, { params }: { params: { id: string } }
 }
 
 type Meta = {
-  type?: unknown; siteId?: unknown; equipmentId?: unknown; folder?: unknown; documentDate?: unknown; notes?: unknown;
+  type?: unknown; siteId?: unknown; equipmentId?: unknown; folder?: unknown; documentDate?: unknown; notes?: unknown; validUntil?: unknown; visibleToClient?: unknown;
 };
 
 /** Confere tipo, frente e vaso informados (precisam ser deste cliente). */
@@ -39,7 +39,12 @@ async function readMeta(clientId: string, meta: Meta) {
   if (typeof meta.documentDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(meta.documentDate)) {
     documentDate = new Date(`${meta.documentDate}T12:00:00Z`);
   }
-  return { data: { type: type as DocumentTypeValue, siteId, equipmentId, folder, notes, documentDate } };
+  let validUntil: Date | null = null;
+  if (typeof meta.validUntil === "string" && /^\d{4}-\d{2}-\d{2}$/.test(meta.validUntil)) {
+    validUntil = new Date(`${meta.validUntil}T12:00:00Z`);
+  }
+  const visibleToClient = meta.visibleToClient === true || meta.visibleToClient === "true";
+  return { data: { type: type as DocumentTypeValue, siteId, equipmentId, folder, notes, documentDate, validUntil, visibleToClient } };
 }
 
 const include = {

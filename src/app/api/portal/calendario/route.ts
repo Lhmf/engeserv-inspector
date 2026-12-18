@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getPortalSession } from "@/portal/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
-import { buildValidadeInfo, ordenarPorVencimento } from "@/lib/validades";
+import { buildValidadeInfoFromLaudo, LIBRARY_LAUDOS_INCLUDE, ordenarPorVencimento, resolveLaudoVigente } from "@/lib/validades";
 
 export async function GET(req: NextRequest) {
   try {
@@ -21,21 +21,20 @@ export async function GET(req: NextRequest) {
           take: 1,
           select: { approvedAt: true, id: true },
         },
+        documents: LIBRARY_LAUDOS_INCLUDE,
       },
     });
 
     let validades = equipments.map((eq) => {
       const lastInspection = eq.inspections[0];
       const periodicityMonths = 12; // padrão 12 meses
-      return buildValidadeInfo({
+      return buildValidadeInfoFromLaudo({
         equipmentId: eq.id,
         equipmentTag: eq.tag,
         equipmentType: eq.type,
         clientName: session.name,
         clientId: session.clientId,
-        lastApprovedAt: lastInspection?.approvedAt || null,
-        periodicityMonths,
-      });
+      }, resolveLaudoVigente(lastInspection?.approvedAt, eq.documents, periodicityMonths), periodicityMonths);
     });
 
     // Ordenar por vencimento mais próximo

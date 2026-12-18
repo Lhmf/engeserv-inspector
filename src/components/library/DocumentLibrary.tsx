@@ -13,6 +13,7 @@ import {
   FileSpreadsheet,
   FileText,
   FolderOpen,
+  Globe,
   LayoutGrid,
   List,
   Loader2,
@@ -51,6 +52,21 @@ function fmtDate(iso: string | null | undefined) {
   if (!iso) return "—";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
+}
+
+/** Vencimento de um laudo da biblioteca (informado ou data + 12 meses). */
+function laudoDue(d: LibraryDocument): { label: string; cls: string } {
+  let due: Date | null = d.validUntil ? new Date(d.validUntil) : null;
+  if (!due && d.documentDate) {
+    due = new Date(d.documentDate);
+    due.setMonth(due.getMonth() + 12);
+  }
+  if (!d.equipment || !due) return { label: "fora de Validades", cls: "bg-slate-100 text-slate-500" };
+  const days = Math.ceil((due.getTime() - Date.now()) / 86400000);
+  const label = `vence ${due.toLocaleDateString("pt-BR", { timeZone: "UTC" })}`;
+  if (days < 0) return { label: `venceu ${due.toLocaleDateString("pt-BR", { timeZone: "UTC" })}`, cls: "bg-rose-100 text-rose-700" };
+  if (days <= 30) return { label, cls: "bg-amber-100 text-amber-700" };
+  return { label, cls: "bg-emerald-50 text-emerald-700" };
 }
 
 function downloadUrl(url: string) {
@@ -201,6 +217,20 @@ export function DocumentLibrary({
     setDocuments((c) => c.filter((d) => d.id !== doc.id));
     if (previewId === doc.id) setPreviewId(null);
     router.refresh();
+  }
+
+  async function toggleVisible(doc: LibraryDocument) {
+    const visibleToClient = !doc.visibleToClient;
+    setDocuments((c) => c.map((d) => (d.id === doc.id ? { ...d, visibleToClient } : d)));
+    const res = await fetch(`/api/clientes/${doc.clientId}/documents/${doc.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ visibleToClient }),
+    });
+    if (!res.ok) {
+      setDocuments((c) => c.map((d) => (d.id === doc.id ? { ...d, visibleToClient: doc.visibleToClient } : d)));
+      window.alert("Não foi possível mudar a visibilidade.");
+    }
   }
 
   function clearFilters() {
@@ -422,6 +452,10 @@ export function DocumentLibrary({
                                 {d.equipment && <span>Equip. <b className="text-slate-700">{d.equipment.tag}</b></span>}
                                 {d.site && <span>{d.site.name}</span>}
                                 <span title={d.documentDate ? "Data do documento" : "Data do envio"}>{d.documentDate ? fmtDate(d.documentDate) : `enviado ${fmtDate(d.createdAt)}`}</span>
+                                {d.type === "LAUDO" && (
+                                  <span className={cn("rounded px-1.5 py-0.5 font-medium", laudoDue(d).cls)} title="Vencimento usado em Validades">{laudoDue(d).label}</span>
+                                )}
+                                {d.visibleToClient && <span className="inline-flex items-center gap-1 rounded bg-sky-50 px-1.5 py-0.5 font-medium text-sky-700"><Globe className="h-3 w-3" /> No portal</span>}
                                 <span>{formatBytes(d.sizeBytes)}</span>
                                 <span className="hidden sm:inline">por {d.uploadedBy?.name}</span>
                                 {d.folder && groupBy !== "pasta" && <span className="hidden truncate md:inline" title={d.folder}>📁 {d.folder}</span>}
@@ -431,6 +465,7 @@ export function DocumentLibrary({
                             <div className="flex shrink-0 items-center">
                               <button onClick={() => setPreviewId(d.id)} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy" title="Visualizar" aria-label="Visualizar"><Eye className="h-4 w-4" /></button>
                               <a href={downloadUrl(d.url)} download={d.originalName} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy" title="Baixar" aria-label="Baixar"><Download className="h-4 w-4" /></a>
+                              <button onClick={() => toggleVisible(d)} className={cn("inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg hover:bg-slate-100", d.visibleToClient ? "text-sky-600" : "text-slate-300 hover:text-slate-500")} title={d.visibleToClient ? "Visível no portal do cliente (clique para ocultar)" : "Oculto no portal do cliente (clique para mostrar)"} aria-label={d.visibleToClient ? "Ocultar do portal do cliente" : "Mostrar no portal do cliente"} aria-pressed={d.visibleToClient}><Globe className="h-4 w-4" /></button>
                               <button onClick={() => setEditing(d)} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy" title="Editar classificação" aria-label="Editar"><Pencil className="h-4 w-4" /></button>
                               {canDelete && (
                                 <button onClick={() => remove(d)} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Excluir" aria-label="Excluir"><Trash2 className="h-4 w-4" /></button>
@@ -467,7 +502,7 @@ export function DocumentLibrary({
           existing={documents}
           onClose={() => { setImporting(false); router.refresh(); }}
           onUploaded={(doc) =>
-            setDocuments((c) => [{ ...doc, createdAt: String(doc.createdAt), documentDate: doc.documentDate ? String(doc.documentDate) : null, client: doc.client ?? (clients ? { id: doc.clientId, companyName: clientName(doc.clientId) } : null) }, ...c])
+            setDocuments((c) => [{ ...doc, createdAt: String(doc.createdAt), documentDate: doc.documentDate ? String(doc.documentDate) : null, validUntil: doc.validUntil ? String(doc.validUntil) : null, client: doc.client ?? (clients ? { id: doc.clientId, companyName: clientName(doc.clientId) } : null) }, ...c])
           }
         />
       )}
@@ -491,7 +526,7 @@ export function DocumentLibrary({
           sites={sitesByClient[editing.clientId] || []}
           onClose={() => setEditing(null)}
           onSaved={(doc) => {
-            setDocuments((c) => c.map((d) => (d.id === doc.id ? { ...d, ...doc, createdAt: String(doc.createdAt), documentDate: doc.documentDate ? String(doc.documentDate) : null, client: d.client } : d)));
+            setDocuments((c) => c.map((d) => (d.id === doc.id ? { ...d, ...doc, createdAt: String(doc.createdAt), documentDate: doc.documentDate ? String(doc.documentDate) : null, validUntil: doc.validUntil ? String(doc.validUntil) : null, client: d.client } : d)));
             setEditing(null);
           }}
         />
@@ -581,8 +616,10 @@ function EditModal({
     equipmentId: doc.equipment?.id || "",
     siteId: doc.site?.id || "",
     documentDate: doc.documentDate ? doc.documentDate.slice(0, 10) : "",
+    validUntil: doc.validUntil ? doc.validUntil.slice(0, 10) : "",
     notes: doc.notes || "",
   });
+  const [visibleToClient, setVisibleToClient] = useState(doc.visibleToClient);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -594,7 +631,7 @@ function EditModal({
     const res = await fetch(`/api/clientes/${doc.clientId}/documents/${doc.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(form),
+      body: JSON.stringify({ ...form, validUntil: form.type === "LAUDO" ? form.validUntil : "", visibleToClient }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -633,8 +670,22 @@ function EditModal({
               </select>
             </label>
           )}
-          <label className="block text-sm font-medium text-slate-700">Data do documento<input type="date" value={form.documentDate} onChange={(e) => set("documentDate", e.target.value)} className={cn(inputClass, "mt-1")} /></label>
+          <label className="block text-sm font-medium text-slate-700">{form.type === "LAUDO" ? "Data do laudo" : "Data do documento"}<input type="date" value={form.documentDate} onChange={(e) => set("documentDate", e.target.value)} className={cn(inputClass, "mt-1")} /></label>
+          {form.type === "LAUDO" && (
+            <label className="block text-sm font-medium text-slate-700">Vence em (próxima inspeção)<input type="date" value={form.validUntil} onChange={(e) => set("validUntil", e.target.value)} className={cn(inputClass, "mt-1")} /></label>
+          )}
         </div>
+        {form.type === "LAUDO" && (
+          <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
+            {form.equipmentId && (form.documentDate || form.validUntil)
+              ? `Este laudo entra em Validades do vaso. Vencimento: ${form.validUntil ? "a data informada" : "data do laudo + 12 meses"} (vale o laudo mais recente do vaso).`
+              : "Para entrar em Validades, escolha o equipamento e informe a data do laudo ou o vencimento."}
+          </p>
+        )}
+        <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
+          <input type="checkbox" checked={visibleToClient} onChange={(e) => setVisibleToClient(e.target.checked)} />
+          Visível no portal do cliente
+        </label>
         <label className="block text-sm font-medium text-slate-700">Observação<textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={3} className={cn(inputClass, "mt-1")} placeholder="Ex.: laudo antigo feito por outra empresa; validade até..." /></label>
         {error && <p className="text-sm text-rose-600">{error}</p>}
         <div className="flex justify-end gap-2">

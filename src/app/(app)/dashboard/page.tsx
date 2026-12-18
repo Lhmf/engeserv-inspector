@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
-import { buildValidadeInfo, diasRestantesAte } from "@/lib/validades";
+import { buildValidadeInfoFromLaudo, diasRestantesAte, LIBRARY_LAUDOS_INCLUDE, resolveLaudoVigente } from "@/lib/validades";
 import { DashboardClient, type DashboardData, type DueItem, type MapClient } from "./DashboardClient";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +39,7 @@ export default async function DashboardPage() {
               take: 1,
               select: { approvedAt: true, technicalReport: { select: { id: true, reportNumber: true } } },
             },
+            documents: LIBRARY_LAUDOS_INCLUDE,
           },
         },
       },
@@ -84,15 +85,15 @@ export default async function DashboardPage() {
     const name = c.tradeName || c.companyName;
     const items = c.equipments.map((eq) => {
       const last = eq.inspections[0];
-      const info = buildValidadeInfo({
+      const laudo = resolveLaudoVigente(last?.approvedAt, eq.documents, PERIODICITY_MONTHS);
+      const info = buildValidadeInfoFromLaudo({
         equipmentId: eq.id,
         equipmentTag: eq.tag,
         equipmentType: "VASO_DE_PRESSAO",
         clientId: c.id,
         clientName: name,
-        lastApprovedAt: last?.approvedAt ?? null,
-        periodicityMonths: PERIODICITY_MONTHS,
-      });
+      }, laudo, PERIODICITY_MONTHS);
+      const fromApp = laudo.source === "APP";
       const item: DueItem = {
         equipmentId: eq.id,
         tag: eq.tag,
@@ -104,8 +105,8 @@ export default async function DashboardPage() {
         status: info.status,
         nextDueDate: info.nextDueDate?.toISOString() ?? null,
         daysLeft: diasRestantesAte(info.nextDueDate),
-        reportId: last?.technicalReport?.id ?? null,
-        reportNumber: last?.technicalReport?.reportNumber ?? null,
+        reportId: fromApp ? last?.technicalReport?.id ?? null : null,
+        reportNumber: fromApp ? last?.technicalReport?.reportNumber ?? null : laudo.libraryLaudo ? "Biblioteca" : null,
       };
       return item;
     });
