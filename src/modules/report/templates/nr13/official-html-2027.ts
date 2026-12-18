@@ -271,10 +271,19 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
   const documents: AnyRecord[] = Array.isArray(attachments.documents)
     ? attachments.documents
     : [];
+  // As fotos chegam pela inspecao e pelos anexos do laudo (a mesma foto nas
+  // duas listas): sem repetir, senao a mesma foto ocupa dois quadros.
+  const seenPhotos = new Set<string>();
   const photos: AnyRecord[] = [
     ...(Array.isArray(inspectionData.photos) ? inspectionData.photos : []),
     ...(Array.isArray(attachments.photos) ? attachments.photos : []),
-  ];
+  ].filter((p: AnyRecord) => {
+    const key = String(p?.id || p?.url || '');
+    if (!key || seenPhotos.has(key) || (p?.url && seenPhotos.has(String(p.url)))) return false;
+    seenPhotos.add(key);
+    if (p?.url) seenPhotos.add(String(p.url));
+    return true;
+  });
 
   const thicknesses = measurements
     .map((m) => Number(m.thicknessMm))
