@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { isClientLogoDocument } from "@/lib/client-logo";
-import { ClientDocumentsPanel } from "./ClientDocumentsPanel";
+import { DocumentLibrary } from "@/components/library/DocumentLibrary";
+import { LIBRARY_DOCUMENT_INCLUDE, toLibraryDocument } from "@/lib/library-serialize";
 import { ClientLogoPanel } from "./ClientLogoPanel";
 import { ClientSitesPanel } from "./ClientSitesPanel";
 import { ClientLocationPanel } from "./ClientLocationPanel";
@@ -13,11 +14,12 @@ import { DeleteButton } from "@/components/DeleteButton";
 const status: Record<string, string> = { EM_ANDAMENTO: "Em andamento", AGUARDANDO_APROVACAO: "Aguardando aprovação", APROVADA: "Aprovada", REJEITADA: "Rejeitada" };
 
 export default async function ClientDetailPage({ params }: { params: { id: string } }) {
-  const client = await prisma.client.findUnique({ where: { id: params.id }, include: { sites: { orderBy: { name: "asc" } }, equipments: { where: { active: true }, include: { inspections: { include: { technicalReport: true }, orderBy: { startedAt: "desc" } }, site: true }, orderBy: { tag: "asc" } }, documents: { include: { site: { select: { id: true, name: true } }, uploadedBy: { select: { name: true } } }, orderBy: { createdAt: "desc" } } } });
+  const client = await prisma.client.findUnique({ where: { id: params.id }, include: { sites: { orderBy: { name: "asc" } }, equipments: { where: { active: true }, include: { inspections: { include: { technicalReport: true }, orderBy: { startedAt: "desc" } }, site: true }, orderBy: { tag: "asc" } }, documents: { include: LIBRARY_DOCUMENT_INCLUDE, orderBy: { createdAt: "desc" } } } });
   if (!client || !client.active) notFound();
   const session = await getSession();
     const inspections = client.equipments.flatMap((equipment) => equipment.inspections.map((inspection) => ({ inspection, equipment })));
   const reports = inspections.filter(({ inspection }) => inspection.technicalReport).map(({ inspection, equipment }) => ({ report: inspection.technicalReport!, equipment }));
+  const libraryDocuments = client.documents.filter((document) => !isClientLogoDocument(document)).map(toLibraryDocument);
   const logoDocument = client.documents.find((document) => isClientLogoDocument(document)) || null;
 
   // Group reports by site/frente
@@ -39,7 +41,16 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
     if (!inspectionsBySite.has(key)) inspectionsBySite.set(key, []);
     inspectionsBySite.get(key)!.push({ inspection, equipment });
   });
-  return <div className="space-y-6"><Link href="/clientes" className="text-sm font-medium text-navy hover:underline">← Clientes</Link><div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-800">{client.companyName}</h1><p className="mt-1 text-sm text-slate-500">CNPJ/CPF: {client.cnpj || "Não informado"}</p></div>{session && canDeleteRegistry(session.role) && <DeleteButton label="Excluir cliente" url={`/api/clientes/${client.id}`} redirectTo="/clientes" confirmText={inspections.length > 0 ? `Excluir o cliente ${client.companyName}?\n\nEle tem ${inspections.length} inspeção(ões). O cliente e os equipamentos dele saem das listas, mas as inspeções e laudos continuam guardados no histórico.` : `Excluir o cliente ${client.companyName}? Os equipamentos, frentes e documentos dele também serão apagados. Esta ação não pode ser desfeita.`} />}</div><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[["Equipamentos", client.equipments.length], ["Inspeções", inspections.length], ["Laudos", reports.length], ["Documentos", client.documents.length]].map(([label, count]) => <div key={String(label)} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-slate-800">{count}</p></div>)}</div>
+  return <div className="space-y-6"><Link href="/clientes" className="text-sm font-medium text-navy hover:underline">← Clientes</Link><div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-800">{client.companyName}</h1><p className="mt-1 text-sm text-slate-500">CNPJ/CPF: {client.cnpj || "Não informado"}</p></div>{session && canDeleteRegistry(session.role) && <DeleteButton label="Excluir cliente" url={`/api/clientes/${client.id}`} redirectTo="/clientes" confirmText={inspections.length > 0 ? `Excluir o cliente ${client.companyName}?\n\nEle tem ${inspections.length} inspeção(ões). O cliente e os equipamentos dele saem das listas, mas as inspeções e laudos continuam guardados no histórico.` : `Excluir o cliente ${client.companyName}? Os equipamentos, frentes e documentos dele também serão apagados. Esta ação não pode ser desfeita.`} />}</div><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[["Equipamentos", client.equipments.length], ["Inspeções", inspections.length], ["Laudos", reports.length], ["Documentos", libraryDocuments.length]].map(([label, count]) => <div key={String(label)} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-slate-800">{count}</p></div>)}</div>
+      <DocumentLibrary
+        title="Biblioteca de documentos do cliente"
+        clientId={client.id}
+        documents={libraryDocuments}
+        equipmentsByClient={{ [client.id]: client.equipments.map((e) => ({ id: e.id, tag: e.tag })) }}
+        sitesByClient={{ [client.id]: client.sites.map((s) => ({ id: s.id, name: s.name })) }}
+        canDeleteAny={session?.role === "ADMIN_MASTER" || session?.role === "GESTOR"}
+        currentUserId={session?.userId || ""}
+      />
       <ClientLocationPanel
         clientId={client.id}
         initial={client.latitude !== null && client.longitude !== null ? { lat: client.latitude, lng: client.longitude } : null}
@@ -116,5 +127,5 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
         clientId={client.id}
         initialLogo={logoDocument ? { id: logoDocument.id, url: logoDocument.url, originalName: logoDocument.originalName, createdAt: logoDocument.createdAt.toISOString() } : null}
       />
-      <ClientDocumentsPanel clientId={client.id} sites={client.sites} initialDocuments={client.documents.filter((document) => !isClientLogoDocument(document)).map((document) => ({ ...document, createdAt: document.createdAt.toISOString() }))} /></div>;
+</div>;
 }

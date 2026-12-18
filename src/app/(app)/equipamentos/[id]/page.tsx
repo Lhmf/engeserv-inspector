@@ -37,7 +37,7 @@ export default async function EquipamentoDetailPage({
     where: { id },
     include: {
       client: true,
-      _count: { select: { inspections: true } },
+      _count: { select: { inspections: true, documents: true } },
       inspections: {
         orderBy: { startedAt: "desc" },
         take: 10,
@@ -77,6 +77,12 @@ export default async function EquipamentoDetailPage({
           )}
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">
+          <Link
+            href={`/documentos?equipamento=${equipment.id}`}
+            className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Documentos ({equipment._count.documents})
+          </Link>
           <Link
             href={`/equipamentos/${equipment.id}/editar`}
             className="inline-flex min-h-11 items-center rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90"

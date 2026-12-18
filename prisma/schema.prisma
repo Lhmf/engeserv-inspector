@@ -36,10 +36,10 @@ enum PhotoCategory {
   SOLDA
   TRINCA
   REPARO
-  VASO_LOCAL      // vaso no local onde está instalado
+  VASO_LOCAL // vaso no local onde está instalado
   MENOR_ESP_CASCO // medição da menor espessura do casco
   MENOR_ESP_TAMPO // medição da menor espessura dos tampos
-  DOCUMENTO       // documento anexado ao laudo (certificados, ART...)
+  DOCUMENTO // documento anexado ao laudo (certificados, ART...)
 }
 
 enum EquipmentType {
@@ -59,6 +59,11 @@ enum ClientDocumentType {
   ART
   INSPECAO
   OUTRO
+  CERTIFICADO
+  PRONTUARIO
+  PROJETO
+  FOTO
+  CONTRATO
 }
 
 model User {
@@ -68,21 +73,21 @@ model User {
   passwordHash String
   role         Role     @default(FUNCIONARIO)
   active       Boolean  @default(true)
-  phone        String?  // WhatsApp do usuário
+  phone        String? // WhatsApp do usuário
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
   createdById  String?
-  createdBy    User?    @relation("UserCreatedBy", fields: [createdById], references: [id])
-  createdUsers User[]   @relation("UserCreatedBy")
+  createdBy    User?   @relation("UserCreatedBy", fields: [createdById], references: [id])
+  createdUsers User[]  @relation("UserCreatedBy")
 
   clients Client[] @relation("ClientResponsible")
 
-  inspectionsInspected  Inspection[] @relation("InspectionInspector")
-  inspectionsApproved   Inspection[] @relation("InspectionApprover")
-  inspectionPhotos      InspectionPhoto[] @relation("InspectionPhotoUploader")
-  uploadedClientDocuments ClientDocument[] @relation("ClientDocumentUploader")
-  notifications         Notification[] @relation("UserNotifications")
+  inspectionsInspected    Inspection[]      @relation("InspectionInspector")
+  inspectionsApproved     Inspection[]      @relation("InspectionApprover")
+  inspectionPhotos        InspectionPhoto[] @relation("InspectionPhotoUploader")
+  uploadedClientDocuments ClientDocument[]  @relation("ClientDocumentUploader")
+  notifications           Notification[]    @relation("UserNotifications")
 
   @@map("users")
 }
@@ -116,50 +121,50 @@ model Client {
 }
 
 model Equipment {
-  id         String   @id @default(cuid())
-  tag        String // identificacao/TAG do equipamento no cliente
-  artNumber  String?
-  type       EquipmentType
-  description String?
-  manufacturer String?
-  manufactureYear Int?
+  id                     String        @id @default(cuid())
+  tag                    String // identificacao/TAG do equipamento no cliente
+  artNumber              String?
+  type                   EquipmentType
+  description            String?
+  manufacturer           String?
+  manufactureYear        Int?
   // Dados de projeto basicos (o motor de calculo NR13 usara isso na Sprint 4)
-  designPressureBar Float? // pressao de projeto (bar)
-  originalThicknessMm Float? // espessura nominal do CASCO (nao dos tampos)
-  minThicknessMm      Float? // limite de seguranca (> 2,5 mm conforme regra de negocio)
+  designPressureBar      Float? // pressao de projeto (bar)
+  originalThicknessMm    Float? // espessura nominal do CASCO (nao dos tampos)
+  minThicknessMm         Float? // limite de seguranca (> 2,5 mm conforme regra de negocio)
   // --- Novos campos (Sprint 3 - modelagem de dados para laudo) ---
-  serialNumber String?
-  designCode String?              // ex: "ASME SEC.VIII div.I/2021"
-  designTempC Float?
-  operatingPressureBar Float?     // pressao de operacao - DIFERENTE da PMTA
-  operatingTempC Float?
-  mawpBar Float?                  // PMTA - pressao maxima de trabalho admissivel
-  hydroTestPressureBar Float?     // PTH
-  lastHydroTestDate DateTime?     // data do último teste hidrostático
+  serialNumber           String?
+  designCode             String? // ex: "ASME SEC.VIII div.I/2021"
+  designTempC            Float?
+  operatingPressureBar   Float? // pressao de operacao - DIFERENTE da PMTA
+  operatingTempC         Float?
+  mawpBar                Float? // PMTA - pressao maxima de trabalho admissivel
+  hydroTestPressureBar   Float? // PTH
+  lastHydroTestDate      DateTime? // data do último teste hidrostático
   // Válvula de segurança, manômetro e calibração (placa e certificados).
   // Mesmas chaves dos campos do laudo (report-fields-2027).
-  deviceData Json?
-  headType String?                // ex: "Semieliptico", "Semiesferico", "Torisferico"
-  lengthMm Float?                 // comprimento entre soldas
-  insideDiameterMm Float?         // diâmetro interno
-  orientation String?             // vertical, horizontal ou outra
-  jointType String?               // tipo de união predominante
-  installationLocation String?    // localização textual quando não houver frente cadastrada
-  headMaterial String?            // ex: "SA-36"
-  bodyMaterial String?            // material do corpo/casco
-  headNominalThicknessMm Float?   // DIFERENTE de originalThicknessMm (que e do casco)
-  volumeLiters Float?
-  jointEfficiency Float?          // eficiencia de solda, ex: 0.7
-  corrosionAllowanceMm Float?     // sobrespessura de corrosao
-  fluidType String?               // ex: "Ar Comprimido"
-  fluidClass String?              // Classe do fluido (A/B/C/D) - manual por enquanto
-  riskGroup Int?                  // Grupo de potencial de risco - manual por enquanto
-  nr13Category String?            // Categoria (I a V) - manual por enquanto
+  deviceData             Json?
+  headType               String? // ex: "Semieliptico", "Semiesferico", "Torisferico"
+  lengthMm               Float? // comprimento entre soldas
+  insideDiameterMm       Float? // diâmetro interno
+  orientation            String? // vertical, horizontal ou outra
+  jointType              String? // tipo de união predominante
+  installationLocation   String? // localização textual quando não houver frente cadastrada
+  headMaterial           String? // ex: "SA-36"
+  bodyMaterial           String? // material do corpo/casco
+  headNominalThicknessMm Float? // DIFERENTE de originalThicknessMm (que e do casco)
+  volumeLiters           Float?
+  jointEfficiency        Float? // eficiencia de solda, ex: 0.7
+  corrosionAllowanceMm   Float? // sobrespessura de corrosao
+  fluidType              String? // ex: "Ar Comprimido"
+  fluidClass             String? // Classe do fluido (A/B/C/D) - manual por enquanto
+  riskGroup              Int? // Grupo de potencial de risco - manual por enquanto
+  nr13Category           String? // Categoria (I a V) - manual por enquanto
   // ----------------------------------------------------------------
 
-  active       Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   clientId String
   client   Client @relation(fields: [clientId], references: [id])
@@ -169,6 +174,7 @@ model Equipment {
   site   ClientSite? @relation(fields: [siteId], references: [id], onDelete: SetNull)
 
   inspections Inspection[]
+  documents   ClientDocument[]
 
   @@unique([clientId, tag])
   @@index([clientId, active])
@@ -211,18 +217,26 @@ model ClientDocument {
   uploadedById String
   uploadedBy   User               @relation("ClientDocumentUploader", fields: [uploadedById], references: [id])
   createdAt    DateTime           @default(now())
+  // Biblioteca: vaso a que o arquivo se refere, pasta de origem (importação de
+  // pasta inteira), data do documento (ex.: data do laudo antigo) e observação.
+  equipmentId  String?
+  equipment    Equipment?         @relation(fields: [equipmentId], references: [id], onDelete: SetNull)
+  folder       String?
+  documentDate DateTime?
+  notes        String?
 
   @@index([clientId, createdAt])
   @@index([siteId])
+  @@index([equipmentId])
   @@map("client_documents")
 }
 
 model TextTemplate {
   id        String   @id @default(cuid())
   code      String   @unique // ex: "REC_12_1", "REC_12_2" ...
-  title     String   // ex: "12.1 - Inspecao visual anual"
-  content   String   // texto completo da recomendacao
-  category  String?  // ex: "RECOMENDACAO" | "AVISO" | "CONCLUSAO" | "AVISO_REPARO"
+  title     String // ex: "12.1 - Inspecao visual anual"
+  content   String // texto completo da recomendacao
+  category  String? // ex: "RECOMENDACAO" | "AVISO" | "CONCLUSAO" | "AVISO_REPARO"
   active    Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -237,68 +251,68 @@ enum InspectionType {
 }
 
 model Inspection {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   equipmentId String
   equipment   Equipment @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
 
   inspectorId String
-  inspector   User @relation("InspectionInspector", fields: [inspectorId], references: [id])
+  inspector   User   @relation("InspectionInspector", fields: [inspectorId], references: [id])
 
-  type        InspectionType @default(PERIODICA)
-  notes       String?
-  fieldChecklist Json?
+  type            InspectionType   @default(PERIODICA)
+  notes           String?
+  fieldChecklist  Json?
   // Dados coletados em campo: exames feitos, válvula, manômetro, estanqueidade.
   // Mesmas chaves dos campos complementares do laudo (report-fields-2027).
-  fieldData   Json?
-  recommendations String  // JSON string array
-  status      InspectionStatus @default(EM_ANDAMENTO)
-  startedAt   DateTime   @default(now())
-  completedAt DateTime?
-  approvedAt  DateTime?
-  approvedById String?
-  approvedBy   User? @relation("InspectionApprover", fields: [approvedById], references: [id])
+  fieldData       Json?
+  recommendations String // JSON string array
+  status          InspectionStatus @default(EM_ANDAMENTO)
+  startedAt       DateTime         @default(now())
+  completedAt     DateTime?
+  approvedAt      DateTime?
+  approvedById    String?
+  approvedBy      User?            @relation("InspectionApprover", fields: [approvedById], references: [id])
   rejectionReason String?
 
-  photos      InspectionPhoto[]
-  measurements InspectionMeasurement[]
+  photos          InspectionPhoto[]
+  measurements    InspectionMeasurement[]
   technicalReport TechnicalReport?
 
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@map("inspections")
 }
 
 model InspectionPhoto {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   inspectionId String
   inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
 
-  url          String
-  category     PhotoCategory
-  caption      String?
-  order        Int      @default(0)
+  url      String
+  category PhotoCategory
+  caption  String?
+  order    Int           @default(0)
 
   uploadedById String
-  uploadedBy   User @relation("InspectionPhotoUploader", fields: [uploadedById], references: [id])
+  uploadedBy   User   @relation("InspectionPhotoUploader", fields: [uploadedById], references: [id])
 
-  createdAt    DateTime @default(now())
+  createdAt DateTime @default(now())
 
   @@map("inspection_photos")
 }
 
 model InspectionMeasurement {
-  id           String   @id @default(cuid())
+  id           String     @id @default(cuid())
   inspectionId String
   inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
 
-  point        String   // identificação do ponto (ex: "P1", "A-1")
-  thicknessMm  Float    // espessura medida em mm
-  angleDeg     Int?     // ângulo do ponto (se aplicável)
-  notes        String?
+  point       String // identificação do ponto (ex: "P1", "A-1")
+  thicknessMm Float // espessura medida em mm
+  angleDeg    Int? // ângulo do ponto (se aplicável)
+  notes       String?
 
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   @@unique([inspectionId, point])
   @@map("inspection_measurements")
@@ -314,50 +328,49 @@ enum TechnicalReportStatus {
 }
 
 model TechnicalReport {
-  id                String   @id @default(cuid())
-  reportNumber      String   @unique
-  version           Int      @default(1)
-  status            TechnicalReportStatus @default(DRAFT)
-  type              String   @default("NR13")
-  
-  // Datas
-  inspectionDate    DateTime
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  issuedAt          DateTime?
-  expiresAt         DateTime?
-  
-  // ART / Responsáveis
-  artNumber         String?
-  inspectorId       String
-  inspectorName     String
-  engineerId        String?
-  engineerName      String?
-  managerId         String?
-  managerName       String?
-  
-  // Dados estruturados do laudo (snapshot JSON)
-  clientData        Json
-  equipmentData     Json
-  executiveSummary  Json
-  inspectionData    Json
-  engineeringResults Json
-  technicalConclusion Json
-  recommendations   Json
-  nextInspection    Json
-  attachments       Json
-  history           Json
-  validations       Json
-  signatures        Json
-  metadata          Json
-  rejectionReason   String?
-  
-  // Relacionamentos
-  inspectionId      String   @unique
-  inspection        Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
-  
+  id           String                @id @default(cuid())
+  reportNumber String                @unique
+  version      Int                   @default(1)
+  status       TechnicalReportStatus @default(DRAFT)
+  type         String                @default("NR13")
 
-@@map("technical_reports")
+  // Datas
+  inspectionDate DateTime
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  issuedAt       DateTime?
+  expiresAt      DateTime?
+
+  // ART / Responsáveis
+  artNumber     String?
+  inspectorId   String
+  inspectorName String
+  engineerId    String?
+  engineerName  String?
+  managerId     String?
+  managerName   String?
+
+  // Dados estruturados do laudo (snapshot JSON)
+  clientData          Json
+  equipmentData       Json
+  executiveSummary    Json
+  inspectionData      Json
+  engineeringResults  Json
+  technicalConclusion Json
+  recommendations     Json
+  nextInspection      Json
+  attachments         Json
+  history             Json
+  validations         Json
+  signatures          Json
+  metadata            Json
+  rejectionReason     String?
+
+  // Relacionamentos
+  inspectionId String     @unique
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+
+  @@map("technical_reports")
 }
 
 model Notification {
