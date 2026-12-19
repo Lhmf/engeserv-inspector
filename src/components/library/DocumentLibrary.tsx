@@ -24,8 +24,10 @@ import {
   Search,
   Trash2,
   Upload,
+  Wand2,
   X,
 } from "lucide-react";
+import { autoRegisterFromLaudo, compactTag, type AiInfo } from "@/lib/laudo-auto-register";
 import { cn } from "@/lib/utils";
 import {
   DOCUMENT_TYPE_COLOR,
@@ -236,6 +238,65 @@ export function DocumentLibrary({
     }
   }
 
+  // Laudos/prontuários em PDF que ainda não estão ligados a um vaso.
+  const pendingLaudos = useMemo(
+    () =>
+      scoped.filter(
+        (d) => !d.equipment && ["LAUDO", "PRONTUARIO"].includes(d.type) && (d.mimeType === "application/pdf" || /\.pdf$/i.test(d.originalName)),
+      ),
+    [scoped],
+  );
+  const [bulk, setBulk] = useState<{ done: number; total: number; created: number; linked: number; failed: number; running: boolean } | null>(null);
+
+  async function registerFromExisting() {
+    const list = pendingLaudos;
+    if (!list.length) return;
+    if (!window.confirm(`Ler ${list.length} laudo(s) sem vaso e cadastrar/ligar os vasos pela TAG?`)) return;
+    const info = await fetch("/api/laudos/extrair").then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const ai: AiInfo = { available: Boolean(info?.ai), needsText: Boolean(info?.needsText) };
+    const tagsByClient = new Map<string, Map<string, { id: string; tag: string }>>();
+    const stats = { done: 0, total: list.length, created: 0, linked: 0, failed: 0, running: true };
+    setBulk({ ...stats });
+    for (const d of list) {
+      try {
+        if (!tagsByClient.has(d.clientId)) {
+          tagsByClient.set(d.clientId, new Map((equipmentsByClient[d.clientId] || []).map((e) => [compactTag(e.tag), e])));
+        }
+        const blob = await fetch(d.url).then((r) => {
+          if (!r.ok) throw new Error("download");
+          return r.blob();
+        });
+        const file = new globalThis.File([blob], d.originalName, { type: "application/pdf" });
+        const res = await autoRegisterFromLaudo({ clientId: d.clientId, file, doc: d, ai, tags: tagsByClient.get(d.clientId)! });
+        if (res.state === "ok" && res.equipment) {
+          if (res.message.startsWith("Vaso ")) stats.created++;
+          else stats.linked++;
+          const patched = (res.document || {}) as { documentDate?: string | null; validUntil?: string | null };
+          setDocuments((c) =>
+            c.map((x) =>
+              x.id === d.id
+                ? {
+                    ...x,
+                    equipment: res.equipment!,
+                    documentDate: patched.documentDate ? String(patched.documentDate) : x.documentDate,
+                    validUntil: patched.validUntil ? String(patched.validUntil) : x.validUntil,
+                  }
+                : x,
+            ),
+          );
+        } else {
+          stats.failed++;
+        }
+      } catch {
+        stats.failed++;
+      }
+      stats.done++;
+      setBulk({ ...stats });
+    }
+    setBulk({ ...stats, running: false });
+    router.refresh();
+  }
+
   function clearFilters() {
     setQuery("");
     setTypeFilter("");
@@ -293,11 +354,31 @@ export function DocumentLibrary({
               <LayoutGrid className="h-4 w-4" /> Quadro
             </button>
           </div>
+          {(pendingLaudos.length > 0 || bulk?.running) && (
+            <button
+              onClick={registerFromExisting}
+              disabled={bulk?.running}
+              title="Lê os laudos/prontuários em PDF que ainda não têm vaso e cadastra ou liga o vaso pela TAG"
+              className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-navy px-4 py-2 text-sm font-semibold text-navy hover:bg-navy/5 disabled:opacity-60"
+            >
+              {bulk?.running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
+              {bulk?.running ? `Lendo laudos ${bulk.done}/${bulk.total}…` : `Cadastrar vasos dos laudos (${pendingLaudos.length})`}
+            </button>
+          )}
           <button onClick={() => setImporting(true)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90">
             <Upload className="h-4 w-4" /> Importar documentos
           </button>
         </div>
       </div>
+      {bulk && !bulk.running && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 bg-emerald-50 px-5 py-2.5 text-sm text-emerald-800">
+          <span>
+            Laudos lidos: {bulk.total} · {bulk.created} vaso(s) cadastrado(s) · {bulk.linked} ligado(s) a vasos existentes
+            {bulk.failed ? ` · ${bulk.failed} sem TAG legível (use "Cadastrar vaso com este documento")` : ""}
+          </span>
+          <button onClick={() => setBulk(null)} className="rounded p-1 hover:bg-emerald-100" aria-label="Fechar resumo"><X className="h-4 w-4" /></button>
+        </div>
+      )}
 
       {/* Contadores por tipo (filtro rápido) */}
       <div className="flex flex-wrap gap-2 px-5 pt-4">
