@@ -60,6 +60,8 @@ export function LaudoReader({
   const [selected, setSelected] = useState(initialDocId || "");
   const [file, setFile] = useState<File | null>(null);
   const [aiAvailable, setAiAvailable] = useState<boolean | null>(null);
+  const [aiNeedsText, setAiNeedsText] = useState(false);
+  const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState<"rapida" | "ia" | null>(null);
   const [error, setError] = useState("");
   const [result, setResult] = useState<{ mode: "rapida" | "ia"; data: LaudoExtraction } | null>(null);
@@ -68,7 +70,13 @@ export function LaudoReader({
   const fileRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    fetch("/api/laudos/extrair").then((r) => (r.ok ? r.json() : { ai: false })).then((d) => setAiAvailable(Boolean(d.ai))).catch(() => setAiAvailable(false));
+    fetch("/api/laudos/extrair")
+      .then((r) => (r.ok ? r.json() : { ai: false }))
+      .then((d) => {
+        setAiAvailable(Boolean(d.ai));
+        setAiNeedsText(Boolean(d.needsText));
+      })
+      .catch(() => setAiAvailable(false));
   }, []);
 
   useEffect(() => {
@@ -118,17 +126,24 @@ export function LaudoReader({
     });
   }
 
+  /** Texto do PDF escolhido (lido no navegador). */
+  async function readText() {
+    const buffer = selected === UPLOAD ? await file!.arrayBuffer() : await fetch(doc!.url).then((r) => {
+      if (!r.ok) throw new Error("Não foi possível abrir o arquivo.");
+      return r.arrayBuffer();
+    });
+    const { text } = await pdfToText(buffer);
+    return text;
+  }
+
   async function quickRead() {
     setBusy("rapida");
     setError("");
+    setNotice("");
     try {
-      const buffer = selected === UPLOAD ? await file!.arrayBuffer() : await fetch(doc!.url).then((r) => {
-        if (!r.ok) throw new Error("Não foi possível abrir o arquivo.");
-        return r.arrayBuffer();
-      });
-      const { text } = await pdfToText(buffer);
+      const text = await readText();
       if (text.replace(/\s/g, "").length < 40) {
-        throw new Error("Este PDF não tem texto (provavelmente é escaneado). Use a leitura com IA.");
+        throw new Error(aiNeedsText ? "Este PDF não tem texto (provavelmente é escaneado). Não dá para ler automaticamente: preencha a ficha à mão." : "Este PDF não tem texto (provavelmente é escaneado). Use a leitura com IA.");
       }
       const data = parseLaudoText(text);
       if (!Object.keys(data.fields).length) throw new Error("A leitura rápida não reconheceu nenhum campo neste documento. Tente a leitura com IA.");
@@ -143,9 +158,15 @@ export function LaudoReader({
   async function aiRead() {
     setBusy("ia");
     setError("");
+    setNotice("");
     try {
       let res: Response;
-      if (selected === UPLOAD) {
+      if (aiNeedsText) {
+        // IA configurada recebe só o texto: o navegador extrai e envia.
+        const text = await readText();
+        if (text.replace(/\s/g, "").length < 40) throw new Error("Este PDF não tem texto (provavelmente é escaneado). A IA configurada só lê PDF com texto.");
+        res = await fetch("/api/laudos/extrair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, name: sourceName }) });
+      } else if (selected === UPLOAD) {
         const form = new FormData();
         form.append("file", file!);
         res = await fetch("/api/laudos/extrair", { method: "POST", body: form });
@@ -155,6 +176,7 @@ export function LaudoReader({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Falha na leitura com IA.");
       if (!Object.keys(data.fields || {}).length) throw new Error("A IA não encontrou dados do vaso neste documento.");
+      if (data.truncated) setNotice("O documento é muito longo: a IA leu só a primeira parte do texto. Confira os campos que faltarem.");
       showResult("ia", data as LaudoExtraction);
     } catch (e) {
       setError((e as Error).message || "Falha na leitura com IA.");
@@ -245,8 +267,8 @@ export function LaudoReader({
               <button
                 type="button"
                 onClick={aiRead}
-                disabled={!canRead || busy !== null || aiAvailable === false}
-                title={aiAvailable === false ? "Leitura com IA ainda não configurada no servidor." : "A IA lê o documento inteiro, inclusive PDF escaneado. Leva de 20 s a 1 min."}
+                disabled={!canRead || busy !== null || aiAvailable === false || (aiNeedsText && !quickPossible)}
+                title={aiAvailable === false ? "Leitura com IA ainda não configurada no servidor." : aiNeedsText ? "A IA lê o texto do PDF (não lê PDF escaneado nem imagem). Leva alguns segundos." : "A IA lê o documento inteiro, inclusive PDF escaneado. Leva de 20 s a 1 min."}
                 className="inline-flex min-h-11 items-center gap-2 rounded-lg bg-navy px-4 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50"
               >
                 {busy === "ia" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} Leitura com IA
@@ -255,6 +277,7 @@ export function LaudoReader({
           </div>
           {busy === "ia" && <p className="text-sm text-slate-600">Lendo {sourceName} com IA... isso pode levar até 1 minuto.</p>}
           {aiAvailable === false && <p className="text-xs text-slate-500">Leitura com IA indisponível: falta configurar a chave da IA no servidor.</p>}
+          {notice && <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">{notice}</p>}
           {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700" role="alert">{error}</p>}
 
           {result && (
