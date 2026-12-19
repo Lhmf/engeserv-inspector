@@ -5,6 +5,7 @@ import * as z from "zod/v4";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { LAUDO_FIELD_KEYS, type LaudoExtraction } from "@/lib/laudo-extract";
+import { extractWithNvidia, NvidiaError, NVIDIA_MAX_TEXT_CHARS } from "@/lib/laudo-ai-nvidia";
 
 /**
  * Leitura de laudo/prontuário antigo com IA: recebe um documento da biblioteca
@@ -70,17 +71,43 @@ function isImageType(t: string): t is ImageType {
   return (IMAGE_TYPES as readonly string[]).includes(t);
 }
 
+/** Qual IA está configurada: Claude (lê o PDF inteiro) ou NVIDIA (só texto). */
+function provider(): "claude" | "nvidia" | null {
+  if (process.env.ANTHROPIC_API_KEY) return "claude";
+  if (process.env.NVIDIA_API_KEY) return "nvidia";
+  return null;
+}
+
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  return NextResponse.json({ ai: Boolean(process.env.ANTHROPIC_API_KEY) });
+  const p = provider();
+  // needsText: o navegador extrai o texto do PDF e envia só o texto.
+  return NextResponse.json({ ai: Boolean(p), provider: p, needsText: p === "nvidia", maxTextChars: NVIDIA_MAX_TEXT_CHARS });
 }
 
 export async function POST(req: NextRequest) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "Leitura com IA não configurada (falta a chave ANTHROPIC_API_KEY no servidor)." }, { status: 503 });
+  const p = provider();
+  if (!p) {
+    return NextResponse.json({ error: "Leitura com IA não configurada (falta a chave da IA no servidor)." }, { status: 503 });
+  }
+
+  if (p === "nvidia") {
+    const body = await req.json().catch(() => null);
+    const text = typeof body?.text === "string" ? body.text : "";
+    if (text.replace(/\s/g, "").length < 40) {
+      return NextResponse.json({ error: "Este PDF não tem texto (provavelmente é escaneado). A IA configurada só lê PDF com texto." }, { status: 400 });
+    }
+    try {
+      const result = await extractWithNvidia(text, String(body?.name || "documento"), SYSTEM);
+      return NextResponse.json({ ...result, truncated: text.length > NVIDIA_MAX_TEXT_CHARS });
+    } catch (error) {
+      if (error instanceof NvidiaError) return NextResponse.json({ error: error.message }, { status: error.status });
+      console.error("[LAUDO_NVIDIA_ERROR]", error);
+      return NextResponse.json({ error: "Falha na leitura com IA. Tente de novo." }, { status: 502 });
+    }
   }
 
   let bytes: ArrayBuffer;
