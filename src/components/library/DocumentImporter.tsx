@@ -13,10 +13,12 @@ import {
   guessSiteId,
   isAllowedLibraryFile,
   isJunkFile,
+  isPdfName,
   LIBRARY_MAX_BYTES,
   safeStorageName,
 } from "@/lib/document-library";
 import type { LibraryDocument, LibraryOption } from "./types";
+import { autoRegisterFromLaudo, compactTag, type AiInfo } from "@/lib/laudo-auto-register";
 
 type Row = {
   key: string;
@@ -32,6 +34,8 @@ type Row = {
   status: "pendente" | "enviando" | "ok" | "erro";
   progress: number;
   error?: string;
+  /** Cadastro automático do vaso a partir do laudo. */
+  auto?: { state: "lendo" | "ok" | "aviso"; message: string };
 };
 
 const inputClass = "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-navy focus:outline-none";
@@ -82,6 +86,11 @@ export function DocumentImporter({
   const [rows, setRows] = useState<Row[]>([]);
   const [dragging, setDragging] = useState(false);
   const [visibleToClient, setVisibleToClient] = useState(false);
+  const [autoRegister, setAutoRegister] = useState(true);
+  const [ai, setAi] = useState<AiInfo>({ available: false, needsText: false });
+  // TAG → vaso do cliente; uma fila garante que dois laudos do mesmo vaso não criem dois vasos.
+  const tagsRef = useRef(new Map<string, { id: string; tag: string }>());
+  const queueRef = useRef<Promise<unknown>>(Promise.resolve());
   const [running, setRunning] = useState(false);
   const [direct, setDirect] = useState<boolean | null>(null);
   const filesRef = useRef<HTMLInputElement>(null);
@@ -89,6 +98,17 @@ export function DocumentImporter({
 
   const equipments = useMemo(() => equipmentsByClient[clientId] || [], [equipmentsByClient, clientId]);
   const sites = useMemo(() => sitesByClient[clientId] || [], [sitesByClient, clientId]);
+
+  useEffect(() => {
+    tagsRef.current = new Map(equipments.map((e) => [compactTag(e.tag), e]));
+  }, [equipments]);
+
+  useEffect(() => {
+    fetch("/api/laudos/extrair")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setAi({ available: Boolean(d.ai), needsText: Boolean(d.needsText) }))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!clientId) return;
@@ -205,7 +225,22 @@ export function DocumentImporter({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Falha ao registrar o documento.");
       update(row.key, { status: "ok", progress: 100 });
-      onUploaded(data.document);
+      let document = data.document;
+      if (autoRegister && ["LAUDO", "PRONTUARIO"].includes(row.type) && isPdfName(row.file.name)) {
+        update(row.key, { auto: { state: "lendo", message: "Lendo o laudo..." } });
+        const run = queueRef.current.then(() =>
+          autoRegisterFromLaudo({ clientId, file: row.file, doc: data.document, ai, tags: tagsRef.current }),
+        );
+        queueRef.current = run.catch(() => undefined);
+        try {
+          const result = await run;
+          if (result.document) document = result.document;
+          update(row.key, { auto: { state: result.state, message: result.message } });
+        } catch {
+          update(row.key, { auto: { state: "aviso", message: "Não foi possível cadastrar o vaso automaticamente." } });
+        }
+      }
+      onUploaded(document);
     } catch (error) {
       const message = (error as Error)?.message || "Falha no envio.";
       update(row.key, { status: "erro", error: message.replace(/^Vercel Blob: /, "") });
@@ -377,8 +412,14 @@ export function DocumentImporter({
                               </label>
                             )}
                           </td>
-                          <td className="px-2 py-2 text-xs">
+                          <td className="min-w-[200px] px-2 py-2 text-xs">
                             {r.status === "ok" && <span className="inline-flex items-center gap-1 text-emerald-700"><CheckCircle2 className="h-4 w-4" /> Enviado</span>}
+                            {r.auto && (
+                              <span className={cn("mt-1 flex items-start gap-1", r.auto.state === "ok" ? "text-emerald-700" : r.auto.state === "aviso" ? "text-amber-700" : "text-navy")} title={r.auto.message}>
+                                {r.auto.state === "lendo" && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />}
+                                <span className="line-clamp-3">{r.auto.message}</span>
+                              </span>
+                            )}
                             {r.status === "enviando" && <span className="inline-flex items-center gap-1 text-navy"><Loader2 className="h-4 w-4 animate-spin" /> {r.progress}%</span>}
                             {r.status === "pendente" && <span className="text-slate-400">{r.include ? "Na fila" : "Não enviar"}</span>}
                             {r.status === "erro" && (
@@ -405,6 +446,10 @@ export function DocumentImporter({
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 p-4">
+          <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700" title="Para cada laudo ou prontuário em PDF: lê a TAG e os dados, cadastra o vaso (ou completa os campos vazios do vaso que já existe) e liga o documento a ele.">
+            <input type="checkbox" checked={autoRegister} onChange={(e) => setAutoRegister(e.target.checked)} disabled={running} />
+            Cadastrar vasos pelos laudos{ai.available ? " (com IA)" : ""}
+          </label>
           <label className="inline-flex items-center gap-2 text-sm font-medium text-slate-700">
             <input type="checkbox" checked={visibleToClient} onChange={(e) => setVisibleToClient(e.target.checked)} disabled={running} />
             Deixar visível no portal do cliente
