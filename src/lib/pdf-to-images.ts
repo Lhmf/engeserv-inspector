@@ -65,3 +65,31 @@ export async function pdfToImages(
   }
   return pages;
 }
+
+/**
+ * Texto de um PDF (para a leitura rápida de laudos antigos). Junta os trechos
+ * de cada página em linhas. PDF escaneado (só imagem) devolve texto vazio.
+ */
+export async function pdfToText(data: ArrayBuffer, maxPages = 80): Promise<{ text: string; pages: number }> {
+  const pdfjs = await loadPdfJs();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(data) }).promise;
+  const lines: string[] = [];
+  const total = Math.min(doc.numPages, maxPages);
+  for (let i = 1; i <= total; i++) {
+    const page = await doc.getPage(i);
+    const content = await page.getTextContent();
+    let line = "";
+    for (const item of content.items as Array<{ str?: string; hasEOL?: boolean }>) {
+      if (typeof item.str !== "string") continue;
+      line += (line && !line.endsWith(" ") && item.str && !item.str.startsWith(" ") ? " " : "") + item.str;
+      if (item.hasEOL) {
+        lines.push(line.trim());
+        line = "";
+      }
+    }
+    if (line.trim()) lines.push(line.trim());
+    page.cleanup?.();
+  }
+  await doc.destroy?.();
+  return { text: lines.filter(Boolean).join("\n"), pages: doc.numPages };
+}

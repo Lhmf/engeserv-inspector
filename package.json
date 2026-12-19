@@ -16,6 +16,7 @@
     "migrate:deploy": "prisma migrate deploy"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@hookform/resolvers": "^5.4.0",
     "@prisma/client": "5.19.1",
     "@sparticuz/chromium": "^153.0.0",
