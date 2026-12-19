@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronDown,
@@ -13,6 +14,8 @@ import {
   FileSpreadsheet,
   FileText,
   FolderOpen,
+  FilePlus2,
+  FileSearch,
   Globe,
   LayoutGrid,
   List,
@@ -465,6 +468,16 @@ export function DocumentLibrary({
                             <div className="flex shrink-0 items-center">
                               <button onClick={() => setPreviewId(d.id)} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy" title="Visualizar" aria-label="Visualizar"><Eye className="h-4 w-4" /></button>
                               <a href={downloadUrl(d.url)} download={d.originalName} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy" title="Baixar" aria-label="Baixar"><Download className="h-4 w-4" /></a>
+                              {["LAUDO", "PRONTUARIO"].includes(d.type) && (isPdfName(d.originalName) || isImageName(d.originalName)) && (
+                                <Link
+                                  href={d.equipment ? `/equipamentos/${d.equipment.id}/editar?doc=${d.id}` : `/equipamentos/novo?cliente=${d.clientId}&doc=${d.id}`}
+                                  className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy"
+                                  title={d.equipment ? `Completar a ficha do ${d.equipment.tag} com os dados deste documento` : "Cadastrar um vaso com os dados deste documento"}
+                                  aria-label={d.equipment ? "Completar ficha do vaso com este documento" : "Cadastrar vaso com este documento"}
+                                >
+                                  {d.equipment ? <FileSearch className="h-4 w-4" /> : <FilePlus2 className="h-4 w-4" />}
+                                </Link>
+                              )}
                               <button onClick={() => toggleVisible(d)} className={cn("inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg hover:bg-slate-100", d.visibleToClient ? "text-sky-600" : "text-slate-300 hover:text-slate-500")} title={d.visibleToClient ? "Visível no portal do cliente (clique para ocultar)" : "Oculto no portal do cliente (clique para mostrar)"} aria-label={d.visibleToClient ? "Ocultar do portal do cliente" : "Mostrar no portal do cliente"} aria-pressed={d.visibleToClient}><Globe className="h-4 w-4" /></button>
                               <button onClick={() => setEditing(d)} className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-navy" title="Editar classificação" aria-label="Editar"><Pencil className="h-4 w-4" /></button>
                               {canDelete && (

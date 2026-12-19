@@ -12,6 +12,7 @@ import { ChevronDown, ChevronUp, Gauge, Loader2, Save } from "lucide-react";
 import { ReportFieldGroupEditor } from "@/components/report/ReportFieldGroupEditor";
 import { EQUIPMENT_DEVICE_GROUPS, sanitizeDeviceFields } from "@/modules/report/templates/nr13/report-fields-2027";
 import { cn } from "@/lib/utils";
+import { LaudoReader, type LaudoSource } from "@/components/equipment/LaudoReader";
 
 type Kind = "text" | "int" | "decimal" | "date" | "select" | "textarea";
 
@@ -145,10 +146,15 @@ export default function EquipmentForm({
   mode,
   equipment,
   clientName,
+  initialClientId,
+  initialDocId,
 }: {
   mode: "create" | "edit";
   equipment?: Record<string, any>;
   clientName?: string;
+  /** Vindo da biblioteca: cliente e laudo já escolhidos para preencher a ficha. */
+  initialClientId?: string;
+  initialDocId?: string;
 }) {
   const router = useRouter();
   const [values, setValues] = useState<Record<string, string>>(() =>
@@ -158,7 +164,8 @@ export default function EquipmentForm({
   const [showCalibration, setShowCalibration] = useState(() =>
     Object.keys(sanitizeDeviceFields(equipment?.deviceData)).some((k) => k.startsWith("cal_") || k.startsWith("erro_"))
   );
-  const [clientId, setClientId] = useState(equipment?.clientId || "");
+  const [clientId, setClientId] = useState(equipment?.clientId || initialClientId || "");
+  const [laudoSource, setLaudoSource] = useState<LaudoSource | null>(null);
   const [clients, setClients] = useState<Array<{ id: string; companyName: string }>>([]);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -200,6 +207,18 @@ export default function EquipmentForm({
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Não foi possível salvar.");
       const id = data.equipamento?.id || equipment?.id;
+      // Liga o laudo lido ao vaso e grava as datas lidas, se o documento não tinha.
+      if (id && laudoSource?.docId && (laudoSource.linkEquipment || laudoSource.fillDate || laudoSource.fillValidUntil)) {
+        await fetch(`/api/clientes/${clientId}/documents/${laudoSource.docId}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            ...(laudoSource.linkEquipment ? { equipmentId: id } : {}),
+            ...(laudoSource.fillDate ? { documentDate: laudoSource.laudoDate } : {}),
+            ...(laudoSource.fillValidUntil ? { validUntil: laudoSource.nextInspectionDate } : {}),
+          }),
+        }).catch(() => {});
+      }
       router.push(id ? `/equipamentos/${id}` : "/equipamentos");
       router.refresh();
     } catch (err: any) {
@@ -240,6 +259,19 @@ export default function EquipmentForm({
           <p className="text-sm text-slate-700">{clientName}</p>
         )}
       </section>
+
+      <LaudoReader
+        clientId={clientId}
+        equipmentId={equipment?.id}
+        initialDocId={initialDocId}
+        values={values}
+        toFormValue={(key, value) => {
+          const field = ALL_FIELDS.find((f) => f.key === key);
+          return field ? toFormValue(field, value) : String(value ?? "");
+        }}
+        onApply={(patch) => setValues((prev) => ({ ...prev, ...patch }))}
+        onSource={setLaudoSource}
+      />
 
       {BLOCKS.map((block) => (
         <section key={block.title} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">

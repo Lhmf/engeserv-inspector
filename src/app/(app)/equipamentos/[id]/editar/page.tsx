@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import EquipmentForm from "../../EquipmentForm";
 
-export default async function EditarEquipamentoPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditarEquipamentoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: { doc?: string } }) {
   const session = await getSession();
   if (!session) return null;
 
@@ -20,6 +20,7 @@ export default async function EditarEquipamentoPage({ params }: { params: Promis
       mode="edit"
       clientName={client.companyName}
       equipment={JSON.parse(JSON.stringify(data))}
+      initialDocId={searchParams.doc}
     />
   );
 }
