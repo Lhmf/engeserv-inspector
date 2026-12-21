@@ -147,12 +147,14 @@ export async function r2Diagnose(origin: string): Promise<R2Check[]> {
     InvalidAccessKeyId: "o R2_ACCESS_KEY_ID não existe (confira se copiou o Access Key ID do token)",
     NoSuchBucket: "o bucket do R2_BUCKET não existe nessa conta",
     AccessDenied: "o token não tem permissão de escrita nesse bucket (use Object Read & Write)",
-    Unauthorized: "chave ou segredo inválidos",
+    Unauthorized: "o R2 não reconhece esse par de chave e segredo (crie um token novo e copie os dois da mesma tela)",
   };
   checks.push({
     step: "Gravar no bucket com as chaves",
     ok: put.ok,
-    detail: put.ok ? "ok" : `R2 respondeu ${put.status} ${code}${hint[code] ? `: ${hint[code]}` : ""}`,
+    detail: put.ok
+      ? "ok"
+      : `R2 respondeu ${put.status} ${code}${hint[code] ? `: ${hint[code]}` : ""}${putBody.match(/<Message>([^<]+)<\/Message>/)?.[1] ? ` (mensagem do R2: "${putBody.match(/<Message>([^<]+)<\/Message>/)![1]}")` : ""}. Chave usada termina em …${(process.env.R2_ACCESS_KEY_ID || "").trim().slice(-4)}.`,
   });
   if (!put.ok) return checks;
 
