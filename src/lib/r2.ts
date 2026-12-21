@@ -38,6 +38,9 @@ export function r2ConfigProblem(): string | null {
   if (!/^[a-f0-9]{32}$/i.test(v("R2_ACCESS_KEY_ID"))) {
     problems.push(`R2_ACCESS_KEY_ID deve ser o "Access Key ID" do token (32 caracteres de 0-9 e a-f); o valor salvo tem ${keyLen}`);
   }
+  if (v("R2_ACCESS_KEY_ID").toLowerCase() === accountId().toLowerCase()) {
+    problems.push("R2_ACCESS_KEY_ID está igual ao Account ID; cole o \"Access Key ID\" do token (é outro código de 32 caracteres)");
+  }
   if (!/^[a-f0-9]{64}$/i.test(v("R2_SECRET_ACCESS_KEY"))) {
     problems.push(`R2_SECRET_ACCESS_KEY deve ser o "Secret Access Key" do token (64 caracteres de 0-9 e a-f), não o "Token value"; o valor salvo tem ${secretLen}`);
   }
