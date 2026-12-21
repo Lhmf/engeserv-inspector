@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { upload as blobUpload } from "@vercel/blob/client";
-import { CheckCircle2, FolderUp, Loader2, RotateCcw, Trash2, Upload, X, XCircle } from "lucide-react";
+import { CheckCircle2, ChevronDown, Filter, FolderUp, Loader2, RotateCcw, Trash2, Upload, X, XCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DOCUMENT_TYPES,
@@ -92,6 +92,16 @@ export function DocumentImporter({
   const tagsRef = useRef(new Map<string, { id: string; tag: string }>());
   const queueRef = useRef<Promise<unknown>>(Promise.resolve());
   const [running, setRunning] = useState(false);
+  const [typeMenu, setTypeMenu] = useState(false);
+  const typeMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!typeMenu) return;
+    const close = (e: MouseEvent) => { if (!typeMenuRef.current?.contains(e.target as Node)) setTypeMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setTypeMenu(false); };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
+  }, [typeMenu]);
   const [direct, setDirect] = useState<boolean | null>(null);
   const filesRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
@@ -176,6 +186,15 @@ export function DocumentImporter({
 
   function update(key: string, patch: Partial<Row>) {
     setRows((current) => current.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }
+
+  /** Marca para envio só os arquivos dos tipos escolhidos (null = todos). Já existentes ficam de fora. */
+  function onlyTypes(types: string[] | null) {
+    setRows((current) => current.map((r) => (r.status === "ok" || r.status === "enviando" ? r : { ...r, include: (types === null || types.includes(r.type)) && !r.duplicate })));
+  }
+  function toggleType(type: string) {
+    const on = rows.some((r) => r.type === type && r.include && r.status !== "ok");
+    setRows((current) => current.map((r) => (r.type !== type || r.status === "ok" || r.status === "enviando" ? r : { ...r, include: !on && !r.duplicate })));
   }
 
   function applyAll(patch: Partial<Row>) {
@@ -335,6 +354,49 @@ export function DocumentImporter({
           {rows.length > 0 && (
             <>
               <div className="flex flex-wrap items-end gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
+                <div className="relative" ref={typeMenuRef}>
+                  <button
+                    type="button"
+                    onClick={() => setTypeMenu((v) => !v)}
+                    disabled={running}
+                    aria-expanded={typeMenu}
+                    className="inline-flex items-center gap-2 rounded-md border border-navy/30 bg-white px-3 py-1.5 text-sm font-medium text-navy shadow-sm hover:bg-navy/5 disabled:opacity-50"
+                  >
+                    <Filter className="h-4 w-4" /> Enviar apenas...
+                    <ChevronDown className={cn("h-4 w-4 transition", typeMenu && "rotate-180")} />
+                  </button>
+                  {typeMenu && (
+                    <div className="absolute left-0 top-full z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl ring-1 ring-black/5" role="menu">
+                      <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Quais tipos enviar</p>
+                      <div className="mb-1 flex gap-1.5 px-1">
+                        <button type="button" onClick={() => onlyTypes(null)} className="flex-1 rounded-md bg-navy px-2 py-1.5 text-xs font-semibold text-white hover:bg-navy/90">Tudo</button>
+                        <button type="button" onClick={() => onlyTypes(["LAUDO"])} className="flex-1 rounded-md bg-blue-50 px-2 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100">Só laudos</button>
+                        <button type="button" onClick={() => onlyTypes([])} className="flex-1 rounded-md bg-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">Nenhum</button>
+                      </div>
+                      <ul className="max-h-64 overflow-y-auto">
+                        {DOCUMENT_TYPES.map((t) => {
+                          const pending = rows.filter((r) => r.type === t.value && r.status !== "ok");
+                          if (!pending.length) return null;
+                          const marked = pending.filter((r) => r.include).length;
+                          const bytes = pending.filter((r) => r.include).reduce((sum, r) => sum + r.file.size, 0);
+                          return (
+                            <li key={t.value}>
+                              <label className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-slate-50">
+                                <input type="checkbox" checked={marked > 0} ref={(el) => { if (el) el.indeterminate = marked > 0 && marked < pending.filter((r) => !r.duplicate).length; }} onChange={() => toggleType(t.value)} />
+                                <span className={cn("rounded px-1.5 py-0.5 text-xs font-semibold", t.color)}>{t.label}</span>
+                                <span className="ml-auto whitespace-nowrap text-xs tabular-nums text-slate-500">
+                                  {marked > 0 && <span className="text-slate-400">{formatBytes(bytes)} · </span>}
+                                  {marked}/{pending.length}
+                                </span>
+                              </label>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                      <p className="border-t border-slate-100 px-2 pt-2 text-[11px] leading-snug text-slate-500">Arquivos que já estão na biblioteca ficam de fora. Você ainda pode marcar ou desmarcar um a um na lista.</p>
+                    </div>
+                  )}
+                </div>
                 <span className="font-medium text-slate-700">Aplicar aos selecionados:</span>
                 <select className={cn(inputClass, "w-auto")} defaultValue="" onChange={(e) => { if (e.target.value) applyAll({ type: e.target.value }); e.target.value = ""; }} disabled={running}>
                   <option value="">Tipo...</option>
