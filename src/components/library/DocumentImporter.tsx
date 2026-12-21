@@ -215,6 +215,11 @@ export function DocumentImporter({
   function onlyTypes(types: string[] | null) {
     setRows((current) => current.map((r) => (r.status === "ok" || r.status === "enviando" ? r : { ...r, include: (types === null || types.includes(r.type)) && !r.duplicate })));
   }
+  const isPdfRow = (r: Row) => /\.pdf$/i.test(r.file.name) || r.file.type === "application/pdf";
+  /** Só PDFs: todos os PDFs (all=true) ou tira os não-PDF do que já está marcado. */
+  function onlyPdf(all: boolean) {
+    setRows((current) => current.map((r) => (r.status === "ok" || r.status === "enviando" ? r : { ...r, include: (all ? true : r.include) && isPdfRow(r) && !r.duplicate })));
+  }
   function toggleType(type: string) {
     const on = rows.some((r) => r.type === type && r.include && r.status !== "ok");
     setRows((current) => current.map((r) => (r.type !== type || r.status === "ok" || r.status === "enviando" ? r : { ...r, include: !on && !r.duplicate })));
@@ -392,13 +397,17 @@ export function DocumentImporter({
                     <ChevronDown className={cn("h-4 w-4 transition", typeMenu && "rotate-180")} />
                   </button>
                   {typeMenu && (
-                    <div className="absolute left-0 top-full z-30 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl ring-1 ring-black/5" role="menu">
+                    <div className="absolute left-0 top-full z-30 mt-2 w-80 rounded-xl border border-slate-200 bg-white p-2 shadow-2xl ring-1 ring-black/5" role="menu">
                       <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Quais tipos enviar</p>
                       <div className="mb-1 flex gap-1.5 px-1">
                         <button type="button" onClick={() => onlyTypes(null)} className="flex-1 rounded-md bg-navy px-2 py-1.5 text-xs font-semibold text-white hover:bg-navy/90">Tudo</button>
                         <button type="button" onClick={() => onlyTypes(["LAUDO"])} className="flex-1 rounded-md bg-blue-50 px-2 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100">Só laudos</button>
+                        <button type="button" onClick={() => onlyPdf(true)} className="flex-1 rounded-md bg-rose-50 px-2 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100">Só PDF</button>
                         <button type="button" onClick={() => onlyTypes([])} className="flex-1 rounded-md bg-slate-100 px-2 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-200">Nenhum</button>
                       </div>
+                      <button type="button" onClick={() => onlyPdf(false)} className="mb-1 w-full rounded-md px-2 py-1 text-left text-xs font-medium text-rose-700 hover:bg-rose-50">
+                        Tirar os que não são PDF ({rows.filter((r) => r.include && r.status !== "ok" && !isPdfRow(r)).length}) dos marcados
+                      </button>
                       <ul className="max-h-64 overflow-y-auto">
                         {DOCUMENT_TYPES.map((t) => {
                           const pending = rows.filter((r) => r.type === t.value && r.status !== "ok");

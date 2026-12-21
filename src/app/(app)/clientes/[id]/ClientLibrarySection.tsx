@@ -35,6 +35,7 @@ export function ClientLibrarySection({
   sites,
   canDeleteAny,
   currentUserId,
+  isAdmin,
 }: {
   clientId: string;
   counts: Record<string, number>;
@@ -43,6 +44,7 @@ export function ClientLibrarySection({
   sites: Array<{ id: string; name: string }>;
   canDeleteAny: boolean;
   currentUserId: string;
+  isAdmin: boolean;
 }) {
   const [documents, setDocuments] = useState<LibraryDocument[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -75,6 +77,8 @@ export function ClientLibrarySection({
         canDeleteAny={canDeleteAny}
         currentUserId={currentUserId}
         onChanged={load}
+        isAdmin={isAdmin}
+        initialType={counts.LAUDO ? "LAUDO" : undefined}
       />
     );
   }

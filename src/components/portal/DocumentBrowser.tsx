@@ -2,11 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Download, ExternalLink, FileImage, FileSpreadsheet, FileText, FolderOpen, Search, ShieldCheck } from "lucide-react";
+import { Download, ExternalLink, FileImage, FileSpreadsheet, FileText, FolderOpen, LayoutList, Layers, Search, ShieldCheck } from "lucide-react";
 import type { PortalDocument } from "@/lib/portal-data";
 import { DOCUMENT_TYPE_COLOR, DOCUMENT_TYPE_LABEL, DOCUMENT_TYPES } from "@/lib/document-library";
 import { cn } from "@/lib/utils";
 import { EmptyState, formatBytes, formatDate } from "./kit";
+import { downloadUrl } from "./download-set";
+import { EquipmentFolders } from "./EquipmentFolders";
 
 type Report = { id: string; number: string; equipment: { id: string; tag: string } | null; inspectionDate: string | null; expiresAt: string | null };
 
@@ -21,17 +23,21 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
   const [type, setType] = useState(DOCUMENT_TYPES.some((t) => t.value === initialType) ? initialType! : "");
   const [query, setQuery] = useState("");
   const [equipment, setEquipment] = useState("");
+  const [view, setView] = useState<"vasos" | "lista">(initialType ? "lista" : "vasos");
 
   const types = useMemo(() => DOCUMENT_TYPES.filter((t) => documents.some((d) => d.type === t.value)), [documents]);
   const equipments = useMemo(
-    () => Array.from(new Map(documents.filter((d) => d.equipment).map((d) => [d.equipment!.id, d.equipment!.tag])).entries()).sort((a, b) => a[1].localeCompare(b[1])),
+    () =>
+      Array.from(new Map(documents.flatMap((d) => [...(d.equipment ? [d.equipment] : []), ...d.linkedEquipments]).map((e) => [e.id, e.tag])).entries()).sort((a, b) =>
+        a[1].localeCompare(b[1], "pt-BR", { numeric: true }),
+      ),
     [documents],
   );
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
     return documents
       .filter((d) => !type || d.type === type)
-      .filter((d) => !equipment || d.equipment?.id === equipment)
+      .filter((d) => !equipment || d.equipment?.id === equipment || d.linkedEquipments.some((e) => e.id === equipment))
       .filter((d) => !q || [d.name, d.equipment?.tag, d.site, DOCUMENT_TYPE_LABEL[d.type]].some((v) => v?.toLowerCase().includes(q)));
   }, [documents, type, equipment, query]);
   const showReports = (!type || type === "LAUDO") && !query && reports.filter((r) => !equipment || r.equipment?.id === equipment).length > 0;
@@ -65,6 +71,24 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
         )}
       </div>
 
+      <div className="mt-3 inline-flex rounded-xl bg-white p-1 ring-1 ring-slate-200" role="tablist" aria-label="Organização">
+        {([["vasos", "Por equipamento", Layers], ["lista", "Todos os arquivos", LayoutList]] as const).map(([v, label, Icon]) => (
+          <button
+            key={v}
+            role="tab"
+            aria-selected={view === v}
+            onClick={() => setView(v)}
+            className={cn("inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition", view === v ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}
+          >
+            <Icon className="h-4 w-4" aria-hidden="true" /> {label}
+          </button>
+        ))}
+      </div>
+
+      {view === "vasos" ? (
+        <EquipmentFolders documents={documents} query={query} equipment={equipment} />
+      ) : (
+      <>
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Tipo de documento">
         {[{ value: "", label: "Todos" }, ...types].map((t) => {
           const active = type === t.value;
@@ -130,6 +154,7 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
                   <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-500">
                     <span className={cn("rounded-md px-1.5 py-0.5 font-semibold", DOCUMENT_TYPE_COLOR[d.type] || "bg-slate-100 text-slate-700")}>{DOCUMENT_TYPE_LABEL[d.type] || d.type}</span>
                     {d.equipment && <span className="font-medium text-slate-700">{d.equipment.tag}</span>}
+                    {d.linkedEquipments.length > 0 && <span className="rounded-md bg-violet-50 px-1.5 py-0.5 font-medium text-violet-700">ART de frota · {d.linkedEquipments.length + (d.equipment ? 1 : 0)} vasos</span>}
                     <span>{formatDate(d.documentDate || d.createdAt)}</span>
                     {d.type === "LAUDO" && d.validUntil && <span>vence {formatDate(d.validUntil)}</span>}
                     <span>{formatBytes(d.sizeBytes)}</span>
@@ -139,7 +164,7 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
                   <a href={d.url} target="_blank" rel="noreferrer" className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-800" aria-label={`Abrir ${d.name}`}>
                     <ExternalLink className="h-4 w-4" />
                   </a>
-                  <a href={d.url} download={d.name} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-800" aria-label={`Baixar ${d.name}`}>
+                  <a href={downloadUrl(d.id)} className="flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-800" aria-label={`Baixar ${d.name}`}>
                     <Download className="h-4 w-4" />
                   </a>
                 </div>
@@ -149,6 +174,8 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
         </AnimatePresence>
       </motion.ul>
       {!list.length && <p className="mt-8 text-center text-sm text-slate-500">Nenhum documento com esses filtros.</p>}
+      </>
+      )}
     </div>
   );
 }

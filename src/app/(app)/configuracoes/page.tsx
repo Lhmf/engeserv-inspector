@@ -2,6 +2,7 @@ import { getSession, canApproveInspection } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 import { StorageMigration } from "@/components/settings/StorageMigration";
+import { LibraryTrash } from "@/components/settings/LibraryTrash";
 
 export default async function ConfiguracoesPage() {
   const session = await getSession();
@@ -20,6 +21,7 @@ export default async function ConfiguracoesPage() {
         <p className="text-sm text-slate-500">Biblioteca de textos padrão para geração de laudos</p>
       </div>
 
+      {session?.role === "ADMIN_MASTER" && <LibraryTrash />}
       {session?.role === "ADMIN_MASTER" && <StorageMigration />}
 
       {isAdminOrGestor && (

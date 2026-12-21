@@ -12,6 +12,8 @@ export type LibraryDocument = {
   documentDate: string | null;
   validUntil: string | null;
   visibleToClient: boolean;
+  /** ART de frota: outros vasos cobertos. */
+  linkedEquipmentIds?: string[];
   folder: string | null;
   notes: string | null;
   uploadedById: string;

@@ -98,6 +98,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
         sites={client.sites.map((s) => ({ id: s.id, name: s.name }))}
         canDeleteAny={session?.role === "ADMIN_MASTER" || session?.role === "GESTOR"}
         currentUserId={session?.userId || ""}
+        isAdmin={session?.role === "ADMIN_MASTER"}
       />
       <ClientLocationPanel
         clientId={client.id}

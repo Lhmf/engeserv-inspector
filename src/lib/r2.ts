@@ -122,6 +122,16 @@ export async function r2PresignPut(key: string, expiresSeconds = 3600): Promise<
   return signed.url;
 }
 
+/** URL assinada de leitura que força o download com o nome original do arquivo. */
+export async function r2PresignDownload(key: string, filename: string, expiresSeconds = 600): Promise<string> {
+  const url = new URL(objectUrl(key));
+  url.searchParams.set("X-Amz-Expires", String(expiresSeconds));
+  const ascii = filename.normalize("NFD").replace(/[^\x20-\x7e]/g, "").replace(/["\\]/g, "") || "arquivo";
+  url.searchParams.set("response-content-disposition", `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(filename)}`);
+  const signed = await aws().sign(url.toString(), { method: "GET", aws: { signQuery: true } });
+  return signed.url;
+}
+
 /** Sufixo aleatório para não sobrescrever arquivos com o mesmo nome. */
 export function randomSuffix() {
   return Math.random().toString(36).slice(2, 10);

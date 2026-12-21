@@ -25,6 +25,7 @@
     "bcryptjs": "^2.4.3",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
+    "fflate": "^0.8.4",
     "framer-motion": "^11.18.2",
     "jose": "^5.9.3",
     "leaflet": "^1.9.4",
