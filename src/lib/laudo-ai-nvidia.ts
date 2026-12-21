@@ -117,108 +117,182 @@ function normalize(raw: Record<string, unknown>): LaudoExtraction {
   return { fields, laudoDate: iso(raw.laudoDate), nextInspectionDate: iso(raw.nextInspectionDate) };
 }
 
+/** Texto enviado à IA: o começo do laudo (onde ficam os dados do vaso) e os trechos com as palavras-chave. */
+export const NVIDIA_SEND_CHARS = 28_000;
+const KEYWORDS = /(PMTA|press[aã]o|TAG|identifica|fabricante|ano de fabrica|n[uú]mero de s[eé]rie|c[oó]digo de projeto|temperatura|volume|di[aâ]metro|comprimento|espessura|material|tampo|fluido|classe|grupo de potencial|categoria|ART\b|teste hidrost|pr[oó]xima inspe|data da inspe|emiss[aã]o)/i;
+export function selectRelevantText(text: string, limit = NVIDIA_SEND_CHARS): string {
+  if (text.length <= limit) return text;
+  const head = text.slice(0, Math.floor(limit * 0.55));
+  const lines = text.slice(head.length).split(/\n+/);
+  const picked: string[] = [];
+  let size = head.length;
+  for (let i = 0; i < lines.length && size < limit; i++) {
+    if (!KEYWORDS.test(lines[i])) continue;
+    const chunk = lines.slice(Math.max(0, i - 1), i + 2).join("\n").trim();
+    if (!chunk || picked.includes(chunk)) continue;
+    picked.push(chunk);
+    size += chunk.length + 5;
+  }
+  return `${head}\n[...]\n${picked.join("\n[...]\n")}`.slice(0, limit);
+}
+
+type Attempt = { status: number; body: string; content?: string };
+
 export async function extractWithNvidia(text: string, name: string, system: string): Promise<LaudoExtraction> {
   const key = process.env.NVIDIA_API_KEY;
   if (!key) throw new NvidiaError("Leitura com IA não configurada.", 503);
   const base = {
     temperature: 0,
-    max_tokens: 8192,
+    max_tokens: 4096,
+    stream: true,
+    // Pede para não "pensar" antes de responder (cada modelo entende um destes).
+    chat_template_kwargs: { thinking: false, enable_thinking: false },
     messages: [
-      { role: "system", content: `${system}\n\n${JSON_SHAPE}` },
-      { role: "user", content: `Arquivo: ${name}\n\nTexto do documento:\n"""\n${text.slice(0, NVIDIA_MAX_TEXT_CHARS)}\n"""` },
+      { role: "system", content: `/no_think\n${system}\n\n${JSON_SHAPE}\nResponda direto, sem raciocínio.` },
+      { role: "user", content: `Arquivo: ${name}\n\nTexto do documento:\n"""\n${selectRelevantText(text)}\n"""` },
     ],
   };
 
   const startedAt = Date.now();
-  const BUDGET_MS = 240_000; // a rota tem 300 s; sobra tempo para responder
-  type Attempt = { status: number; body: string };
-  const call = async (payload: object): Promise<Attempt> => {
+  const BUDGET_MS = 250_000; // a rota tem 300 s
+  const FIRST_TOKEN_MS = 30_000; // modelo que não começa a responder nisso está na fila: desiste
+  const PARALLEL = 3;
+
+  /** Chama um modelo com streaming; junta o texto da resposta. */
+  const callOnce = async (model: string, payload: object, outer: AbortSignal): Promise<Attempt> => {
+    const ctrl = new AbortController();
+    const abort = () => ctrl.abort();
+    outer.addEventListener("abort", abort);
+    let firstTimer: ReturnType<typeof setTimeout> | undefined;
     const left = BUDGET_MS - (Date.now() - startedAt);
-    if (left < 5_000) return { status: 504, body: "timeout" };
+    const totalTimer = setTimeout(abort, Math.max(1_000, left));
     try {
+      firstTimer = setTimeout(abort, FIRST_TOKEN_MS);
       const r = await fetch(ENDPOINT, {
         method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(Math.min(75_000, left)),
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "text/event-stream" },
+        body: JSON.stringify({ ...payload, model }),
+        signal: ctrl.signal,
       });
-      return { status: r.status, body: await r.text().catch(() => "") };
+      if (!r.ok || !r.body) {
+        clearTimeout(firstTimer);
+        return { status: r.status, body: await r.text().catch(() => "") };
+      }
+      const reader = r.body.getReader();
+      const dec = new TextDecoder();
+      let buf = "";
+      let content = "";
+      let reasoning = "";
+      let gotToken = false;
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, { stream: true });
+        const lines = buf.split("\n");
+        buf = lines.pop() || "";
+        for (const line of lines) {
+          const t = line.trim();
+          if (!t.startsWith("data:")) continue;
+          const data = t.slice(5).trim();
+          if (data === "[DONE]") continue;
+          try {
+            const delta = JSON.parse(data)?.choices?.[0]?.delta;
+            if (typeof delta?.content === "string") content += delta.content;
+            if (typeof delta?.reasoning_content === "string") reasoning += delta.reasoning_content;
+            if (!gotToken && (delta?.content || delta?.reasoning_content)) {
+              gotToken = true;
+              clearTimeout(firstTimer);
+            }
+          } catch {
+            /* linha incompleta */
+          }
+        }
+      }
+      clearTimeout(firstTimer);
+      return { status: 200, body: "", content: content.includes("{") ? content : reasoning || content };
     } catch {
-      return { status: 504, body: "timeout" };
+      return { status: 504, body: outer.aborted ? "cancelado" : "sem resposta a tempo" };
+    } finally {
+      clearTimeout(firstTimer);
+      clearTimeout(totalTimer);
+      outer.removeEventListener("abort", abort);
     }
   };
-  // Modelo fora do ar: aposentado (404/410), "DEGRADED"/indisponível (400 com
-  // essa mensagem), erro do servidor (5xx) ou sem resposta: tenta o próximo.
+
+  // Modelo fora do ar: aposentado (404/410), "DEGRADED"/indisponível, erro do servidor (5xx) ou sem resposta.
   const unavailable = (a: Attempt) =>
     a.status === 404 || a.status === 410 || a.status >= 500 ||
     (a.status === 400 && /degraded|cannot be invoked|not found|no longer|unknown model|does not exist|not available|deprecated/i.test(a.body));
-  // Pede JSON puro; se o modelo não aceitar response_format, tenta sem.
-  const callModel = async (model: string) => {
-    const a = await call({ ...base, model, response_format: { type: "json_object" } });
-    return (a.status === 400 || a.status === 422) && !unavailable(a) ? call({ ...base, model }) : a;
+
+  /** Tenta um modelo; devolve os dados ou o motivo da falha. */
+  const tryModel = async (model: string, outer: AbortSignal): Promise<{ model: string; out?: LaudoExtraction; fail?: Attempt }> => {
+    let a = await callOnce(model, { ...base, response_format: { type: "json_object" } }, outer);
+    // Parâmetro não aceito (response_format/chat_template_kwargs): tenta o pedido simples.
+    if ((a.status === 400 || a.status === 422) && !unavailable(a)) {
+      const { chat_template_kwargs: _drop, ...plain } = base;
+      a = await callOnce(model, plain, outer);
+    }
+    if (a.status === 200) {
+      try {
+        if (!a.content || !a.content.includes("{")) throw new Error("vazio");
+        return { model, out: normalize(pickJson(a.content)) };
+      } catch {
+        return { model, fail: { status: 502, body: `sem JSON: ${(a.content || "").slice(0, 120)}` } };
+      }
+    }
+    return { model, fail: a };
   };
 
   const tried = new Set<string>(deadModels);
   const queue = [workingModel, process.env.NVIDIA_MODEL, ...PREFERRED_MODELS].filter((m): m is string => Boolean(m));
-  let res: Attempt | null = null;
   let listed = false;
-  let attempts = 0;
-  while (attempts < 25 && Date.now() - startedAt < BUDGET_MS) {
-    const model = queue.find((m) => !tried.has(m));
-    if (!model) {
+  let lastFail: Attempt | null = null;
+  let rounds = 0;
+  while (Date.now() - startedAt < BUDGET_MS - 10_000 && rounds < 6) {
+    let batch = [...new Set(queue.filter((m) => !tried.has(m)))].slice(0, PARALLEL);
+    if (!batch.length) {
       if (listed) break;
       listed = true;
       queue.push(...(await availableChatModels(key)));
       continue;
     }
-    tried.add(model);
-    attempts++;
-    res = await callModel(model);
-    if (!unavailable(res)) {
-      if (res.status >= 200 && res.status < 300) {
-        workingModel = model;
-        if (res.body) {
-          // resposta boa, mas sem JSON utilizável: tenta outro modelo
-          const content = (() => {
-            try {
-              const msg = JSON.parse(res.body)?.choices?.[0]?.message;
-              const c = typeof msg?.content === "string" ? msg.content : "";
-              // Modelos que "pensam" às vezes põem a resposta em reasoning_content.
-              return c.includes("{") ? c : typeof msg?.reasoning_content === "string" ? msg.reasoning_content : c;
-            } catch {
-              return null;
-            }
-          })();
-          if (typeof content === "string" && content.includes("{")) {
-            try {
-              const out = normalize(pickJson(content));
-              console.log("[LAUDO_NVIDIA_OK]", model, attempts, "tentativa(s)");
-              return out;
-            } catch {
-              console.warn("[LAUDO_NVIDIA_BAD_JSON]", model);
-              workingModel = null;
-              continue;
-            }
+    rounds++;
+    batch.forEach((m) => tried.add(m));
+    // Vários modelos ao mesmo tempo: vale a primeira resposta boa.
+    const ctrl = new AbortController();
+    const winner = await new Promise<{ model: string; out: LaudoExtraction } | null>((resolve) => {
+      let pending = batch.length;
+      for (const model of batch) {
+        tryModel(model, ctrl.signal).then((r) => {
+          if (r.out) {
+            ctrl.abort();
+            resolve({ model: r.model, out: r.out });
+            return;
           }
-          console.warn("[LAUDO_NVIDIA_EMPTY]", model, res.body.slice(0, 200));
-          workingModel = null;
-          continue;
-        }
+          if (r.fail && !ctrl.signal.aborted) {
+            lastFail = r.fail;
+            console.warn("[LAUDO_NVIDIA_MODEL_UNAVAILABLE]", model, r.fail.status, r.fail.body.slice(0, 160));
+            if (r.fail.status === 404 || r.fail.status === 410 || (r.fail.status === 400 && unavailable(r.fail))) deadModels.add(model);
+            if (workingModel === model) workingModel = null;
+          }
+          if (--pending === 0) resolve(null);
+        });
       }
-      break;
+    });
+    if (winner) {
+      workingModel = winner.model;
+      console.log("[LAUDO_NVIDIA_OK]", winner.model, Math.round((Date.now() - startedAt) / 1000), "s");
+      return winner.out;
     }
-    console.warn("[LAUDO_NVIDIA_MODEL_UNAVAILABLE]", model, res.status, res.body.slice(0, 160));
-    if (res.status === 404 || res.status === 410 || res.status === 400) deadModels.add(model);
-    if (workingModel === model) workingModel = null;
-  }
-  if (!res || unavailable(res) || (res.status >= 200 && res.status < 300)) {
-    console.error("[LAUDO_NVIDIA_NONE]", attempts, "tentativas", Math.round((Date.now() - startedAt) / 1000), "s", res?.status, res?.body.slice(0, 200));
-    throw new NvidiaError("Nenhum modelo de IA da NVIDIA respondeu agora. Tente de novo em alguns minutos.", 503);
+    const f = lastFail as Attempt | null;
+    if (f && (f.status === 401 || f.status === 403 || f.status === 402 || f.status === 429)) break;
+    batch = [];
   }
 
-  if (res.status === 401 || res.status === 403) throw new NvidiaError("Chave da IA (NVIDIA) inválida ou sem acesso a este modelo.", 503);
-  if (res.status === 429) throw new NvidiaError("Limite gratuito da IA atingido. Espere um minuto e tente de novo.", 429);
-  if (res.status === 402) throw new NvidiaError("Os créditos gratuitos da IA (NVIDIA) acabaram.", 503);
-  console.error("[LAUDO_NVIDIA_ERROR]", res.status, res.body.slice(0, 500));
-  throw new NvidiaError("Falha na leitura com IA. Tente de novo.", 502);
+  const f = lastFail as Attempt | null;
+  console.error("[LAUDO_NVIDIA_NONE]", tried.size, "modelos", Math.round((Date.now() - startedAt) / 1000), "s", f?.status, f?.body.slice(0, 200));
+  if (f?.status === 401 || f?.status === 403) throw new NvidiaError("Chave da IA (NVIDIA) inválida ou sem acesso a estes modelos.", 503);
+  if (f?.status === 429) throw new NvidiaError("Limite gratuito da IA atingido. Espere um minuto e tente de novo.", 429);
+  if (f?.status === 402) throw new NvidiaError("Os créditos gratuitos da IA (NVIDIA) acabaram.", 503);
+  throw new NvidiaError("A IA da NVIDIA está lenta ou fora do ar agora. Tente de novo em alguns minutos, ou use a leitura rápida.", 503);
 }
