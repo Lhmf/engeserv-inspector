@@ -12,15 +12,15 @@ const ENDPOINT = process.env.NVIDIA_API_URL || "https://integrate.api.nvidia.com
 const MODELS_ENDPOINT = ENDPOINT.replace(/\/chat\/completions$/, "/models");
 /** Ordem de preferência; a NVIDIA aposenta modelos, então há reservas. */
 const PREFERRED_MODELS = [
-  "openai/gpt-oss-120b",
-  "nvidia/llama-3.3-nemotron-super-49b-v1.5",
-  "qwen/qwen3-235b-a22b",
-  "meta/llama-4-maverick-17b-128e-instruct",
-  "qwen/qwen3-next-80b-a3b-instruct",
-  "mistralai/mistral-medium-3-instruct",
-  "deepseek-ai/deepseek-v3.1",
-  "meta/llama-3.1-70b-instruct",
-  "meta/llama-3.3-70b-instruct",
+  // Catálogo da NVIDIA em dez/2026 (os rápidos primeiro).
+  "qwen/qwen4-35b-a3b",
+  "z-ai/glm-5.3-flash",
+  "minimaxai/minimax-m3.1-flash",
+  "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "moonshotai/kimi-k3.1-pro",
+  "nvidia/nemotron-3-ultra-550b-a55b",
+  "stepfun-ai/step-5-preview",
+  "google/gemma-3-12b-it",
 ];
 /** Último modelo que respondeu (vale enquanto a função estiver quente). */
 let workingModel: string | null = null;
@@ -33,10 +33,11 @@ async function availableChatModels(key: string): Promise<string[]> {
   if (!res?.ok) return [];
   const data = await res.json().catch(() => null);
   const ids: string[] = Array.isArray(data?.data) ? data.data.map((m: { id?: unknown }) => String(m.id || "")) : [];
-  const good = /(llama|qwen|mistral|deepseek|nemotron|gemma|gpt-oss)/i;
-  const bad = /(embed|rerank|guard|reward|vision|vl\b|coder|safety|parse|retriev|clip|-vl-|ocr|audio|translate)/i;
-  const chat = ids.filter((id) => good.test(id) && !bad.test(id) && !/(-base\b|tiny|-1b|-3b|nano)/i.test(id));
-  return chat.sort((a, b) => Number(/70b|maverick|80b|v3|super|ultra|120b/i.test(b)) - Number(/70b|maverick|80b|v3|super|ultra|120b/i.test(a)));
+  // Qualquer modelo de texto; tira os que não conversam (embeddings, guardas, visão, etc.).
+  const bad = /(embed|rerank|guard|safety|reward|retriev|clip|vlm|-vl-|\bvl\b|ocr|audio|translate|video|detector|calibration|decider|decision|gliner|pii|starcoder|coder|cosmos|omni|-base\b|tiny|-1b|-3b|-4b|nano|bolt)/i;
+  const chat = ids.filter((id) => id && !bad.test(id));
+  const fast = /(flash|lightning|a3b|mini|small|12b|8b)/i;
+  return chat.sort((x, y) => Number(fast.test(y)) - Number(fast.test(x)));
 }
 /** ~40 mil tokens de texto: cabe no modelo e no limite gratuito. */
 export const NVIDIA_MAX_TEXT_CHARS = 120_000;
@@ -121,7 +122,7 @@ export async function extractWithNvidia(text: string, name: string, system: stri
   if (!key) throw new NvidiaError("Leitura com IA não configurada.", 503);
   const base = {
     temperature: 0,
-    max_tokens: 2048,
+    max_tokens: 8192,
     messages: [
       { role: "system", content: `${system}\n\n${JSON_SHAPE}` },
       { role: "user", content: `Arquivo: ${name}\n\nTexto do documento:\n"""\n${text.slice(0, NVIDIA_MAX_TEXT_CHARS)}\n"""` },
@@ -139,7 +140,7 @@ export async function extractWithNvidia(text: string, name: string, system: stri
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(Math.min(90_000, left)),
+        signal: AbortSignal.timeout(Math.min(75_000, left)),
       });
       return { status: r.status, body: await r.text().catch(() => "") };
     } catch {
@@ -178,17 +179,28 @@ export async function extractWithNvidia(text: string, name: string, system: stri
         workingModel = model;
         if (res.body) {
           // resposta boa, mas sem JSON utilizável: tenta outro modelo
-          const content = (() => { try { return JSON.parse(res.body)?.choices?.[0]?.message?.content; } catch { return null; } })();
+          const content = (() => {
+            try {
+              const msg = JSON.parse(res.body)?.choices?.[0]?.message;
+              const c = typeof msg?.content === "string" ? msg.content : "";
+              // Modelos que "pensam" às vezes põem a resposta em reasoning_content.
+              return c.includes("{") ? c : typeof msg?.reasoning_content === "string" ? msg.reasoning_content : c;
+            } catch {
+              return null;
+            }
+          })();
           if (typeof content === "string" && content.includes("{")) {
             try {
-              return normalize(pickJson(content));
+              const out = normalize(pickJson(content));
+              console.log("[LAUDO_NVIDIA_OK]", model, attempts, "tentativa(s)");
+              return out;
             } catch {
               console.warn("[LAUDO_NVIDIA_BAD_JSON]", model);
               workingModel = null;
               continue;
             }
           }
-          console.warn("[LAUDO_NVIDIA_EMPTY]", model);
+          console.warn("[LAUDO_NVIDIA_EMPTY]", model, res.body.slice(0, 200));
           workingModel = null;
           continue;
         }
@@ -200,6 +212,7 @@ export async function extractWithNvidia(text: string, name: string, system: stri
     if (workingModel === model) workingModel = null;
   }
   if (!res || unavailable(res) || (res.status >= 200 && res.status < 300)) {
+    console.error("[LAUDO_NVIDIA_NONE]", attempts, "tentativas", Math.round((Date.now() - startedAt) / 1000), "s", res?.status, res?.body.slice(0, 200));
     throw new NvidiaError("Nenhum modelo de IA da NVIDIA respondeu agora. Tente de novo em alguns minutos.", 503);
   }
 
