@@ -20,11 +20,17 @@ export function r2Configured(): boolean {
 }
 
 /** Confere se as variáveis do R2 têm o formato certo; devolve o problema em português ou null. */
+/** Account ID: aceita o código ou o endereço da API S3 (https://<id>.r2.cloudflarestorage.com). */
+function accountId() {
+  const raw = (process.env.R2_ACCOUNT_ID || "").trim();
+  return raw.match(/([a-f0-9]{32})\.r2\.cloudflarestorage\.com/i)?.[1] ?? raw;
+}
+
 export function r2ConfigProblem(): string | null {
   if (!r2Configured()) return null;
   const v = (k: string) => (process.env[k] || "").trim();
   const problems: string[] = [];
-  if (!process.env.R2_ENDPOINT && !/^[a-f0-9]{32}$/i.test(v("R2_ACCOUNT_ID"))) {
+  if (!process.env.R2_ENDPOINT && !/^[a-f0-9]{32}$/i.test(accountId())) {
     problems.push("R2_ACCOUNT_ID deve ser o código de 32 letras/números da conta (página do R2 → Account Details → Account ID)");
   }
   if (!/^[A-Za-z0-9]{20,}$/.test(v("R2_ACCESS_KEY_ID"))) {
@@ -64,7 +70,7 @@ function encodeKey(key: string) {
 }
 
 function objectUrl(key: string) {
-  const endpoint = process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID!.trim()}.r2.cloudflarestorage.com`;
+  const endpoint = process.env.R2_ENDPOINT || `https://${accountId()}.r2.cloudflarestorage.com`;
   return `${endpoint.replace(/\/+$/, "")}/${process.env.R2_BUCKET!.trim()}/${encodeKey(key)}`;
 }
 
