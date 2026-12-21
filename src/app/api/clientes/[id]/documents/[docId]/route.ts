@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { del } from "@vercel/blob";
+import { r2Configured, r2Delete, r2KeyFromUrl } from "@/lib/r2";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DOCUMENT_TYPE_VALUES, type DocumentTypeValue } from "@/lib/document-library";
@@ -69,7 +70,10 @@ export async function DELETE(_: NextRequest, { params }: Params) {
   const allowed = session.role === "ADMIN_MASTER" || session.role === "GESTOR" || doc.uploadedById === session.userId;
   if (!allowed) return NextResponse.json({ error: "Só gestor, administrador ou quem enviou pode excluir." }, { status: 403 });
   await prisma.clientDocument.delete({ where: { id: doc.id } });
-  if (process.env.BLOB_READ_WRITE_TOKEN && /^https:\/\//.test(doc.url)) {
+  const r2Key = r2Configured() ? r2KeyFromUrl(doc.url) : null;
+  if (r2Key) {
+    await r2Delete(r2Key).catch(() => undefined);
+  } else if (process.env.BLOB_READ_WRITE_TOKEN && /\.blob\.vercel-storage\.com\//.test(doc.url)) {
     await del(doc.url).catch(() => undefined);
   }
   return NextResponse.json({ ok: true });

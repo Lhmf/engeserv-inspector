@@ -38,6 +38,28 @@ type Row = {
   auto?: { state: "lendo" | "ok" | "aviso"; message: string };
 };
 
+
+/** Envio direto ao Cloudflare R2: pede a URL assinada ao app e envia o arquivo com progresso. */
+async function r2Upload(clientId: string, pathname: string, file: File, onProgress: (percentage: number) => void): Promise<{ url: string }> {
+  const res = await fetch(`/api/clientes/${clientId}/documents/upload`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ pathname, size: file.size }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.uploadUrl) throw new Error(data.error || "Falha ao autorizar o envio.");
+  await new Promise<void>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("PUT", data.uploadUrl);
+    xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(Math.round((e.loaded / e.total) * 100)); };
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`O armazenamento recusou o arquivo (${xhr.status}).`)));
+    xhr.onerror = () => reject(new Error("Falha de rede no envio (confira o CORS do bucket R2)."));
+    xhr.send(file);
+  });
+  return { url: data.url };
+}
+
 const inputClass = "w-full rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm focus:border-navy focus:outline-none";
 
 /** Lê os arquivos de uma pasta arrastada (inclui subpastas). */
@@ -103,6 +125,7 @@ export function DocumentImporter({
     return () => { document.removeEventListener("mousedown", close); document.removeEventListener("keydown", esc); };
   }, [typeMenu]);
   const [direct, setDirect] = useState<boolean | null>(null);
+  const [storageMode, setStorageMode] = useState<"r2" | "blob">("blob");
   const filesRef = useRef<HTMLInputElement>(null);
   const folderRef = useRef<HTMLInputElement>(null);
 
@@ -124,7 +147,7 @@ export function DocumentImporter({
     if (!clientId) return;
     fetch(`/api/clientes/${clientId}/documents/upload`)
       .then((r) => r.json())
-      .then((d) => setDirect(!!d.direct))
+      .then((d) => { setDirect(!!d.direct); setStorageMode(d.mode === "r2" ? "r2" : "blob"); })
       .catch(() => setDirect(false));
   }, [clientId]);
 
@@ -217,13 +240,16 @@ export function DocumentImporter({
       let res: Response;
       if (direct) {
         const pathname = `engeserv/clients/${clientId}/library/${safeStorageName(row.file.name)}`;
-        const blob = await blobUpload(pathname, row.file, {
-          access: "public",
-          handleUploadUrl: `/api/clientes/${clientId}/documents/upload`,
-          multipart: row.file.size > 8 * 1024 * 1024,
-          contentType: row.file.type || undefined,
-          onUploadProgress: ({ percentage }) => update(row.key, { progress: Math.round(percentage) }),
-        });
+        const blob =
+          storageMode === "r2"
+            ? await r2Upload(clientId, pathname, row.file, (percentage) => update(row.key, { progress: percentage }))
+            : await blobUpload(pathname, row.file, {
+                access: "public",
+                handleUploadUrl: `/api/clientes/${clientId}/documents/upload`,
+                multipart: row.file.size > 8 * 1024 * 1024,
+                contentType: row.file.type || undefined,
+                onUploadProgress: ({ percentage }) => update(row.key, { progress: Math.round(percentage) }),
+              });
         res = await fetch(`/api/clientes/${clientId}/documents`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

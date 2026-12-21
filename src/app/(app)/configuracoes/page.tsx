@@ -1,6 +1,7 @@
 import { getSession, canApproveInspection } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
+import { StorageMigration } from "@/components/settings/StorageMigration";
 
 export default async function ConfiguracoesPage() {
   const session = await getSession();
@@ -18,6 +19,8 @@ export default async function ConfiguracoesPage() {
         <h1 className="text-xl font-bold text-slate-800">Configurações</h1>
         <p className="text-sm text-slate-500">Biblioteca de textos padrão para geração de laudos</p>
       </div>
+
+      {session?.role === "ADMIN_MASTER" && <StorageMigration />}
 
       {isAdminOrGestor && (
         <div className="rounded-lg border border-slate-200 bg-white p-4">
