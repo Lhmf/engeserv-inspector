@@ -97,6 +97,7 @@ export function DocumentLibrary({
   initialEquipmentId,
   initialClientId,
   title = "Biblioteca de documentos",
+  onChanged,
 }: {
   documents: LibraryDocument[];
   clientId?: string;
@@ -108,8 +109,11 @@ export function DocumentLibrary({
   initialEquipmentId?: string;
   initialClientId?: string;
   title?: string;
+  /** Chamado depois de importar/alterar em lote (quem carrega sob demanda recarrega a lista). */
+  onChanged?: () => void;
 }) {
-  const router = useRouter();
+  const routerNav = useRouter();
+  const router = { refresh: () => { routerNav.refresh(); onChanged?.(); } };
   const global = !clientId;
   const [documents, setDocuments] = useState(initialDocuments);
   useEffect(() => setDocuments(initialDocuments), [initialDocuments]);
@@ -122,7 +126,7 @@ export function DocumentLibrary({
   const [siteFilter, setSiteFilter] = useState("");
   const [yearFilter, setYearFilter] = useState("");
   const [groupBy, setGroupBy] = useState<GroupBy>(global ? "cliente" : "tipo");
-  const [limit, setLimit] = useState(200);
+  const [limit, setLimit] = useState(80);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const [importing, setImporting] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
@@ -574,7 +578,7 @@ export function DocumentLibrary({
               );
             })}
             {filtered.length > limit && (
-              <button onClick={() => setLimit((l) => l + 300)} className="w-full rounded-lg border border-slate-200 py-2 text-sm font-medium text-navy hover:bg-slate-50">
+              <button onClick={() => setLimit((l) => l + 150)} className="w-full rounded-lg border border-slate-200 py-2 text-sm font-medium text-navy hover:bg-slate-50">
                 Mostrar mais ({filtered.length - limit} restantes)
               </button>
             )}
