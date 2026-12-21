@@ -1,3 +1,5 @@
+import { CLIENT_LOGO_PREFIX } from "@/lib/client-logo";
+import { LIBRARY_DOCUMENT_INCLUDE, toLibraryDocument } from "@/lib/library-serialize";
 import { NextRequest, NextResponse } from "next/server";
 import { head } from "@vercel/blob";
 import { r2Configured, r2Head, r2KeyFromUrl, storageConfigured } from "@/lib/r2";
@@ -11,11 +13,11 @@ export const maxDuration = 60;
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   if (!await getSession()) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
   const documents = await prisma.clientDocument.findMany({
-    where: { clientId: params.id },
-    include: { site: { select: { id: true, name: true } }, equipment: { select: { id: true, tag: true } }, uploadedBy: { select: { name: true } } },
+    where: { clientId: params.id, NOT: { originalName: { startsWith: CLIENT_LOGO_PREFIX } } },
+    include: LIBRARY_DOCUMENT_INCLUDE,
     orderBy: { createdAt: "desc" },
   });
-  return NextResponse.json({ documents });
+  return NextResponse.json({ documents: documents.map(toLibraryDocument) });
 }
 
 type Meta = {
