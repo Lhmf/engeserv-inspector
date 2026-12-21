@@ -12,6 +12,7 @@ type DbDocument = {
   documentDate: Date | null;
   validUntil: Date | null;
   visibleToClient: boolean;
+  linkedEquipmentIds?: string[];
   folder: string | null;
   notes: string | null;
   uploadedById: string;
@@ -35,6 +36,7 @@ export function toLibraryDocument(d: DbDocument): LibraryDocument {
     documentDate: d.documentDate ? d.documentDate.toISOString() : null,
     validUntil: d.validUntil ? d.validUntil.toISOString() : null,
     visibleToClient: d.visibleToClient,
+    linkedEquipmentIds: d.linkedEquipmentIds || [],
     folder: d.folder,
     notes: d.notes,
     uploadedById: d.uploadedById,

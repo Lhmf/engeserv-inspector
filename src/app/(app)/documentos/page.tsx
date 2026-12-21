@@ -48,6 +48,7 @@ export default async function BibliotecaPage({ searchParams }: { searchParams: {
         sitesByClient={sitesByClient}
         canDeleteAny={session?.role === "ADMIN_MASTER" || session?.role === "GESTOR"}
         currentUserId={session?.userId || ""}
+        isAdmin={session?.role === "ADMIN_MASTER"}
         initialClientId={initialClientId}
         initialEquipmentId={initialEquipmentId ? searchParams.equipamento : undefined}
       />

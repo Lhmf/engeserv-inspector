@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { del } from "@vercel/blob";
-import { r2Configured, r2Delete, r2KeyFromUrl } from "@/lib/r2";
+import { moveToTrash } from "@/lib/library-trash";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { DOCUMENT_TYPE_VALUES, type DocumentTypeValue } from "@/lib/document-library";
@@ -49,6 +48,13 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       ? new Date(`${body.validUntil}T12:00:00Z`)
       : null;
   }
+  if (Array.isArray(body.linkedEquipmentIds)) {
+    const wanted = Array.from(new Set(body.linkedEquipmentIds.filter((v: unknown): v is string => typeof v === "string"))).slice(0, 500) as string[];
+    const valid = wanted.length
+      ? await prisma.equipment.findMany({ where: { id: { in: wanted }, clientId: params.id }, select: { id: true } })
+      : [];
+    data.linkedEquipmentIds = valid.map((e) => e.id);
+  }
   if (body.visibleToClient !== undefined) data.visibleToClient = body.visibleToClient === true;
   if (body.notes !== undefined) data.notes = typeof body.notes === "string" && body.notes.trim() ? body.notes.trim().slice(0, 2000) : null;
   if (body.folder !== undefined) data.folder = typeof body.folder === "string" && body.folder.trim() ? body.folder.trim().slice(0, 300) : null;
@@ -61,7 +67,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   return NextResponse.json({ document });
 }
 
-/** Exclui o documento e o arquivo guardado. Gestor/admin ou quem enviou. */
+/** Move o documento para a lixeira. Gestor/admin ou quem enviou. */
 export async function DELETE(_: NextRequest, { params }: Params) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
@@ -69,12 +75,7 @@ export async function DELETE(_: NextRequest, { params }: Params) {
   if (!doc) return NextResponse.json({ error: "Documento não encontrado." }, { status: 404 });
   const allowed = session.role === "ADMIN_MASTER" || session.role === "GESTOR" || doc.uploadedById === session.userId;
   if (!allowed) return NextResponse.json({ error: "Só gestor, administrador ou quem enviou pode excluir." }, { status: 403 });
-  await prisma.clientDocument.delete({ where: { id: doc.id } });
-  const r2Key = r2Configured() ? r2KeyFromUrl(doc.url) : null;
-  if (r2Key) {
-    await r2Delete(r2Key).catch(() => undefined);
-  } else if (process.env.BLOB_READ_WRITE_TOKEN && /\.blob\.vercel-storage\.com\//.test(doc.url)) {
-    await del(doc.url).catch(() => undefined);
-  }
+  // Vai para a lixeira (Configurações → Lixeira): dá para restaurar ou apagar de vez.
+  await moveToTrash([doc.id], session);
   return NextResponse.json({ ok: true });
 }

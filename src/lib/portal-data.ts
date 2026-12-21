@@ -164,6 +164,8 @@ export type PortalDocument = {
   mimeType: string;
   sizeBytes: number;
   equipment: { id: string; tag: string } | null;
+  /** ART de frota: outros vasos cobertos pelo mesmo documento. */
+  linkedEquipments: { id: string; tag: string }[];
   site: string | null;
   documentDate: string | null;
   validUntil: string | null;
@@ -172,11 +174,20 @@ export type PortalDocument = {
 
 export async function getPortalDocuments(clientId: string, opts: { equipmentId?: string; take?: number } = {}): Promise<PortalDocument[]> {
   const docs = await prisma.clientDocument.findMany({
-    where: { ...visibleDocs(clientId), ...(opts.equipmentId ? { equipmentId: opts.equipmentId } : {}) },
+    where: {
+      ...visibleDocs(clientId),
+      ...(opts.equipmentId ? { OR: [{ equipmentId: opts.equipmentId }, { linkedEquipmentIds: { has: opts.equipmentId } }] } : {}),
+    },
     include: { site: { select: { name: true } }, equipment: { select: { id: true, tag: true } } },
     orderBy: [{ documentDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     take: opts.take,
   });
+  const linkedIds = Array.from(new Set(docs.flatMap((d) => d.linkedEquipmentIds || [])));
+  const tags = new Map(
+    linkedIds.length
+      ? (await prisma.equipment.findMany({ where: { id: { in: linkedIds }, clientId, active: true }, select: { id: true, tag: true } })).map((e) => [e.id, e.tag])
+      : [],
+  );
   return docs.map((d) => ({
     id: d.id,
     type: d.type,
@@ -185,6 +196,7 @@ export async function getPortalDocuments(clientId: string, opts: { equipmentId?:
     mimeType: d.mimeType,
     sizeBytes: d.sizeBytes,
     equipment: d.equipment,
+    linkedEquipments: (d.linkedEquipmentIds || []).filter((id) => tags.has(id) && id !== d.equipment?.id).map((id) => ({ id, tag: tags.get(id)! })),
     site: d.site?.name ?? null,
     documentDate: iso(d.documentDate),
     validUntil: iso(d.validUntil),

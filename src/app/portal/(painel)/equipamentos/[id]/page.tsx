@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { ArrowLeft, CalendarCheck2, ClipboardCheck, ExternalLink, FileText, History, MapPin, ShieldCheck } from "lucide-react";
+import { ArrowLeft, CalendarCheck2, Download, ClipboardCheck, ExternalLink, FileText, History, MapPin, ShieldCheck } from "lucide-react";
 import { getPortalSession } from "@/portal/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
 import { getPortalAppReports, getPortalDocuments, getPortalEquipments, getPortalRecommendations } from "@/lib/portal-data";
@@ -184,11 +184,14 @@ export default async function PortalEquipamento({ params }: { params: { id: stri
             {documents.length ? (
               <ul className="mt-4 divide-y divide-slate-100">
                 {documents.map((d) => (
-                  <li key={d.id}>
-                    <a href={d.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-slate-50">
+                  <li key={d.id} className="flex items-center gap-1">
+                    <a href={d.url} target="_blank" rel="noreferrer" className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2 py-2.5 transition hover:bg-slate-50">
                       <span className="rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600">{DOCUMENT_TYPE_LABEL[d.type] || d.type}</span>
                       <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{d.name}</span>
-                      <span className="shrink-0 text-xs text-slate-400">{formatDate(d.documentDate || d.createdAt)} · {formatBytes(d.sizeBytes)}</span>
+                      <span className="hidden shrink-0 text-xs text-slate-400 sm:inline">{formatDate(d.documentDate || d.createdAt)} · {formatBytes(d.sizeBytes)}</span>
+                    </a>
+                    <a href={`/api/portal/documentos/${d.id}/download`} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-800" aria-label={`Baixar ${d.name}`} title="Baixar">
+                      <Download className="h-4 w-4" />
                     </a>
                   </li>
                 ))}

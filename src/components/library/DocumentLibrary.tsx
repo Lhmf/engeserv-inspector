@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  CheckSquare,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -39,6 +40,7 @@ import {
   isPdfName,
 } from "@/lib/document-library";
 import { DocumentImporter } from "./DocumentImporter";
+import { PasswordConfirm } from "./PasswordConfirm";
 import type { LibraryDocument, LibraryOption } from "./types";
 
 type GroupBy = "tipo" | "equipamento" | "pasta" | "cliente" | "ano" | "nenhum";
@@ -98,6 +100,8 @@ export function DocumentLibrary({
   initialClientId,
   title = "Biblioteca de documentos",
   onChanged,
+  initialType,
+  isAdmin = false,
 }: {
   documents: LibraryDocument[];
   clientId?: string;
@@ -111,6 +115,10 @@ export function DocumentLibrary({
   title?: string;
   /** Chamado depois de importar/alterar em lote (quem carrega sob demanda recarrega a lista). */
   onChanged?: () => void;
+  /** Tipo mostrado ao abrir (a busca procura em todos). */
+  initialType?: string;
+  /** Administrador: pode selecionar vários e mandar para a lixeira (com senha). */
+  isAdmin?: boolean;
 }) {
   const routerNav = useRouter();
   const router = { refresh: () => { routerNav.refresh(); onChanged?.(); } };
@@ -120,7 +128,13 @@ export function DocumentLibrary({
 
   const [view, setView] = useState<View>("arquivos");
   const [query, setQuery] = useState("");
-  const [typeFilter, setTypeFilter] = useState("");
+  // Com initialType (ex.: LAUDO na página do cliente) a lista abre só com esse tipo;
+  // ao buscar, procura em todos os tipos até o usuário escolher um tipo.
+  const [typeFilterRaw, setTypeFilterRaw] = useState(initialType || "");
+  const [typeTouched, setTypeTouched] = useState(false);
+  const setTypeFilter = (v: string) => { setTypeTouched(true); setTypeFilterRaw(v); };
+  const defaultTypeActive = !!initialType && !typeTouched && typeFilterRaw === initialType;
+  const typeFilter = defaultTypeActive && query.trim() ? "" : typeFilterRaw;
   const [clientFilter, setClientFilter] = useState(initialClientId || "");
   const [equipmentFilter, setEquipmentFilter] = useState(initialEquipmentId || "");
   const [siteFilter, setSiteFilter] = useState("");
@@ -131,6 +145,10 @@ export function DocumentLibrary({
   const [importing, setImporting] = useState(false);
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [editing, setEditing] = useState<LibraryDocument | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmTrash, setConfirmTrash] = useState(false);
+  const toggleSelected = (id: string) => setSelected((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const scopeClient = clientId || clientFilter;
   const equipmentOptions = scopeClient
@@ -215,8 +233,22 @@ export function DocumentLibrary({
     return () => window.removeEventListener("keydown", onKey);
   }, [preview, previewIndex, filtered]);
 
+  async function trashSelected(password: string): Promise<string | null> {
+    const ids = Array.from(selected);
+    const res = await fetch("/api/biblioteca/lixeira", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mover", ids, password }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return data.error || "Não foi possível mover para a lixeira.";
+    const gone = new Set(ids);
+    setDocuments((c) => c.filter((d) => !gone.has(d.id)));
+    setSelected(new Set());
+    setSelecting(false);
+    setConfirmTrash(false);
+    router.refresh();
+    return null;
+  }
+
   async function remove(doc: LibraryDocument) {
-    if (!window.confirm(`Excluir "${doc.originalName}" da biblioteca? O arquivo será apagado.`)) return;
+    if (!window.confirm(`Mover "${doc.originalName}" para a lixeira? O administrador pode restaurar em Configurações → Lixeira.`)) return;
     const res = await fetch(`/api/clientes/${doc.clientId}/documents/${doc.id}`, { method: "DELETE" });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -369,6 +401,14 @@ export function DocumentLibrary({
               {bulk?.running ? `Lendo laudos ${bulk.done}/${bulk.total}…` : `Cadastrar vasos dos laudos (${pendingLaudos.length})`}
             </button>
           )}
+          {isAdmin && scoped.length > 0 && (
+            <button
+              onClick={() => { setSelecting((v) => !v); setSelected(new Set()); setView("arquivos"); }}
+              className={cn("inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold", selecting ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-300 text-slate-700 hover:bg-slate-50")}
+            >
+              <CheckSquare className="h-4 w-4" /> {selecting ? "Cancelar seleção" : "Selecionar"}
+            </button>
+          )}
           <button onClick={() => setImporting(true)} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-navy px-4 py-2 text-sm font-semibold text-white hover:bg-navy/90">
             <Upload className="h-4 w-4" /> Importar documentos
           </button>
@@ -384,6 +424,11 @@ export function DocumentLibrary({
         </div>
       )}
 
+      {defaultTypeActive && !query.trim() && (
+        <p className="mx-5 mt-4 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
+          Mostrando só os laudos. Use a busca para encontrar os demais arquivos, ou toque em um tipo abaixo.
+        </p>
+      )}
       {/* Contadores por tipo (filtro rápido) */}
       <div className="flex flex-wrap gap-2 px-5 pt-4">
         {DOCUMENT_TYPES.filter((t) => typeCounts[t.value]).map((t) => (
@@ -501,6 +546,28 @@ export function DocumentLibrary({
             </div>
           )}
 
+          {selecting && (
+            <div className="sticky top-0 z-20 mx-5 mb-3 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm">
+              <span className="font-semibold text-rose-800">{selected.size} selecionado(s)</span>
+              {filtered.length !== scoped.length && (
+                <button onClick={() => setSelected(new Set(filtered.map((d) => d.id)))} className="font-medium text-navy hover:underline">
+                  Selecionar os {filtered.length} mostrados
+                </button>
+              )}
+              <button onClick={() => setSelected(new Set(scoped.map((d) => d.id)))} className="font-medium text-navy hover:underline">
+                Selecionar toda a biblioteca ({scoped.length})
+              </button>
+              {selected.size > 0 && <button onClick={() => setSelected(new Set())} className="font-medium text-slate-600 hover:underline">Limpar</button>}
+              <button
+                onClick={() => setConfirmTrash(true)}
+                disabled={!selected.size}
+                className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                <Trash2 className="h-4 w-4" /> Mover para a lixeira
+              </button>
+            </div>
+          )}
+
           {/* Lista */}
           <div className="space-y-4 px-5 pb-5">
             {groups.map(([group, docs]) => {
@@ -521,7 +588,10 @@ export function DocumentLibrary({
                       {docs.map((d) => {
                         const canDelete = canDeleteAny || d.uploadedById === currentUserId;
                         return (
-                          <li key={d.id} className="flex items-center gap-3 px-3 py-2.5">
+                          <li key={d.id} className={cn("flex items-center gap-3 px-3 py-2.5", selecting && selected.has(d.id) && "bg-rose-50/60")}>
+                            {selecting && (
+                              <input type="checkbox" checked={selected.has(d.id)} onChange={() => toggleSelected(d.id)} className="h-4 w-4 shrink-0 accent-rose-600" aria-label={`Selecionar ${d.originalName}`} />
+                            )}
                             <button onClick={() => setPreviewId(d.id)} className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50 text-slate-400" aria-label={`Ver ${d.originalName}`}>
                               {isImageName(d.originalName) || d.mimeType.startsWith("image/") ? (
                                 // eslint-disable-next-line @next/next/no-img-element
@@ -538,6 +608,11 @@ export function DocumentLibrary({
                                 <span className={cn("rounded px-1.5 py-0.5 font-medium", DOCUMENT_TYPE_COLOR[d.type])}>{DOCUMENT_TYPE_LABEL[d.type] || d.type}</span>
                                 {global && groupBy !== "cliente" && <span className="font-medium text-slate-600">{d.client?.companyName || clientName(d.clientId)}</span>}
                                 {d.equipment && <span>Equip. <b className="text-slate-700">{d.equipment.tag}</b></span>}
+                                {(d.linkedEquipmentIds?.length || 0) > 0 && (
+                                  <span className="rounded bg-violet-50 px-1.5 py-0.5 font-medium text-violet-700" title="ART de frota: cobre vários vasos">
+                                    ART de frota · {(d.linkedEquipmentIds?.length || 0) + (d.equipment ? 1 : 0)} vasos
+                                  </span>
+                                )}
                                 {d.site && <span>{d.site.name}</span>}
                                 <span title={d.documentDate ? "Data do documento" : "Data do envio"}>{d.documentDate ? fmtDate(d.documentDate) : `enviado ${fmtDate(d.createdAt)}`}</span>
                                 {d.type === "LAUDO" && (
@@ -591,6 +666,15 @@ export function DocumentLibrary({
         </>
       )}
 
+      {confirmTrash && (
+        <PasswordConfirm
+          title={`Mover ${selected.size} documento(s) para a lixeira?`}
+          message={"Eles saem da biblioteca, do portal e de Validades.\nFicam guardados na lixeira (Configurações → Lixeira), onde dá para restaurar ou apagar de vez."}
+          confirmLabel="Mover para a lixeira"
+          onConfirm={trashSelected}
+          onClose={() => setConfirmTrash(false)}
+        />
+      )}
       {importing && (
         <DocumentImporter
           clientId={clientId}
@@ -718,6 +802,7 @@ function EditModal({
     notes: doc.notes || "",
   });
   const [visibleToClient, setVisibleToClient] = useState(doc.visibleToClient);
+  const [linked, setLinked] = useState<string[]>(doc.linkedEquipmentIds || []);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const set = (k: keyof typeof form, v: string) => setForm((f) => ({ ...f, [k]: v }));
@@ -729,7 +814,12 @@ function EditModal({
     const res = await fetch(`/api/clientes/${doc.clientId}/documents/${doc.id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, validUntil: form.type === "LAUDO" ? form.validUntil : "", visibleToClient }),
+      body: JSON.stringify({
+        ...form,
+        validUntil: form.type === "LAUDO" ? form.validUntil : "",
+        visibleToClient,
+        linkedEquipmentIds: form.type === "ART" ? linked.filter((id) => id !== form.equipmentId) : [],
+      }),
     });
     const data = await res.json().catch(() => ({}));
     setSaving(false);
@@ -779,6 +869,20 @@ function EditModal({
               ? `Este laudo entra em Validades do vaso. Vencimento: ${form.validUntil ? "a data informada" : "data do laudo + 12 meses"} (vale o laudo mais recente do vaso).`
               : "Para entrar em Validades, escolha o equipamento e informe a data do laudo ou o vencimento."}
           </p>
+        )}
+        {form.type === "ART" && equipments.length > 1 && (
+          <fieldset className="rounded-lg border border-violet-200 bg-violet-50/50 p-3">
+            <legend className="px-1 text-sm font-medium text-violet-800">ART de frota: outros vasos cobertos por esta ART</legend>
+            <p className="mb-2 text-xs text-violet-700">Marque os vasos do mesmo comboio. A ART aparece no portal junto com o laudo de cada um.</p>
+            <div className="grid max-h-40 grid-cols-2 gap-1 overflow-y-auto sm:grid-cols-3">
+              {equipments.filter((eq) => eq.id !== form.equipmentId).map((eq) => (
+                <label key={eq.id} className="flex items-center gap-1.5 text-sm text-slate-700">
+                  <input type="checkbox" checked={linked.includes(eq.id)} onChange={(e) => setLinked((cur) => (e.target.checked ? [...cur, eq.id] : cur.filter((id) => id !== eq.id)))} />
+                  {eq.tag}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         )}
         <label className="flex items-center gap-2 text-sm font-medium text-slate-700">
           <input type="checkbox" checked={visibleToClient} onChange={(e) => setVisibleToClient(e.target.checked)} />
