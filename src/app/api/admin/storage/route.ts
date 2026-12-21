@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { r2Configured, r2Put } from "@/lib/r2";
+import { r2ConfigProblem, r2Configured, r2Put } from "@/lib/r2";
 
 /**
  * Cópia dos arquivos antigos (Vercel Blob) para o Cloudflare R2.
@@ -31,7 +31,7 @@ async function guard() {
 export async function GET() {
   const denied = await guard();
   if (denied) return denied;
-  return NextResponse.json({ r2: r2Configured(), blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN), pending: await counts() });
+  return NextResponse.json({ r2: r2Configured(), problem: r2ConfigProblem(), blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN), pending: await counts() });
 }
 
 /** Chave no R2 = mesmo caminho que o arquivo tinha no Blob. */
@@ -51,6 +51,8 @@ export async function POST() {
   const denied = await guard();
   if (denied) return denied;
   if (!r2Configured()) return NextResponse.json({ error: "Cloudflare R2 ainda não está configurado na Vercel." }, { status: 503 });
+  const problem = r2ConfigProblem();
+  if (problem) return NextResponse.json({ error: problem }, { status: 503 });
 
   const started = Date.now();
   const failures: string[] = [];
