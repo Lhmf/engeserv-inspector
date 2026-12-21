@@ -33,11 +33,13 @@ export function r2ConfigProblem(): string | null {
   if (!process.env.R2_ENDPOINT && !/^[a-f0-9]{32}$/i.test(accountId())) {
     problems.push("R2_ACCOUNT_ID deve ser o código de 32 letras/números da conta (página do R2 → Account Details → Account ID)");
   }
-  if (!/^[A-Za-z0-9]{20,}$/.test(v("R2_ACCESS_KEY_ID"))) {
-    problems.push("R2_ACCESS_KEY_ID deve ser a chave longa (32 letras/números) mostrada ao criar o token do R2");
+  const keyLen = v("R2_ACCESS_KEY_ID").length;
+  const secretLen = v("R2_SECRET_ACCESS_KEY").length;
+  if (!/^[a-f0-9]{32}$/i.test(v("R2_ACCESS_KEY_ID"))) {
+    problems.push(`R2_ACCESS_KEY_ID deve ser o "Access Key ID" do token (32 caracteres de 0-9 e a-f); o valor salvo tem ${keyLen}`);
   }
-  if (!/^[A-Za-z0-9+/=_-]{30,}$/.test(v("R2_SECRET_ACCESS_KEY"))) {
-    problems.push("R2_SECRET_ACCESS_KEY deve ser o segredo longo (64 letras/números) mostrado ao criar o token do R2");
+  if (!/^[a-f0-9]{64}$/i.test(v("R2_SECRET_ACCESS_KEY"))) {
+    problems.push(`R2_SECRET_ACCESS_KEY deve ser o "Secret Access Key" do token (64 caracteres de 0-9 e a-f), não o "Token value"; o valor salvo tem ${secretLen}`);
   }
   if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(v("R2_BUCKET"))) problems.push("R2_BUCKET deve ser só o nome do bucket, ex.: engeserv-arquivos");
   if (!/^https:\/\/[^\s]+$/.test(v("R2_PUBLIC_URL")) && !process.env.R2_ENDPOINT) {
