@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/auth";
+import { storageConfigured } from "@/lib/r2";
 import { getStorage } from "@/modules/storage";
 import { validatePhotoUpload } from "@/lib/upload-validation";
 
@@ -72,7 +73,7 @@ export async function POST(
     return NextResponse.json({ error: "Sem permissão para adicionar fotos." }, { status: 403 });
   }
 
-  const storage = process.env.BLOB_READ_WRITE_TOKEN ? await getStorage() : null;
+  const storage = storageConfigured() ? await getStorage() : null;
   const createdPhotos = [];
 
   for (let i = 0; i < files.length; i++) {

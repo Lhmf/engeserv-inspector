@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { head } from "@vercel/blob";
+import { r2Configured, r2Head, r2KeyFromUrl, storageConfigured } from "@/lib/r2";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getStorage } from "@/modules/storage";
@@ -66,15 +67,18 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     let url: URL;
     try { url = new URL(String(body.url)); } catch { return NextResponse.json({ error: "Endereço do arquivo inválido." }, { status: 400 }); }
     const pathname = decodeURIComponent(url.pathname.replace(/^\//, ""));
-    if (url.protocol !== "https:" || !url.hostname.endsWith(".blob.vercel-storage.com") || !pathname.startsWith(`engeserv/clients/${client.id}/library/`)) {
-      return NextResponse.json({ error: "Arquivo fora da biblioteca deste cliente." }, { status: 400 });
-    }
     let sizeBytes = Number(body.sizeBytes) || 0;
     let mimeType = String(body.mimeType || "") || "application/octet-stream";
+    const r2Key = r2Configured() ? r2KeyFromUrl(url.toString()) : null;
+    const storedKey = r2Key ?? pathname;
+    if (!storedKey.startsWith(`engeserv/clients/${client.id}/library/`) || (!r2Key && (url.protocol !== "https:" || !url.hostname.endsWith(".blob.vercel-storage.com")))) {
+      return NextResponse.json({ error: "Arquivo fora da biblioteca deste cliente." }, { status: 400 });
+    }
     try {
-      const info = await head(url.toString());
-      sizeBytes = info.size;
-      mimeType = info.contentType || mimeType;
+      const info = r2Key ? await r2Head(r2Key) : await head(url.toString()).then((i) => ({ size: i.size, contentType: i.contentType }));
+      if (!info) throw new Error("não encontrado");
+      sizeBytes = info.size || sizeBytes;
+      if (info.contentType && info.contentType !== "application/octet-stream") mimeType = info.contentType;
     } catch {
       return NextResponse.json({ error: "Arquivo não encontrado no armazenamento." }, { status: 400 });
     }
@@ -85,7 +89,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
         clientId: client.id,
         ...meta.data,
         originalName: String(body.originalName).split("/").pop()!.slice(0, 250),
-        storedName: pathname,
+        storedName: storedKey,
         url: url.toString(),
         mimeType,
         sizeBytes,
@@ -108,7 +112,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   let url: string;
   let storedName: string;
-  if (process.env.BLOB_READ_WRITE_TOKEN) {
+  if (storageConfigured()) {
     const upload = await (await getStorage()).upload(file, `clients/${client.id}/documents/${Date.now()}-${safeStorageName(file.name)}`);
     url = upload.url;
     storedName = upload.pathname;

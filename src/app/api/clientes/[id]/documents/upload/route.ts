@@ -3,6 +3,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isAllowedLibraryFile, LIBRARY_MAX_BYTES } from "@/lib/document-library";
+import { r2Configured, r2PresignPut, r2PublicUrl, randomSuffix } from "@/lib/r2";
 
 /**
  * Gera a autorização para o navegador enviar o arquivo direto ao
@@ -13,11 +14,26 @@ import { isAllowedLibraryFile, LIBRARY_MAX_BYTES } from "@/lib/document-library"
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  if (!process.env.BLOB_READ_WRITE_TOKEN) {
+  if (!r2Configured() && !process.env.BLOB_READ_WRITE_TOKEN) {
     return NextResponse.json({ error: "Armazenamento de documentos não está configurado." }, { status: 503 });
   }
   const client = await prisma.client.findUnique({ where: { id: params.id }, select: { id: true, active: true } });
   if (!client || !client.active) return NextResponse.json({ error: "Cliente não encontrado." }, { status: 404 });
+
+  // Cloudflare R2: devolve uma URL assinada para o navegador enviar direto.
+  if (r2Configured()) {
+    const body = await req.json().catch(() => null);
+    const pathname = String(body?.pathname || "");
+    const size = Number(body?.size) || 0;
+    if (!pathname.startsWith(`engeserv/clients/${client.id}/library/`) || pathname.includes("..")) {
+      return NextResponse.json({ error: "Caminho de arquivo inválido." }, { status: 400 });
+    }
+    if (!isAllowedLibraryFile(pathname)) return NextResponse.json({ error: "Tipo de arquivo não aceito." }, { status: 400 });
+    if (size <= 0 || size > LIBRARY_MAX_BYTES) return NextResponse.json({ error: "Arquivo vazio ou grande demais." }, { status: 400 });
+    const dot = pathname.lastIndexOf(".");
+    const key = dot > pathname.lastIndexOf("/") ? `${pathname.slice(0, dot)}-${randomSuffix()}${pathname.slice(dot)}` : `${pathname}-${randomSuffix()}`;
+    return NextResponse.json({ uploadUrl: await r2PresignPut(key), url: r2PublicUrl(key), key });
+  }
 
   const body = (await req.json()) as HandleUploadBody;
   try {
@@ -48,5 +64,5 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 export async function GET() {
   const session = await getSession();
   if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
-  return NextResponse.json({ direct: !!process.env.BLOB_READ_WRITE_TOKEN });
+  return NextResponse.json({ direct: r2Configured() || !!process.env.BLOB_READ_WRITE_TOKEN, mode: r2Configured() ? "r2" : "blob" });
 }

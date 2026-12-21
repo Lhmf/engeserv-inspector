@@ -18,11 +18,18 @@ let _instance: StorageService | null = null;
 
 export async function getStorage(): Promise<StorageService> {
   if (_instance) return _instance;
-  const provider = (process.env.STORAGE_PROVIDER || 'vercel-blob') as StorageProvider;
+  const { r2Configured } = await import('@/lib/r2');
+  // R2 configurado tem prioridade (o Vercel Blob gratuito tem limite pequeno).
+  const provider = (process.env.STORAGE_PROVIDER || (r2Configured() ? 'r2' : 'vercel-blob')) as StorageProvider;
   switch (provider) {
     case 'vercel-blob': {
       const { VercelBlobStorage } = await import('./providers/vercel-blob');
       _instance = new VercelBlobStorage();
+      return _instance;
+    }
+    case 'r2': {
+      const { R2Storage } = await import('./providers/r2');
+      _instance = new R2Storage();
       return _instance;
     }
     default:
