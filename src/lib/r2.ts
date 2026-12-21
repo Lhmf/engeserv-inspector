@@ -22,18 +22,22 @@ export function r2Configured(): boolean {
 /** Confere se as variáveis do R2 têm o formato certo; devolve o problema em português ou null. */
 export function r2ConfigProblem(): string | null {
   if (!r2Configured()) return null;
-  const acc = process.env.R2_ACCOUNT_ID!.trim();
-  if (!process.env.R2_ENDPOINT && !/^[a-f0-9]{32}$/i.test(acc)) {
-    return "R2_ACCOUNT_ID inválido: deve ser o código de 32 letras/números da conta Cloudflare (aparece na página do R2, em Account Details), não o nome do campo.";
+  const v = (k: string) => (process.env[k] || "").trim();
+  const problems: string[] = [];
+  if (!process.env.R2_ENDPOINT && !/^[a-f0-9]{32}$/i.test(v("R2_ACCOUNT_ID"))) {
+    problems.push("R2_ACCOUNT_ID deve ser o código de 32 letras/números da conta (página do R2 → Account Details → Account ID)");
   }
-  if (!/^https?:\/\/[^\s]+$/.test(process.env.R2_PUBLIC_URL!.trim())) {
-    return "R2_PUBLIC_URL inválido: deve ser o endereço completo, como https://pub-xxxx.r2.dev.";
+  if (!/^[A-Za-z0-9]{20,}$/.test(v("R2_ACCESS_KEY_ID"))) {
+    problems.push("R2_ACCESS_KEY_ID deve ser a chave longa (32 letras/números) mostrada ao criar o token do R2");
   }
-  if (/\s/.test(process.env.R2_BUCKET!.trim())) return "R2_BUCKET inválido: o nome do bucket não tem espaços.";
-  if (/\s/.test(process.env.R2_ACCESS_KEY_ID!.trim()) || /\s/.test(process.env.R2_SECRET_ACCESS_KEY!.trim())) {
-    return "R2_ACCESS_KEY_ID ou R2_SECRET_ACCESS_KEY inválido: parece ter o nome do campo ou espaços em vez da chave.";
+  if (!/^[A-Za-z0-9+/=_-]{30,}$/.test(v("R2_SECRET_ACCESS_KEY"))) {
+    problems.push("R2_SECRET_ACCESS_KEY deve ser o segredo longo (64 letras/números) mostrado ao criar o token do R2");
   }
-  return null;
+  if (!/^[a-z0-9][a-z0-9-]{1,62}$/.test(v("R2_BUCKET"))) problems.push("R2_BUCKET deve ser só o nome do bucket, ex.: engeserv-arquivos");
+  if (!/^https:\/\/[^\s]+$/.test(v("R2_PUBLIC_URL")) && !process.env.R2_ENDPOINT) {
+    problems.push("R2_PUBLIC_URL deve ser o endereço completo, ex.: https://pub-xxxx.r2.dev");
+  }
+  return problems.length ? `Corrija na Vercel: ${problems.join("; ")}.` : null;
 }
 
 /** Há algum armazenamento de arquivos configurado (R2 ou Vercel Blob)? */
