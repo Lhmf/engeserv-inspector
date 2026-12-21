@@ -4,7 +4,7 @@
  * A API é compatível com o formato "chat completions". Ela recebe só o TEXTO
  * do laudo (o navegador extrai o texto do PDF); PDF escaneado não funciona
  * por aqui. Modelo configurável em NVIDIA_MODEL; se o modelo for aposentado
- * pela NVIDIA (404/410), tenta os próximos da lista e os que a conta oferece.
+ * pela NVIDIA ou estiver fora do ar, tenta os próximos da lista e os que a conta oferece.
  */
 import { LAUDO_FIELD_KEYS, parseBrNumber, type LaudoExtraction, type LaudoFieldKey } from "@/lib/laudo-extract";
 
@@ -12,6 +12,9 @@ const ENDPOINT = process.env.NVIDIA_API_URL || "https://integrate.api.nvidia.com
 const MODELS_ENDPOINT = ENDPOINT.replace(/\/chat\/completions$/, "/models");
 /** Ordem de preferência; a NVIDIA aposenta modelos, então há reservas. */
 const PREFERRED_MODELS = [
+  "openai/gpt-oss-120b",
+  "nvidia/llama-3.3-nemotron-super-49b-v1.5",
+  "qwen/qwen3-235b-a22b",
   "meta/llama-4-maverick-17b-128e-instruct",
   "qwen/qwen3-next-80b-a3b-instruct",
   "mistralai/mistral-medium-3-instruct",
@@ -21,6 +24,8 @@ const PREFERRED_MODELS = [
 ];
 /** Último modelo que respondeu (vale enquanto a função estiver quente). */
 let workingModel: string | null = null;
+/** Modelos que a NVIDIA recusou (aposentados/fora do ar) nesta instância. */
+const deadModels = new Set<string>();
 
 /** Modelos de chat disponíveis na conta, para quando os da lista saírem do ar. */
 async function availableChatModels(key: string): Promise<string[]> {
@@ -30,7 +35,7 @@ async function availableChatModels(key: string): Promise<string[]> {
   const ids: string[] = Array.isArray(data?.data) ? data.data.map((m: { id?: unknown }) => String(m.id || "")) : [];
   const good = /(llama|qwen|mistral|deepseek|nemotron|gemma|gpt-oss)/i;
   const bad = /(embed|rerank|guard|reward|vision|vl\b|coder|safety|parse|retriev|clip|-vl-|ocr|audio|translate)/i;
-  const chat = ids.filter((id) => good.test(id) && !bad.test(id) && /(instruct|chat|maverick|scout|v3|oss|super|ultra)/i.test(id));
+  const chat = ids.filter((id) => good.test(id) && !bad.test(id) && !/(-base\b|tiny|-1b|-3b|nano)/i.test(id));
   return chat.sort((a, b) => Number(/70b|maverick|80b|v3|super|ultra|120b/i.test(b)) - Number(/70b|maverick|80b|v3|super|ultra|120b/i.test(a)));
 }
 /** ~40 mil tokens de texto: cabe no modelo e no limite gratuito. */
@@ -123,26 +128,41 @@ export async function extractWithNvidia(text: string, name: string, system: stri
     ],
   };
 
-  const call = (payload: object) =>
-    fetch(ENDPOINT, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(120_000),
-    });
+  const startedAt = Date.now();
+  const BUDGET_MS = 240_000; // a rota tem 300 s; sobra tempo para responder
+  type Attempt = { status: number; body: string };
+  const call = async (payload: object): Promise<Attempt> => {
+    const left = BUDGET_MS - (Date.now() - startedAt);
+    if (left < 5_000) return { status: 504, body: "timeout" };
+    try {
+      const r = await fetch(ENDPOINT, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(Math.min(90_000, left)),
+      });
+      return { status: r.status, body: await r.text().catch(() => "") };
+    } catch {
+      return { status: 504, body: "timeout" };
+    }
+  };
+  // Modelo fora do ar: aposentado (404/410), "DEGRADED"/indisponível (400 com
+  // essa mensagem), erro do servidor (5xx) ou sem resposta: tenta o próximo.
+  const unavailable = (a: Attempt) =>
+    a.status === 404 || a.status === 410 || a.status >= 500 ||
+    (a.status === 400 && /degraded|cannot be invoked|not found|no longer|unknown model|does not exist|not available|deprecated/i.test(a.body));
   // Pede JSON puro; se o modelo não aceitar response_format, tenta sem.
   const callModel = async (model: string) => {
-    const r = await call({ ...base, model, response_format: { type: "json_object" } });
-    return r.status === 400 || r.status === 422 ? call({ ...base, model }) : r;
+    const a = await call({ ...base, model, response_format: { type: "json_object" } });
+    return (a.status === 400 || a.status === 422) && !unavailable(a) ? call({ ...base, model }) : a;
   };
-  // Modelo aposentado/inexistente (404/410): tenta o próximo.
-  const gone = (r: Response) => r.status === 404 || r.status === 410;
 
-  const tried = new Set<string>();
+  const tried = new Set<string>(deadModels);
   const queue = [workingModel, process.env.NVIDIA_MODEL, ...PREFERRED_MODELS].filter((m): m is string => Boolean(m));
-  let res: Response | null = null;
+  let res: Attempt | null = null;
   let listed = false;
-  while (true) {
+  let attempts = 0;
+  while (attempts < 25 && Date.now() - startedAt < BUDGET_MS) {
     const model = queue.find((m) => !tried.has(m));
     if (!model) {
       if (listed) break;
@@ -151,25 +171,41 @@ export async function extractWithNvidia(text: string, name: string, system: stri
       continue;
     }
     tried.add(model);
+    attempts++;
     res = await callModel(model);
-    if (!gone(res)) {
-      if (res.ok) workingModel = model;
+    if (!unavailable(res)) {
+      if (res.status >= 200 && res.status < 300) {
+        workingModel = model;
+        if (res.body) {
+          // resposta boa, mas sem JSON utilizável: tenta outro modelo
+          const content = (() => { try { return JSON.parse(res.body)?.choices?.[0]?.message?.content; } catch { return null; } })();
+          if (typeof content === "string" && content.includes("{")) {
+            try {
+              return normalize(pickJson(content));
+            } catch {
+              console.warn("[LAUDO_NVIDIA_BAD_JSON]", model);
+              workingModel = null;
+              continue;
+            }
+          }
+          console.warn("[LAUDO_NVIDIA_EMPTY]", model);
+          workingModel = null;
+          continue;
+        }
+      }
       break;
     }
-    console.warn("[LAUDO_NVIDIA_MODEL_GONE]", model, res.status);
-    if (tried.size >= 12) break;
+    console.warn("[LAUDO_NVIDIA_MODEL_UNAVAILABLE]", model, res.status, res.body.slice(0, 160));
+    if (res.status === 404 || res.status === 410 || res.status === 400) deadModels.add(model);
+    if (workingModel === model) workingModel = null;
   }
-  if (!res || gone(res)) throw new NvidiaError("Nenhum modelo de IA da NVIDIA disponível agora. Tente mais tarde.", 503);
+  if (!res || unavailable(res) || (res.status >= 200 && res.status < 300)) {
+    throw new NvidiaError("Nenhum modelo de IA da NVIDIA respondeu agora. Tente de novo em alguns minutos.", 503);
+  }
 
   if (res.status === 401 || res.status === 403) throw new NvidiaError("Chave da IA (NVIDIA) inválida ou sem acesso a este modelo.", 503);
   if (res.status === 429) throw new NvidiaError("Limite gratuito da IA atingido. Espere um minuto e tente de novo.", 429);
   if (res.status === 402) throw new NvidiaError("Os créditos gratuitos da IA (NVIDIA) acabaram.", 503);
-  if (!res.ok) {
-    console.error("[LAUDO_NVIDIA_ERROR]", res.status, (await res.text().catch(() => "")).slice(0, 500));
-    throw new NvidiaError("Falha na leitura com IA. Tente de novo.", 502);
-  }
-  const data = await res.json().catch(() => null);
-  const content: unknown = data?.choices?.[0]?.message?.content;
-  if (typeof content !== "string" || !content.trim()) throw new NvidiaError("A IA não devolveu resposta. Tente de novo.", 502);
-  return normalize(pickJson(content));
+  console.error("[LAUDO_NVIDIA_ERROR]", res.status, res.body.slice(0, 500));
+  throw new NvidiaError("Falha na leitura com IA. Tente de novo.", 502);
 }
