@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { CloudUpload, Loader2 } from "lucide-react";
 
-type Status = { r2: boolean; blob: boolean; pending: { documents: number; photos: number; total: number } };
+type Status = { r2: boolean; problem?: string | null; blob: boolean; pending: { documents: number; photos: number; total: number } };
 
 /** Botão para copiar os arquivos antigos do Vercel Blob para o Cloudflare R2. */
 export function StorageMigration() {
@@ -39,6 +39,7 @@ export function StorageMigration() {
       <p className="mt-1 text-sm text-slate-500">
         {status.r2 ? "Os arquivos novos vão para o Cloudflare R2." : "Cloudflare R2 ainda não configurado: os arquivos novos vão para o Vercel Blob."}
       </p>
+      {status.problem && <p className="mt-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700">{status.problem}</p>}
       <p className="mt-2 text-sm text-slate-700">
         Arquivos antigos ainda no Vercel Blob: <b>{status.pending.total}</b> ({status.pending.documents} documento(s), {status.pending.photos} foto(s)).
       </p>

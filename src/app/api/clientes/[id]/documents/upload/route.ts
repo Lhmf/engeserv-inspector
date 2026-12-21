@@ -3,7 +3,7 @@ import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { isAllowedLibraryFile, LIBRARY_MAX_BYTES } from "@/lib/document-library";
-import { r2Configured, r2PresignPut, r2PublicUrl, randomSuffix } from "@/lib/r2";
+import { r2ConfigProblem, r2Configured, r2PresignPut, r2PublicUrl, randomSuffix } from "@/lib/r2";
 
 /**
  * Gera a autorização para o navegador enviar o arquivo direto ao
@@ -22,6 +22,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
 
   // Cloudflare R2: devolve uma URL assinada para o navegador enviar direto.
   if (r2Configured()) {
+    const problem = r2ConfigProblem();
+    if (problem) {
+      console.error("[R2_CONFIG]", problem);
+      return NextResponse.json({ error: `Armazenamento mal configurado na Vercel. ${problem}` }, { status: 503 });
+    }
     const body = await req.json().catch(() => null);
     const pathname = String(body?.pathname || "");
     const size = Number(body?.size) || 0;
@@ -32,7 +37,12 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     if (size <= 0 || size > LIBRARY_MAX_BYTES) return NextResponse.json({ error: "Arquivo vazio ou grande demais." }, { status: 400 });
     const dot = pathname.lastIndexOf(".");
     const key = dot > pathname.lastIndexOf("/") ? `${pathname.slice(0, dot)}-${randomSuffix()}${pathname.slice(dot)}` : `${pathname}-${randomSuffix()}`;
-    return NextResponse.json({ uploadUrl: await r2PresignPut(key), url: r2PublicUrl(key), key });
+    try {
+      return NextResponse.json({ uploadUrl: await r2PresignPut(key), url: r2PublicUrl(key), key });
+    } catch (error) {
+      console.error("[R2_PRESIGN]", error);
+      return NextResponse.json({ error: "Não foi possível autorizar o envio ao Cloudflare R2. Confira as variáveis R2_* na Vercel." }, { status: 500 });
+    }
   }
 
   const body = (await req.json()) as HandleUploadBody;

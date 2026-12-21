@@ -19,6 +19,23 @@ export function r2Configured(): boolean {
   );
 }
 
+/** Confere se as variáveis do R2 têm o formato certo; devolve o problema em português ou null. */
+export function r2ConfigProblem(): string | null {
+  if (!r2Configured()) return null;
+  const acc = process.env.R2_ACCOUNT_ID!.trim();
+  if (!process.env.R2_ENDPOINT && !/^[a-f0-9]{32}$/i.test(acc)) {
+    return "R2_ACCOUNT_ID inválido: deve ser o código de 32 letras/números da conta Cloudflare (aparece na página do R2, em Account Details), não o nome do campo.";
+  }
+  if (!/^https?:\/\/[^\s]+$/.test(process.env.R2_PUBLIC_URL!.trim())) {
+    return "R2_PUBLIC_URL inválido: deve ser o endereço completo, como https://pub-xxxx.r2.dev.";
+  }
+  if (/\s/.test(process.env.R2_BUCKET!.trim())) return "R2_BUCKET inválido: o nome do bucket não tem espaços.";
+  if (/\s/.test(process.env.R2_ACCESS_KEY_ID!.trim()) || /\s/.test(process.env.R2_SECRET_ACCESS_KEY!.trim())) {
+    return "R2_ACCESS_KEY_ID ou R2_SECRET_ACCESS_KEY inválido: parece ter o nome do campo ou espaços em vez da chave.";
+  }
+  return null;
+}
+
 /** Há algum armazenamento de arquivos configurado (R2 ou Vercel Blob)? */
 export function storageConfigured(): boolean {
   return r2Configured() || Boolean(process.env.BLOB_READ_WRITE_TOKEN);
@@ -28,8 +45,8 @@ let client: AwsClient | null = null;
 function aws(): AwsClient {
   if (!client) {
     client = new AwsClient({
-      accessKeyId: process.env.R2_ACCESS_KEY_ID!,
-      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
+      accessKeyId: process.env.R2_ACCESS_KEY_ID!.trim(),
+      secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!.trim(),
       service: "s3",
       region: "auto",
     });
@@ -43,17 +60,17 @@ function encodeKey(key: string) {
 }
 
 function objectUrl(key: string) {
-  const endpoint = process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`;
-  return `${endpoint.replace(/\/+$/, "")}/${process.env.R2_BUCKET}/${encodeKey(key)}`;
+  const endpoint = process.env.R2_ENDPOINT || `https://${process.env.R2_ACCOUNT_ID!.trim()}.r2.cloudflarestorage.com`;
+  return `${endpoint.replace(/\/+$/, "")}/${process.env.R2_BUCKET!.trim()}/${encodeKey(key)}`;
 }
 
 export function r2PublicUrl(key: string) {
-  return `${process.env.R2_PUBLIC_URL!.replace(/\/+$/, "")}/${encodeKey(key)}`;
+  return `${process.env.R2_PUBLIC_URL!.trim().replace(/\/+$/, "")}/${encodeKey(key)}`;
 }
 
 /** Se a URL é de um arquivo deste bucket, devolve a chave (caminho) dele. */
 export function r2KeyFromUrl(url: string): string | null {
-  const base = process.env.R2_PUBLIC_URL?.replace(/\/+$/, "");
+  const base = process.env.R2_PUBLIC_URL?.trim().replace(/\/+$/, "");
   if (!base || !url.startsWith(`${base}/`)) return null;
   try {
     return decodeURIComponent(url.slice(base.length + 1).split("?")[0]);
