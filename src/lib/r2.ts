@@ -121,3 +121,70 @@ export async function r2PresignPut(key: string, expiresSeconds = 3600): Promise<
 export function randomSuffix() {
   return Math.random().toString(36).slice(2, 10);
 }
+
+export type R2Check = { step: string; ok: boolean; detail: string };
+
+/** Diagnóstico: grava, lê pelo endereço público e confere o CORS para o site. */
+export async function r2Diagnose(origin: string): Promise<R2Check[]> {
+  const checks: R2Check[] = [];
+  const problem = r2ConfigProblem();
+  checks.push({ step: "Variáveis R2_* na Vercel", ok: !problem, detail: problem || "formato certo" });
+  if (problem) return checks;
+  const key = `engeserv/_teste/conexao-${randomSuffix()}.txt`;
+
+  // 1) Gravar com as chaves (confere Account ID, chave e segredo).
+  const put = await aws().fetch(objectUrl(key), { method: "PUT", body: "teste", headers: { "Content-Type": "text/plain" } }).catch((e) => e as Error);
+  if (put instanceof Error) {
+    checks.push({ step: "Gravar no bucket com as chaves", ok: false, detail: `sem conexão com o R2 (${put.message}). Confira o R2_ACCOUNT_ID.` });
+    return checks;
+  }
+  const putBody = put.ok ? "" : (await put.text().catch(() => "")).slice(0, 300);
+  const code = putBody.match(/<Code>([^<]+)<\/Code>/)?.[1] || "";
+  const hint: Record<string, string> = {
+    SignatureDoesNotMatch: "o R2_SECRET_ACCESS_KEY não confere com a chave",
+    InvalidAccessKeyId: "o R2_ACCESS_KEY_ID não existe (confira se copiou o Access Key ID do token)",
+    NoSuchBucket: "o bucket do R2_BUCKET não existe nessa conta",
+    AccessDenied: "o token não tem permissão de escrita nesse bucket (use Object Read & Write)",
+    Unauthorized: "chave ou segredo inválidos",
+  };
+  checks.push({
+    step: "Gravar no bucket com as chaves",
+    ok: put.ok,
+    detail: put.ok ? "ok" : `R2 respondeu ${put.status} ${code}${hint[code] ? `: ${hint[code]}` : ""}`,
+  });
+  if (!put.ok) return checks;
+
+  // 2) Ler pelo endereço público.
+  const pub = await fetch(r2PublicUrl(key), { cache: "no-store" }).catch(() => null);
+  checks.push({
+    step: "Abrir pelo endereço público (R2_PUBLIC_URL)",
+    ok: Boolean(pub?.ok),
+    detail: pub?.ok ? "ok" : pub ? `respondeu ${pub.status}: confira se o Public Development URL está ativado e se o R2_PUBLIC_URL é desse bucket` : "endereço público não responde",
+  });
+
+  // 3) CORS do envio direto (o navegador pergunta antes do PUT).
+  const signed = await r2PresignPut(key);
+  const pre = await fetch(signed, {
+    method: "OPTIONS",
+    headers: { Origin: origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type" },
+  }).catch(() => null);
+  const allow = pre?.headers.get("access-control-allow-origin") || "";
+  const corsOk = Boolean(pre && pre.status < 300 && (allow === "*" || allow === origin));
+  checks.push({
+    step: "CORS para envio direto do site",
+    ok: corsOk,
+    detail: corsOk ? `ok para ${origin}` : `o bucket não libera ${origin} (resposta ${pre?.status ?? "nenhuma"}). Salve a regra de CORS do bucket com esse endereço em AllowedOrigins e PUT em AllowedMethods.`,
+  });
+
+  // 4) CORS para abrir/ler arquivos no navegador (leitura de laudos).
+  const preGet = await fetch(r2PublicUrl(key), { method: "OPTIONS", headers: { Origin: origin, "Access-Control-Request-Method": "GET" } }).catch(() => null);
+  const allowGet = preGet?.headers.get("access-control-allow-origin") || "";
+  checks.push({
+    step: "CORS para ler arquivos no site",
+    ok: allowGet === "*" || allowGet === origin,
+    detail: allowGet === "*" || allowGet === origin ? "ok" : "o bucket não libera leitura para o site (inclua GET em AllowedMethods)",
+  });
+
+  await r2Delete(key).catch(() => undefined);
+  return checks;
+}

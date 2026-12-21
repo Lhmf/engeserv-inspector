@@ -10,6 +10,20 @@ export function StorageMigration() {
   const [status, setStatus] = useState<Status | null>(null);
   const [busy, setBusy] = useState(false);
   const [log, setLog] = useState<string[]>([]);
+  const [checks, setChecks] = useState<Array<{ step: string; ok: boolean; detail: string }> | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  async function test() {
+    setTesting(true);
+    setChecks(null);
+    try {
+      const res = await fetch("/api/admin/storage?teste=1");
+      const data = await res.json().catch(() => ({}));
+      setChecks(data.checks || [{ step: "Teste", ok: false, detail: data.error || "falhou" }]);
+    } finally {
+      setTesting(false);
+    }
+  }
 
   const load = () => fetch("/api/admin/storage").then((r) => (r.ok ? r.json() : null)).then(setStatus).catch(() => setStatus(null));
   useEffect(() => { load(); }, []);
@@ -43,6 +57,21 @@ export function StorageMigration() {
       <p className="mt-2 text-sm text-slate-700">
         Arquivos antigos ainda no Vercel Blob: <b>{status.pending.total}</b> ({status.pending.documents} documento(s), {status.pending.photos} foto(s)).
       </p>
+      {status.r2 && (
+        <button type="button" onClick={test} disabled={testing} className="mt-3 mr-2 inline-flex items-center gap-2 rounded-md border border-navy/30 px-4 py-2 text-sm font-semibold text-navy disabled:opacity-60">
+          {testing && <Loader2 className="h-4 w-4 animate-spin" />}
+          {testing ? "Testando..." : "Testar conexão com o R2"}
+        </button>
+      )}
+      {checks && (
+        <ul className="mt-3 space-y-1 rounded-md bg-slate-50 p-3 text-sm">
+          {checks.map((c) => (
+            <li key={c.step} className={c.ok ? "text-emerald-700" : "text-rose-700"}>
+              {c.ok ? "✔" : "✖"} <b>{c.step}:</b> {c.detail}
+            </li>
+          ))}
+        </ul>
+      )}
       {status.r2 && status.pending.total > 0 && (
         <button type="button" onClick={run} disabled={busy} className="mt-3 inline-flex items-center gap-2 rounded-md bg-navy px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CloudUpload className="h-4 w-4" />}
