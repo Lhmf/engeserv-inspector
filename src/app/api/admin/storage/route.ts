@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { r2ConfigProblem, r2Configured, r2Put } from "@/lib/r2";
+import { r2ConfigProblem, r2Configured, r2Diagnose, r2Put } from "@/lib/r2";
 
 /**
  * Cópia dos arquivos antigos (Vercel Blob) para o Cloudflare R2.
@@ -28,9 +28,16 @@ async function guard() {
   return null;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   const denied = await guard();
   if (denied) return denied;
+  if (new URL(req.url).searchParams.get("teste") === "1") {
+    if (!r2Configured()) return NextResponse.json({ checks: [{ step: "Variáveis R2_* na Vercel", ok: false, detail: "faltam variáveis R2_*" }] });
+    const origin = req.headers.get("origin") || new URL(req.url).origin;
+    const checks = await r2Diagnose(origin);
+    console.log("[R2_TESTE]", JSON.stringify(checks));
+    return NextResponse.json({ checks });
+  }
   return NextResponse.json({ r2: r2Configured(), problem: r2ConfigProblem(), blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN), pending: await counts() });
 }
 
