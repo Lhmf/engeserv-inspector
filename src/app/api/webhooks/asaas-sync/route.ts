@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { syncSubscription } from "@/lib/subscription";
+import { readUndatedLaudos } from "@/lib/laudo-dates-server";
 
 export const maxDuration = 60;
 
-/** Conferência diária com o Asaas (Vercel Cron). Garante o bloqueio mesmo se algum webhook falhar. */
+/** Rotina diária (Vercel Cron): confere assinaturas com o Asaas e lê datas de laudos sem vencimento. */
 export async function GET(req: NextRequest) {
   const secret = process.env.CRON_SECRET?.trim();
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
@@ -21,5 +22,7 @@ export async function GET(req: NextRequest) {
     }
   }
   console.log("[ASAAS_SYNC]", { ok, failed });
-  return NextResponse.json({ ok, failed });
+  // Rotina diária também lê datas de laudos novos que ficaram sem vencimento.
+  const laudos = await readUndatedLaudos({ budgetMs: 30_000 }).catch((e) => ({ error: (e as Error).message }));
+  return NextResponse.json({ ok, failed, laudos });
 }
