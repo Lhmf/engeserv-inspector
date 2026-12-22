@@ -24,8 +24,14 @@ export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
   const clientId = typeof body.clientId === "string" && body.clientId ? body.clientId : undefined;
   if (body.retry === true) {
-    // Reler também os que já foram tentados e continuam sem vencimento.
-    await prisma.clientDocument.updateMany({ where: { ...(clientId ? { clientId } : {}), type: "LAUDO", validUntil: null }, data: { datesCheckedAt: null } });
+    // Reanalisar os que continuam sem vencimento ou sem vaso.
+    await prisma.clientDocument.updateMany({
+      where: {
+        ...(clientId ? { clientId } : {}),
+        OR: [{ type: "LAUDO", validUntil: null }, { type: { in: ["LAUDO", "ART", "PRONTUARIO"] }, equipmentId: null }],
+      },
+      data: { datesCheckedAt: null },
+    });
   }
   return NextResponse.json(await readUndatedLaudos({ clientId, budgetMs: 45_000 }));
 }

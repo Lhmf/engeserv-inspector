@@ -233,6 +233,8 @@ model ClientDocument {
   linkedEquipmentIds String[]           @default([])
   // Quando o servidor tentou ler a data/vencimento do PDF (para não reler sempre).
   datesCheckedAt     DateTime?
+  // Análise do PDF: TAGs/séries encontradas e vaso sugerido (quando não deu para ligar sozinho).
+  analysis           Json?
 
   @@index([clientId, createdAt])
   @@index([siteId])
