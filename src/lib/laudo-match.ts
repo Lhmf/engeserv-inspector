@@ -1,3 +1,4 @@
+import { despace } from "@/lib/laudo-extract";
 /**
  * Descobre a que vaso um laudo/ART/prontuário se refere analisando o CONTEÚDO
  * do PDF (não só o título): todas as TAGs que aparecem (cabeçalho, identificação,
@@ -40,6 +41,12 @@ function cleanTag(raw: string) {
 
 /** TAGs e números de série que aparecem no texto do documento. */
 export function extractIdentifiers(text: string, fileName = ""): Identifiers {
+  const a = extractOnce(text, fileName);
+  const b = extractOnce(despace(text), fileName);
+  return { tags: uniq([...a.tags, ...b.tags]).slice(0, 30), serials: uniq([...a.serials, ...b.serials]).slice(0, 10), fileName };
+}
+
+function extractOnce(text: string, fileName: string): Identifiers {
   const t = text.replace(/\r/g, "").replace(/[ \t]+/g, " ").slice(0, 60_000);
   const tags: string[] = [];
   const tagRe = /\bTAG\b *(?:N[º°o.]*)? *[:\-–]? *([A-Z0-9][A-Z0-9_]*(?:(?: ?[\-\/.] ?| )[A-Z0-9][A-Z0-9_]*){0,5})/gi;

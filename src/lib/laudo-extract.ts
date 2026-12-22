@@ -134,6 +134,33 @@ export function brDateToIso(raw: string): string | null {
 
 const DATE = "(\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})";
 
+const DIGITISH = /^[0-9][0-9\/.\-:]*$|^[\/.\-:][0-9\/.\-:]*$/;
+
+/**
+ * Alguns PDFs (ex.: exportados do Word) trazem o texto quebrado em pedaços:
+ * "0 1 / 1 2 / 2 0 2 7", "PRD - 262 50", "1 0 /1 9". Junta pedaços de números
+ * vizinhos quando pelo menos um é curto (até 2 caracteres). Usado como segunda
+ * tentativa, para não mexer em PDFs que já leem bem.
+ */
+export function despace(raw: string): string {
+  return raw
+    .replace(/\r/g, "")
+    .split("\n")
+    .map((line) => {
+      const tokens = line.replace(/[ \t]+/g, " ").trim().split(" ");
+      const out: string[] = [];
+      for (const t of tokens) {
+        const prev = out[out.length - 1];
+        const bothDigitish = prev !== undefined && DIGITISH.test(prev) && DIGITISH.test(t);
+        const twoDates = prev !== undefined && (prev.match(/\//g) || []).length >= 2 && (t.match(/\//g) || []).length >= 2;
+        if (bothDigitish && !twoDates && (prev.length <= 2 || t.length <= 2)) out[out.length - 1] = prev + t;
+        else out.push(t);
+      }
+      return out.join(" ");
+    })
+    .join("\n");
+}
+
 /**
  * Data do laudo e próxima inspeção (vencimento), nos formatos usados pelas
  * empresas de inspeção:
@@ -141,7 +168,7 @@ const DATE = "(\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})";
  * - tabela "DATA DA INSPEÇÃO | DATA DAS PRÓXIMAS INSPEÇÕES" (ext., int., próx. ext., próx. int.);
  * - frases "data da inspeção: …", "próxima inspeção: …", "válido até …".
  */
-export function parseLaudoDates(raw: string): { laudoDate: string | null; nextInspectionDate: string | null } {
+function parseLaudoDatesOnce(raw: string): { laudoDate: string | null; nextInspectionDate: string | null } {
   const text = raw.replace(/\r/g, "").replace(/[ \t]+/g, " ");
   const iso = (m: RegExpMatchArray | null, i = 1) => (m ? brDateToIso(m[i]) : null);
   const first = (res: RegExp[]) => {
@@ -183,6 +210,13 @@ export function parseLaudoDates(raw: string): { laudoDate: string | null; nextIn
     if (gap <= 0 || gap > 3700) nextInspectionDate = tableNext && tableNext > laudoDate ? tableNext : null;
   }
   return { laudoDate, nextInspectionDate };
+}
+
+export function parseLaudoDates(raw: string): { laudoDate: string | null; nextInspectionDate: string | null } {
+  const first = parseLaudoDatesOnce(raw);
+  if (first.laudoDate && first.nextInspectionDate) return first;
+  const second = parseLaudoDatesOnce(despace(raw));
+  return { laudoDate: first.laudoDate || second.laudoDate, nextInspectionDate: first.nextInspectionDate || second.nextInspectionDate };
 }
 
 const NUM = "(\\d[\\d.,]*)";
@@ -237,8 +271,13 @@ export function parseLaudoText(raw: string): LaudoExtraction {
     if (fields[key] === undefined) fields[key] = value;
   };
 
-  const tag = text.match(/\bTAG\s*(?:n[º°o.]*)?\s*[:\-–]?\s*([A-Z]{1,6}[\s\-]?\d[A-Z0-9\-\/.]{0,15})/i);
-  if (tag) put("tag", tag[1].replace(/\s+/g, "-").toUpperCase().replace(/[.,;]$/, ""));
+  // TAG: tenta no texto como veio e no texto com os números “desquebrados”; fica com a mais completa.
+  const tagRe = /\bTAG\s*(?:n[º°o.]*)?\s*[:\-–]?\s*([A-Z]{1,6}(?:\s?[\-\/]\s?|\s)?\d[A-Z0-9\-\/.]{0,15})/i;
+  const tagCands = [text.match(tagRe)?.[1], despace(raw).replace(/[ \t]+/g, " ").replace(/\s*([\-\/])\s*/g, "$1").match(tagRe)?.[1]]
+    .filter((v): v is string => !!v)
+    .map((v) => v.replace(/\s+/g, "-").toUpperCase().replace(/[.,;\-]+$/, ""));
+  const tag = tagCands.sort((a, b) => b.replace(/[^A-Z0-9]/g, "").length - a.replace(/[^A-Z0-9]/g, "").length)[0];
+  if (tag) put("tag", tag);
 
   put("manufacturer", textValue(text, ["Fabricante", "Fabricado por"]));
   const year = text.match(/Ano\s+de\s+fabrica[çc][ãa]o\s*[:\-–]?\s*(\d{4})/i);

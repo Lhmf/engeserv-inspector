@@ -20,6 +20,8 @@ export type DocAnalysis = {
   suggestion: { equipmentId: string; tag: string; reason: string; score: number } | null;
   /** O documento está ligado a um vaso, mas o PDF indica outro. */
   mismatch?: boolean;
+  /** Nenhum vaso do cliente bate: vaso a criar com a TAG/série lidas no PDF. */
+  newVessel?: { tag: string; serial: string | null } | null;
   unreadable?: boolean;
   dismissed?: boolean;
   at: string;
@@ -67,12 +69,29 @@ async function pdfText(data: Uint8Array): Promise<string> {
   }
 }
 
+/** TAG “limpa” mais completa do PDF (e a série mais longa) para cadastrar um vaso novo. */
+function newVesselFrom(ids: { tags: string[]; serials: string[] }): { tag: string; serial: string | null } | null {
+  const tags = ids.tags
+    .map((t) => t.replace(/\s*([\-\/])\s*/g, "$1").replace(/\s+/g, " ").trim())
+    .filter((t) => /\d/.test(t) && compact(t).length >= 4 && compact(t).length <= 20)
+    .sort((a, b) => compact(b).length - compact(a).length || a.split(" ").length - b.split(" ").length);
+  if (!tags.length) return null;
+  const serial = ids.serials.filter((x) => compact(x).length >= 4).sort((a, b) => compact(b).length - compact(a).length)[0] || null;
+  return { tag: tags[0].slice(0, 40), serial };
+}
+
 export type DatesRunResult = { processed: number; updated: number; linked: number; suggested: number; unreadable: number; remaining: number };
 
 export async function readUndatedLaudos(opts: { clientId?: string; budgetMs?: number; max?: number } = {}): Promise<DatesRunResult> {
   const started = Date.now();
   const budget = opts.budgetMs ?? 45_000;
   const where = undatedLaudosWhere(opts.clientId);
+  // Fotos (ex.: QR code da placa) enviadas como “Laudo” não são laudo.
+  const photos = await prisma.clientDocument.updateMany({
+    where: { ...(opts.clientId ? { clientId: opts.clientId } : {}), type: "LAUDO", mimeType: { startsWith: "image/" } },
+    data: { type: "FOTO" },
+  });
+  if (photos.count) console.log("[LAUDO_ANALISE] fotos tiradas de Laudo", photos.count);
   const docs = await prisma.clientDocument.findMany({
     where,
     orderBy: { createdAt: "asc" },
@@ -120,22 +139,36 @@ export async function readUndatedLaudos(opts: { clientId?: string; budgetMs?: nu
           }),
         );
         const suggestion = match.equipmentId ? { equipmentId: match.equipmentId, tag: match.tag!, reason: match.reason, score: match.score } : null;
+        const fresh = newVesselFrom(ids);
         if (!d.equipmentId) {
           if (match.equipmentId && match.confident) {
             data.equipment = { connect: { id: match.equipmentId } };
             data.analysis = { tags: ids.tags, serials: ids.serials, suggestion, at: new Date().toISOString() } satisfies DocAnalysis;
             out.linked++;
           } else {
-            data.analysis = { tags: ids.tags, serials: ids.serials, suggestion, at: new Date().toISOString() } satisfies DocAnalysis;
-            if (suggestion) out.suggested++;
+            data.analysis = { tags: ids.tags, serials: ids.serials, suggestion, newVessel: suggestion ? null : fresh, at: new Date().toISOString() } satisfies DocAnalysis;
+            if (suggestion || fresh) out.suggested++;
           }
         } else {
-          // Já ligado: só avisa se o PDF aponta claramente para OUTRO vaso
-          // e não menciona o vaso atual (não troca sozinho).
+          // Já ligado: confere se o vaso atual aparece no PDF (TAG ou série exatas, ou é o melhor candidato).
+          // Não troca sozinho: só avisa e sugere.
           const current = eqs.find((e) => e.id === d.equipmentId);
-          const currentMentioned = current ? matchEquipment(ids, [current], text).score >= 50 : false;
-          const mismatch = !!(match.equipmentId && match.confident && match.equipmentId !== d.equipmentId && !currentMentioned);
-          data.analysis = { tags: ids.tags, serials: ids.serials, suggestion: mismatch ? suggestion : null, mismatch, at: new Date().toISOString() } satisfies DocAnalysis;
+          const currentScore = current ? matchEquipment(ids, [current], text).score : 0;
+          const currentOk = currentScore >= 95 || (match.equipmentId === d.equipmentId && currentScore > 0);
+          let mismatch = false;
+          let newVessel: DocAnalysis["newVessel"] = null;
+          if (!currentOk && current) {
+            if (match.equipmentId && match.confident && match.equipmentId !== d.equipmentId) mismatch = true;
+            else if (fresh && compact(fresh.tag) !== compact(current.tag)) {
+              // TAG do vaso atual é um pedaço da TAG do PDF (ex.: PR-2 x PR-266-02): leitura cortada na importação.
+              const cur = compact(current.tag);
+              if (compact(fresh.tag).startsWith(cur) || currentScore === 0) {
+                mismatch = true;
+                newVessel = fresh;
+              }
+            }
+          }
+          data.analysis = { tags: ids.tags, serials: ids.serials, suggestion: mismatch && !newVessel ? suggestion : null, newVessel, mismatch, at: new Date().toISOString() } satisfies DocAnalysis;
           if (mismatch) out.suggested++;
         }
       }
