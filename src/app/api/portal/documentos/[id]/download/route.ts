@@ -1,3 +1,4 @@
+import { getPortalAccess } from "@/lib/subscription";
 import { NextRequest, NextResponse } from "next/server";
 import { getPortalSession } from "@/portal/lib/portal-auth";
 import { prisma } from "@/lib/prisma";
@@ -7,6 +8,8 @@ import { r2Configured, r2KeyFromUrl, r2PresignDownload } from "@/lib/r2";
 export async function GET(_: NextRequest, { params }: { params: { id: string } }) {
   const session = await getPortalSession();
   if (!session?.clientId) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  // Assinatura em atraso (além da carência) ou cancelada: portal bloqueado.
+  if (!(await getPortalAccess(session.clientId)).allowed) return NextResponse.json({ error: "Acesso bloqueado: assinatura pendente." }, { status: 402 });
   const doc = await prisma.clientDocument.findFirst({
     where: { id: params.id, clientId: session.clientId, visibleToClient: true },
     select: { url: true, originalName: true },

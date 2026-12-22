@@ -234,6 +234,22 @@ export function DocumentLibrary({
     return () => window.removeEventListener("keydown", onKey);
   }, [preview, previewIndex, filtered]);
 
+  const [moveTo, setMoveTo] = useState({ equipmentId: "", type: "" });
+  async function moveSelected() {
+    const ids = Array.from(selected);
+    const equipmentId = moveTo.equipmentId === "-" ? null : moveTo.equipmentId || undefined;
+    const res = await fetch("/api/biblioteca/mover", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, equipmentId, type: moveTo.type || undefined }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return window.alert(data.error || "Não foi possível mover.");
+    const eq = equipmentId ? (equipmentsByClient[scopeClient] || []).find((e) => e.id === equipmentId) || null : null;
+    const set = new Set(ids);
+    setDocuments((c) => c.map((d) => (set.has(d.id) && (!eq || d.clientId === scopeClient)
+      ? { ...d, ...(equipmentId !== undefined ? { equipment: eq } : {}), ...(moveTo.type ? { type: moveTo.type } : {}) }
+      : d)));
+    setSelected(new Set());
+    window.alert(`${data.updated} documento(s) movido(s)${eq ? ` para ${eq.tag}` : ""}.${data.skipped ? ` ${data.skipped} de outro cliente ficaram de fora.` : ""}`);
+  }
+
   async function setPortal(visible: boolean) {
     const ids = Array.from(selected);
     const res = await fetch("/api/biblioteca/portal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, visible }) });
@@ -289,7 +305,10 @@ export function DocumentLibrary({
   const pendingLaudos = useMemo(
     () =>
       scoped.filter(
-        (d) => !d.equipment && ["LAUDO", "PRONTUARIO"].includes(d.type) && (d.mimeType === "application/pdf" || /\.pdf$/i.test(d.originalName)),
+        (d) =>
+          (d.mimeType === "application/pdf" || /\.pdf$/i.test(d.originalName)) &&
+          // sem vaso (laudo/prontuário) ou laudo sem data e sem vencimento (fica "Sem laudo" no portal)
+          ((!d.equipment && ["LAUDO", "PRONTUARIO"].includes(d.type)) || (d.type === "LAUDO" && !d.documentDate && !d.validUntil)),
       ),
     [scoped],
   );
@@ -298,7 +317,7 @@ export function DocumentLibrary({
   async function registerFromExisting() {
     const list = pendingLaudos;
     if (!list.length) return;
-    if (!window.confirm(`Ler ${list.length} laudo(s) sem vaso e cadastrar/ligar os vasos pela TAG?`)) return;
+    if (!window.confirm(`Ler ${list.length} laudo(s): liga/cadastra o vaso pela TAG e grava a data do laudo e o vencimento lidos no PDF. Continuar?`)) return;
     const info = await fetch("/api/laudos/extrair").then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const ai: AiInfo = { available: Boolean(info?.ai), needsText: Boolean(info?.needsText) };
     const tagsByClient = new Map<string, Map<string, { id: string; tag: string }>>();
@@ -405,14 +424,14 @@ export function DocumentLibrary({
             <button
               onClick={registerFromExisting}
               disabled={bulk?.running}
-              title="Lê os laudos/prontuários em PDF que ainda não têm vaso e cadastra ou liga o vaso pela TAG"
+              title="Lê os PDFs de laudo/prontuário sem vaso ou sem data: liga ou cadastra o vaso pela TAG e grava data do laudo e vencimento"
               className="inline-flex min-h-10 items-center gap-2 rounded-lg border border-navy px-4 py-2 text-sm font-semibold text-navy hover:bg-navy/5 disabled:opacity-60"
             >
               {bulk?.running ? <Loader2 className="h-4 w-4 animate-spin" /> : <Wand2 className="h-4 w-4" />}
-              {bulk?.running ? `Lendo laudos ${bulk.done}/${bulk.total}…` : `Cadastrar vasos dos laudos (${pendingLaudos.length})`}
+              {bulk?.running ? `Lendo laudos ${bulk.done}/${bulk.total}…` : `Ler laudos: vasos e vencimentos (${pendingLaudos.length})`}
             </button>
           )}
-          {isAdmin && scoped.length > 0 && (
+          {canDeleteAny && scoped.length > 0 && (
             <button
               onClick={() => { setSelecting((v) => !v); setSelected(new Set()); setView("arquivos"); }}
               className={cn("inline-flex min-h-10 items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold", selecting ? "border-rose-300 bg-rose-50 text-rose-700" : "border-slate-300 text-slate-700 hover:bg-slate-50")}
@@ -583,13 +602,31 @@ export function DocumentLibrary({
               <button onClick={() => setPortal(false)} disabled={!selected.size} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
                 Tirar do portal
               </button>
-              <button
+              {isAdmin && <button
                 onClick={() => setConfirmTrash(true)}
                 disabled={!selected.size}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" /> Mover para a lixeira
-              </button>
+              </button>}
+              <div className="flex w-full flex-wrap items-center gap-2 border-t border-rose-100 pt-2">
+                <span className="text-sm font-medium text-slate-700">Mover para</span>
+                <select value={moveTo.equipmentId} onChange={(e) => setMoveTo((m) => ({ ...m, equipmentId: e.target.value }))} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" aria-label="Vaso de destino">
+                  <option value="">Vaso…</option>
+                  <option value="-">Geral do cliente (sem vaso)</option>
+                  {(scopeClient ? equipmentsByClient[scopeClient] || [] : []).map((e) => <option key={e.id} value={e.id}>{e.tag}</option>)}
+                </select>
+                <select value={moveTo.type} onChange={(e) => setMoveTo((m) => ({ ...m, type: e.target.value }))} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm" aria-label="Lugar">
+                  <option value="">manter o tipo</option>
+                  <option value="LAUDO">como Laudo técnico</option>
+                  <option value="ART">como ART</option>
+                  <option value="PRONTUARIO">como Prontuário</option>
+                </select>
+                <button onClick={moveSelected} disabled={!selected.size || (!moveTo.equipmentId && !moveTo.type)} className="rounded-lg bg-navy px-3 py-1.5 text-sm font-semibold text-white hover:bg-navy/90 disabled:opacity-50">
+                  Mover {selected.size || ""}
+                </button>
+                {!scopeClient && <span className="text-xs text-slate-500">Escolha um cliente no filtro para listar os vasos.</span>}
+              </div>
             </div>
           )}
 

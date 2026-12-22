@@ -113,9 +113,10 @@ model Client {
   responsibleId String?
   responsible   User?   @relation("ClientResponsible", fields: [responsibleId], references: [id])
 
-  equipments Equipment[]
-  sites      ClientSite[]
-  documents  ClientDocument[]
+  equipments   Equipment[]
+  sites        ClientSite[]
+  documents    ClientDocument[]
+  subscription Subscription?
 
   @@map("clients")
 }
@@ -235,6 +236,66 @@ model ClientDocument {
   @@index([siteId])
   @@index([equipmentId])
   @@map("client_documents")
+}
+
+// ---------------------------------------------------------------
+// Assinatura do EngeServ Monitor (portal do cliente), cobrada pelo Asaas.
+// Sem registro de assinatura o portal continua liberado (cortesia).
+// ---------------------------------------------------------------
+model Subscription {
+  id                  String                @id @default(cuid())
+  clientId            String                @unique
+  client              Client                @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  // PENDENTE (aguardando 1º pagamento), ATIVA, ATRASADA, CANCELADA
+  status              String                @default("PENDENTE")
+  plan                String                @default("Monitor")
+  priceCents          Int
+  billingType         String                @default("UNDEFINED") // UNDEFINED (cliente escolhe), PIX, BOLETO, CREDIT_CARD
+  graceDays           Int                   @default(5) // dias de tolerância após o vencimento antes de bloquear
+  // LIBERADO / BLOQUEADO forçam o acesso; null = automático pelos pagamentos
+  manualOverride      String?
+  billingEmail        String?
+  asaasCustomerId     String?
+  asaasSubscriptionId String?               @unique
+  nextDueDate         DateTime?
+  paidUntil           DateTime?
+  overdueSince        DateTime?
+  lastSyncAt          DateTime?
+  notes               String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  payments            SubscriptionPayment[]
+
+  @@map("subscriptions")
+}
+
+model SubscriptionPayment {
+  id             String       @id @default(cuid())
+  subscriptionId String
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id], onDelete: Cascade)
+  asaasPaymentId String       @unique
+  valueCents     Int
+  status         String // PENDING, RECEIVED, CONFIRMED, OVERDUE, REFUNDED, ...
+  billingType    String?
+  dueDate        DateTime
+  paidAt         DateTime?
+  invoiceUrl     String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([subscriptionId, dueDate])
+  @@map("subscription_payments")
+}
+
+// Eventos recebidos do Asaas (para não processar duas vezes e para auditoria).
+model PaymentWebhookEvent {
+  id         String   @id // id do evento no Asaas
+  event      String
+  paymentId  String?
+  payload    Json
+  receivedAt DateTime @default(now())
+
+  @@map("payment_webhook_events")
 }
 
 // Lixeira da biblioteca: o documento sai da tabela principal (some de todas as

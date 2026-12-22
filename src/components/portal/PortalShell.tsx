@@ -1,10 +1,12 @@
 "use client";
 
+import { MonitorLogo } from "@/components/portal/MonitorLogo";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  CreditCard,
   Building2,
   CalendarClock,
   ClipboardCheck,
@@ -32,9 +34,7 @@ export type ShellClient = { name: string; logoUrl: string | null; place: string 
 function Brand() {
   return (
     <div className="flex items-center gap-2.5">
-      <div className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-500/30">
-        <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
-      </div>
+      <MonitorLogo className="h-9 w-9 shrink-0 drop-shadow-[0_8px_20px_rgba(34,211,238,0.35)]" />
       <div className="leading-tight">
         <p className="text-[15px] font-bold tracking-tight text-white">EngeServ Monitor</p>
         <p className="text-[11px] font-medium text-cyan-200/70">Monitoramento de equipamentos</p>
@@ -43,11 +43,11 @@ function Brand() {
   );
 }
 
-function NavLinks({ alerts, onNavigate }: { alerts: number; onNavigate?: () => void }) {
+function NavLinks({ alerts, onNavigate, billing }: { alerts: number; onNavigate?: () => void; billing?: boolean }) {
   const pathname = usePathname();
   return (
     <nav className="mt-8 space-y-1" aria-label="Portal">
-      {NAV.map(({ href, label, icon: Icon, badge }) => {
+      {[...NAV, ...(billing ? [{ href: "/portal/assinatura", label: "Assinatura", icon: CreditCard, badge: undefined }] : [])].map(({ href, label, icon: Icon, badge }) => {
         const active = pathname === href || pathname.startsWith(href + "/");
         return (
           <Link
@@ -106,7 +106,7 @@ function ClientCard({ client, onLogout }: { client: ShellClient; onLogout: () =>
   );
 }
 
-export function PortalShell({ client, alerts, children }: { client: ShellClient; alerts: number; children: ReactNode }) {
+export function PortalShell({ client, alerts, children, billing }: { client: ShellClient; alerts: number; children: ReactNode; billing?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -122,7 +122,7 @@ export function PortalShell({ client, alerts, children }: { client: ShellClient;
   const sidebar = (
     <div className="flex h-full flex-col bg-[#07111f] bg-[radial-gradient(120%_60%_at_0%_0%,rgba(34,211,238,0.14),transparent_60%),radial-gradient(80%_50%_at_100%_100%,rgba(37,99,235,0.18),transparent_60%)] px-4 pb-4 pt-6">
       <Brand />
-      <NavLinks alerts={alerts} onNavigate={() => setOpen(false)} />
+      <NavLinks alerts={alerts} billing={billing} onNavigate={() => setOpen(false)} />
       <div className="mt-auto pt-6">
         <ClientCard client={client} onLogout={logout} />
       </div>
