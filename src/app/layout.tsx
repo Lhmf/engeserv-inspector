@@ -60,7 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script
           dangerouslySetInnerHTML={{
             __html: `
-              if ('serviceWorker' in navigator) {
+              // O service worker é do Inspector: não registra no Monitor (portal do cliente).
+              if ('serviceWorker' in navigator && location.pathname.indexOf('/portal') !== 0 && location.hostname.indexOf('monitor') === -1) {
                 window.addEventListener('load', function() {
                   navigator.serviceWorker.register('/sw.js').then(function(reg) {
                     console.log('SW registered');
