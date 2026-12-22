@@ -6,8 +6,10 @@ import { ClientLogoPanel } from "./ClientLogoPanel";
 import { ClientSitesPanel } from "./ClientSitesPanel";
 import { ClientLocationPanel } from "./ClientLocationPanel";
 import { ClientLibrarySection } from "./ClientLibrarySection";
+import { ClientSubscriptionBadge } from "./ClientSubscriptionBadge";
 import { ClientLaudosSummary, type LaudoSummaryRow } from "./ClientLaudosSummary";
 import { getSession } from "@/lib/auth";
+import { undatedLaudosWhere } from "@/lib/laudo-dates-server";
 import { canDeleteRegistry } from "@/lib/delete-records";
 import { DeleteButton } from "@/components/DeleteButton";
 
@@ -17,7 +19,7 @@ const notLogo = { NOT: { originalName: { startsWith: CLIENT_LOGO_PREFIX } } };
 
 export default async function ClientDetailPage({ params }: { params: { id: string } }) {
   // Só os campos que a tela mostra: nada de JSON dos laudos nem a lista inteira de arquivos.
-  const [client, session, typeCounts, laudoDocs, logoDocument, hiddenOnPortal] = await Promise.all([
+  const [client, session, typeCounts, laudoDocs, logoDocument, hiddenOnPortal, pendingDates] = await Promise.all([
     prisma.client.findUnique({
       where: { id: params.id },
       select: {
@@ -51,6 +53,8 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
     }),
     // Laudos, ARTs e prontuários que o cliente ainda não vê no portal.
     prisma.clientDocument.count({ where: { clientId: params.id, type: { in: ["LAUDO", "ART", "PRONTUARIO"] }, visibleToClient: false, ...notLogo } }),
+    // Laudos em PDF sem data/vencimento que o servidor ainda não leu.
+    prisma.clientDocument.count({ where: undatedLaudosWhere(params.id) }),
   ]);
   if (!client || !client.active) notFound();
 
@@ -86,11 +90,14 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
     inspectionsBySite.get(key)!.push(item);
   });
   return <div className="space-y-6"><Link href="/clientes" className="text-sm font-medium text-navy hover:underline">← Clientes</Link><div className="flex flex-wrap items-start justify-between gap-3"><div><h1 className="text-2xl font-bold text-slate-800">{client.companyName}</h1><p className="mt-1 text-sm text-slate-500">CNPJ/CPF: {client.cnpj || "Não informado"}</p></div>{session && canDeleteRegistry(session.role) && <DeleteButton label="Excluir cliente" url={`/api/clientes/${client.id}`} redirectTo="/clientes" confirmText={inspections.length > 0 ? `Excluir o cliente ${client.companyName}?\n\nEle tem ${inspections.length} inspeção(ões). O cliente e os equipamentos dele saem das listas, mas as inspeções e laudos continuam guardados no histórico.` : `Excluir o cliente ${client.companyName}? Os equipamentos, frentes e documentos dele também serão apagados. Esta ação não pode ser desfeita.`} />}</div><div className="grid grid-cols-2 gap-3 md:grid-cols-4">{[["Equipamentos", client.equipments.length], ["Inspeções", inspections.length], ["Laudos", laudoDocs.length + reports.length], ["Documentos", documentCount]].map(([label, count]) => <div key={String(label)} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm"><p className="text-sm text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold text-slate-800">{count}</p></div>)}</div>
+      {session?.role === "ADMIN_MASTER" && <ClientSubscriptionBadge clientId={client.id} />}
       <ClientLaudosSummary
         clientId={client.id}
         rows={laudoRows}
         totalLaudos={laudoDocs.length}
         hiddenOnPortal={session?.role === "ADMIN_MASTER" || session?.role === "GESTOR" ? hiddenOnPortal : 0}
+        canManage={session?.role === "ADMIN_MASTER" || session?.role === "GESTOR"}
+        pendingDates={pendingDates}
         generated={reports.map(({ report, equipment }) => ({ id: report.id, reportNumber: report.reportNumber, tag: equipment.tag, date: report.inspectionDate.toISOString() }))}
       />
       <ClientLibrarySection

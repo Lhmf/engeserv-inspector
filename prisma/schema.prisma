@@ -231,6 +231,8 @@ model ClientDocument {
   visibleToClient    Boolean            @default(false)
   // ART de frota: outros vasos cobertos pelo mesmo documento (além de equipmentId).
   linkedEquipmentIds String[]           @default([])
+  // Quando o servidor tentou ler a data/vencimento do PDF (para não reler sempre).
+  datesCheckedAt     DateTime?
 
   @@index([clientId, createdAt])
   @@index([siteId])

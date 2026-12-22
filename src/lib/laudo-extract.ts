@@ -132,6 +132,59 @@ export function brDateToIso(raw: string): string | null {
   return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
+const DATE = "(\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{2,4})";
+
+/**
+ * Data do laudo e próxima inspeção (vencimento), nos formatos usados pelas
+ * empresas de inspeção:
+ * - cabeçalho "DATA: 02/12/2026 · VALIDADE: 01/12/2027";
+ * - tabela "DATA DA INSPEÇÃO | DATA DAS PRÓXIMAS INSPEÇÕES" (ext., int., próx. ext., próx. int.);
+ * - frases "data da inspeção: …", "próxima inspeção: …", "válido até …".
+ */
+export function parseLaudoDates(raw: string): { laudoDate: string | null; nextInspectionDate: string | null } {
+  const text = raw.replace(/\r/g, "").replace(/[ \t]+/g, " ");
+  const iso = (m: RegExpMatchArray | null, i = 1) => (m ? brDateToIso(m[i]) : null);
+  const first = (res: RegExp[]) => {
+    for (const re of res) {
+      const v = iso(text.match(re));
+      if (v) return v;
+    }
+    return null;
+  };
+
+  // Tabela de prazos: 4 datas seguidas após o cabeçalho das próximas inspeções.
+  let tableLaudo: string | null = null;
+  let tableNext: string | null = null;
+  const table = text.match(new RegExp(`DATAS?\\s+(?:DAS?|PARA)\\s+(?:A\\s+)?PR[ÓO]XIMAS?\\s+INSPE[ÇC](?:[ÕO]ES|[ÃA]O)[\\s\\S]{0,240}?${DATE}\\s+${DATE}\\s+${DATE}(?:\\s+${DATE})?`, "i"));
+  if (table) {
+    const ds = [table[1], table[2], table[3], table[4]].map((d) => (d ? brDateToIso(d) : null));
+    tableLaudo = ds[0];
+    const nexts = (ds[3] ? [ds[2], ds[3]] : [ds[2]]).filter((d): d is string => !!d && (!tableLaudo || d > tableLaudo)).sort();
+    tableNext = nexts[0] || null;
+  }
+
+  const laudoDate =
+    first([
+      new RegExp(`(?:data\\s+(?:da\\s+)?(?:inspe[çc][ãa]o|emiss[ãa]o|do\\s+laudo)|realizada\\s+em|inspecionado\\s+em|emitido\\s+em)\\s*[:\\-–]?\\s*${DATE}`, "i"),
+      new RegExp(`(?:^|\\n|\\s)DATA\\s*:\\s*${DATE}`),
+    ]) || tableLaudo;
+
+  let nextInspectionDate =
+    first([
+      new RegExp(`\\bVALIDADE(?:\\s+do\\s+laudo)?\\s*[:\\-–]?\\s*${DATE}`, "i"),
+      new RegExp(`(?:v[áa]lido\\s+at[ée]|vencimento(?:\\s+do\\s+laudo)?)\\s*[:\\-–]?\\s*${DATE}`, "i"),
+    ]) ||
+    tableNext ||
+    first([new RegExp(`pr[óo]xima\\s+inspe[çc][ãa]o[^\\n]{0,50}?${DATE}`, "i")]);
+
+  // Vencimento precisa ser depois do laudo e no máximo 10 anos depois.
+  if (nextInspectionDate && laudoDate) {
+    const gap = (Date.parse(nextInspectionDate) - Date.parse(laudoDate)) / 86_400_000;
+    if (gap <= 0 || gap > 3700) nextInspectionDate = tableNext && tableNext > laudoDate ? tableNext : null;
+  }
+  return { laudoDate, nextInspectionDate };
+}
+
 const NUM = "(\\d[\\d.,]*)";
 const PRESSURE_UNIT = "(kgf\\s*/\\s*cm\\s*[²2]|kgf|bar|psig?|lbf\\s*/\\s*pol\\s*[²2]|MPa|kPa)?";
 const SEP = "[^\\d\\n]{0,40}?"; // texto entre o rótulo e o valor ("(PMTA):", "=", ...)
@@ -237,12 +290,10 @@ export function parseLaudoText(raw: string): LaudoExtraction {
   const hydroDate = text.match(/teste\s+hidrost[áa]tico[^\n]{0,60}?(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/i);
   if (hydroDate) put("lastHydroTestDate", brDateToIso(hydroDate[1]));
 
-  const next = text.match(/pr[óo]xima\s+inspe[çc][ãa]o[^\n]{0,50}?(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/i);
-  const laudoDate = text.match(/(?:data\s+(?:da\s+)?(?:inspe[çc][ãa]o|emiss[ãa]o|do\s+laudo)|realizada\s+em)\s*[:\-–]?\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{2,4})/i);
-
+  const dates = parseLaudoDates(text);
   return {
     fields,
-    laudoDate: laudoDate ? brDateToIso(laudoDate[1]) : null,
-    nextInspectionDate: next ? brDateToIso(next[1]) : null,
+    laudoDate: dates.laudoDate,
+    nextInspectionDate: dates.nextInspectionDate,
   };
 }
