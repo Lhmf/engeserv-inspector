@@ -90,6 +90,7 @@ export async function readUndatedLaudos(opts: { clientId?: string; budgetMs?: nu
       const text = file ? await pdfText(file) : "";
       if (text.replace(/\s/g, "").length < 40) {
         out.unreadable++;
+        console.log("[LAUDO_ANALISE_DOC]", JSON.stringify({ doc: d.originalName.slice(0, 80), type: d.type, baixou: !!file, bytes: file?.byteLength ?? 0, chars: text.length, semTexto: true }));
         if (!d.equipmentId) data.analysis = { tags: [], serials: [], suggestion: null, unreadable: true, at: new Date().toISOString() } satisfies DocAnalysis;
       } else {
         // 1) Datas (laudos).
@@ -110,6 +111,14 @@ export async function readUndatedLaudos(opts: { clientId?: string; budgetMs?: nu
         const eqs = eqByClient.get(d.clientId)!;
         const ids = extractIdentifiers(text, d.originalName);
         const match = matchEquipment(ids, eqs, text);
+        console.log(
+          "[LAUDO_ANALISE_DOC]",
+          JSON.stringify({
+            doc: d.originalName.slice(0, 80), type: d.type, ligadoA: eqs.find((e) => e.id === d.equipmentId)?.tag || null, chars: text.length,
+            tags: ids.tags.slice(0, 6), series: ids.serials.slice(0, 4), datas: dates,
+            vaso: match.tag, pontos: match.score, certeza: match.confident, motivo: match.reason,
+          }),
+        );
         const suggestion = match.equipmentId ? { equipmentId: match.equipmentId, tag: match.tag!, reason: match.reason, score: match.score } : null;
         if (!d.equipmentId) {
           if (match.equipmentId && match.confident) {
@@ -160,3 +169,27 @@ export async function documentsToReview(clientId: string) {
 }
 
 export { compact };
+
+/** Resumo (no log) de como estão os documentos e vasos de um cliente. */
+export async function logClientDiagnostic(clientId: string) {
+  const [docs, eqs] = await Promise.all([
+    prisma.clientDocument.findMany({
+      where: { clientId, NOT: { originalName: { startsWith: "__" } } },
+      select: { type: true, equipmentId: true, documentDate: true, validUntil: true, mimeType: true, originalName: true, visibleToClient: true },
+    }),
+    prisma.equipment.findMany({ where: { clientId, active: true }, select: { id: true, tag: true, serialNumber: true } }),
+  ]);
+  const byType: Record<string, { total: number; semVaso: number; comVencimento: number; pdf: number; noPortal: number }> = {};
+  for (const d of docs) {
+    const t = (byType[d.type] ||= { total: 0, semVaso: 0, comVencimento: 0, pdf: 0, noPortal: 0 });
+    t.total++;
+    if (!d.equipmentId) t.semVaso++;
+    if (d.validUntil) t.comVencimento++;
+    if (d.mimeType === "application/pdf" || /\.pdf$/i.test(d.originalName)) t.pdf++;
+    if (d.visibleToClient) t.noPortal++;
+  }
+  const laudoEq = new Set(docs.filter((d) => d.type === "LAUDO" && d.equipmentId).map((d) => d.equipmentId));
+  console.log("[LAUDO_DIAG]", JSON.stringify({ clientId, vasos: eqs.length, vasosComLaudo: laudoEq.size, vasosComSerie: eqs.filter((e) => e.serialNumber).length, porTipo: byType }));
+  console.log("[LAUDO_DIAG_VASOS]", JSON.stringify(eqs.map((e) => (e.serialNumber ? `${e.tag} (série ${e.serialNumber})` : e.tag))));
+  console.log("[LAUDO_DIAG_ARQUIVOS]", JSON.stringify(docs.filter((d) => !d.equipmentId).slice(0, 60).map((d) => `${d.type}: ${d.originalName}`)));
+}

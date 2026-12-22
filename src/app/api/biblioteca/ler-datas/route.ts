@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { readUndatedLaudos, undatedLaudosWhere } from "@/lib/laudo-dates-server";
+import { logClientDiagnostic, readUndatedLaudos, undatedLaudosWhere } from "@/lib/laudo-dates-server";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -25,13 +25,12 @@ export async function POST(req: NextRequest) {
   const clientId = typeof body.clientId === "string" && body.clientId ? body.clientId : undefined;
   if (body.retry === true) {
     // Reanalisar os que continuam sem vencimento ou sem vaso.
+    // Reanalisar todos os PDFs de vaso (laudo, ART, prontuário) e os "Outros" sem data.
     await prisma.clientDocument.updateMany({
-      where: {
-        ...(clientId ? { clientId } : {}),
-        OR: [{ type: "LAUDO", validUntil: null }, { type: { in: ["LAUDO", "ART", "PRONTUARIO"] }, equipmentId: null }],
-      },
+      where: { ...(clientId ? { clientId } : {}), OR: [{ type: { in: ["LAUDO", "ART", "PRONTUARIO"] } }, { type: "OUTRO", documentDate: null }] },
       data: { datesCheckedAt: null },
     });
+    if (clientId) await logClientDiagnostic(clientId).catch((e) => console.warn("[LAUDO_DIAG] falha", (e as Error).message));
   }
   return NextResponse.json(await readUndatedLaudos({ clientId, budgetMs: 45_000 }));
 }
