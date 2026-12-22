@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 
 const SLOT_TYPES = ["LAUDO", "ART", "PRONTUARIO"];
@@ -23,6 +24,8 @@ export async function POST(req: NextRequest) {
     const eq = await prisma.equipment.findUnique({ where: { id: String(body.equipmentId) }, select: { id: true, clientId: true } });
     if (!eq) return NextResponse.json({ error: "Equipamento não encontrado." }, { status: 404 });
     data.equipmentId = eq.id;
+    // Escolha manual: a sugestão/aviso da análise do PDF deixa de valer.
+    data.analysis = Prisma.DbNull;
     where = { ...where, clientId: eq.clientId };
   } else if (body.equipmentId === null) {
     data.equipmentId = null;
