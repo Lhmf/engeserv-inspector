@@ -50,7 +50,19 @@ export function LaudoDatesReader({ clientId, pending, withoutValidity, auto = tr
   }, [auto, pending, run]);
 
   const review = clientId ? <LaudoLinkReview clientId={clientId} reloadKey={reloadKey} /> : null;
-  if (!state && pending === 0 && withoutValidity === 0) return review;
+  const again = (
+    <button onClick={() => run(true)} className="inline-flex items-center gap-1 font-semibold text-blue-800 underline">
+      <RefreshCw className="h-3 w-3" /> Analisar os PDFs de novo
+    </button>
+  );
+  if (!state && pending === 0 && withoutValidity === 0) {
+    return (
+      <>
+        <p className="mt-3 flex items-center gap-2 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-900">Vasos e vencimentos lidos dos PDFs. {again}</p>
+        {review}
+      </>
+    );
+  }
 
   return (
     <>
@@ -66,6 +78,7 @@ export function LaudoDatesReader({ clientId, pending, withoutValidity, auto = tr
           Análise concluída: {state.linked} documento(s) ligado(s) ao vaso pelo conteúdo do PDF, {state.updated} laudo(s) com data/vencimento gravados
           {state.unreadable ? ` · ${state.unreadable} sem texto (PDF escaneado: informe o vencimento pela biblioteca, em Editar)` : ""}.
           {state.error && <span className="text-rose-700">{state.error}</span>}
+          {again}
         </p>
       ) : (
         <p className="flex flex-wrap items-center gap-2">
