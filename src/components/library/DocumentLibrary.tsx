@@ -41,6 +41,7 @@ import {
 } from "@/lib/document-library";
 import { DocumentImporter } from "./DocumentImporter";
 import { PasswordConfirm } from "./PasswordConfirm";
+import { PortalReleaseButton } from "./PortalReleaseButton";
 import type { LibraryDocument, LibraryOption } from "./types";
 
 type GroupBy = "tipo" | "equipamento" | "pasta" | "cliente" | "ano" | "nenhum";
@@ -233,6 +234,16 @@ export function DocumentLibrary({
     return () => window.removeEventListener("keydown", onKey);
   }, [preview, previewIndex, filtered]);
 
+  async function setPortal(visible: boolean) {
+    const ids = Array.from(selected);
+    const res = await fetch("/api/biblioteca/portal", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ids, visible }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return window.alert(data.error || "Não foi possível alterar.");
+    const set = new Set(ids);
+    setDocuments((c) => c.map((d) => (set.has(d.id) ? { ...d, visibleToClient: visible } : d)));
+    window.alert(`${data.updated} documento(s) ${visible ? "liberado(s) no" : "tirado(s) do"} portal.`);
+  }
+
   async function trashSelected(password: string): Promise<string | null> {
     const ids = Array.from(selected);
     const res = await fetch("/api/biblioteca/lixeira", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "mover", ids, password }) });
@@ -424,6 +435,14 @@ export function DocumentLibrary({
         </div>
       )}
 
+      {canDeleteAny && (
+        <div className="mx-5 mt-4">
+          <PortalReleaseButton
+            hidden={scoped.filter((d) => !d.visibleToClient && ["LAUDO", "ART", "PRONTUARIO"].includes(d.type)).map((d) => d.id)}
+            onDone={() => { setDocuments((c) => c.map((d) => (["LAUDO", "ART", "PRONTUARIO"].includes(d.type) && (!scopeClient || d.clientId === scopeClient) ? { ...d, visibleToClient: true } : d))); router.refresh(); }}
+          />
+        </div>
+      )}
       {defaultTypeActive && !query.trim() && (
         <p className="mx-5 mt-4 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
           Mostrando só os laudos. Use a busca para encontrar os demais arquivos, ou toque em um tipo abaixo.
@@ -558,10 +577,16 @@ export function DocumentLibrary({
                 Selecionar toda a biblioteca ({scoped.length})
               </button>
               {selected.size > 0 && <button onClick={() => setSelected(new Set())} className="font-medium text-slate-600 hover:underline">Limpar</button>}
+              <button onClick={() => setPortal(true)} disabled={!selected.size} className="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-navy px-3 py-1.5 text-sm font-semibold text-navy hover:bg-navy/5 disabled:opacity-50">
+                <Globe className="h-4 w-4" /> Liberar no portal
+              </button>
+              <button onClick={() => setPortal(false)} disabled={!selected.size} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">
+                Tirar do portal
+              </button>
               <button
                 onClick={() => setConfirmTrash(true)}
                 disabled={!selected.size}
-                className="ml-auto inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" /> Mover para a lixeira
               </button>

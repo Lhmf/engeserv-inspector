@@ -17,7 +17,7 @@ const notLogo = { NOT: { originalName: { startsWith: CLIENT_LOGO_PREFIX } } };
 
 export default async function ClientDetailPage({ params }: { params: { id: string } }) {
   // Só os campos que a tela mostra: nada de JSON dos laudos nem a lista inteira de arquivos.
-  const [client, session, typeCounts, laudoDocs, logoDocument] = await Promise.all([
+  const [client, session, typeCounts, laudoDocs, logoDocument, hiddenOnPortal] = await Promise.all([
     prisma.client.findUnique({
       where: { id: params.id },
       select: {
@@ -41,7 +41,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
     prisma.clientDocument.groupBy({ by: ["type"], where: { clientId: params.id, ...notLogo }, _count: { _all: true }, _sum: { sizeBytes: true } }),
     prisma.clientDocument.findMany({
       where: { clientId: params.id, type: "LAUDO", ...notLogo },
-      select: { id: true, originalName: true, url: true, documentDate: true, createdAt: true, validUntil: true, equipment: { select: { id: true, tag: true } } },
+      select: { id: true, originalName: true, url: true, documentDate: true, createdAt: true, validUntil: true, visibleToClient: true, equipment: { select: { id: true, tag: true } } },
       orderBy: [{ documentDate: { sort: "desc", nulls: "last" } }, { createdAt: "desc" }],
     }),
     prisma.clientDocument.findFirst({
@@ -49,6 +49,8 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
       orderBy: { createdAt: "desc" },
       select: { id: true, url: true, originalName: true, createdAt: true },
     }),
+    // Laudos, ARTs e prontuários que o cliente ainda não vê no portal.
+    prisma.clientDocument.count({ where: { clientId: params.id, type: { in: ["LAUDO", "ART", "PRONTUARIO"] }, visibleToClient: false, ...notLogo } }),
   ]);
   if (!client || !client.active) notFound();
 
@@ -64,7 +66,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
   for (const d of laudoDocs) {
     const row: LaudoSummaryRow = {
       id: d.id, tag: d.equipment?.tag || null, equipmentId: d.equipment?.id || null, name: d.originalName, url: d.url,
-      date: (d.documentDate || d.createdAt).toISOString(), validUntil: d.validUntil ? d.validUntil.toISOString() : null, count: 1,
+      date: (d.documentDate || d.createdAt).toISOString(), validUntil: d.validUntil ? d.validUntil.toISOString() : null, count: 1, visible: d.visibleToClient,
     };
     if (!d.equipment) { unlinked.push(row); continue; }
     const current = byEquipment.get(d.equipment.id);
@@ -88,6 +90,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
         clientId={client.id}
         rows={laudoRows}
         totalLaudos={laudoDocs.length}
+        hiddenOnPortal={session?.role === "ADMIN_MASTER" || session?.role === "GESTOR" ? hiddenOnPortal : 0}
         generated={reports.map(({ report, equipment }) => ({ id: report.id, reportNumber: report.reportNumber, tag: equipment.tag, date: report.inspectionDate.toISOString() }))}
       />
       <ClientLibrarySection
