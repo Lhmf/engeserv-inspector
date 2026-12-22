@@ -108,7 +108,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
   if (!(file instanceof File)) return NextResponse.json({ error: "Selecione um arquivo." }, { status: 400 });
   const isLogo = file.name.startsWith("[LOGO] ") || String(data.get("originalName") || "").startsWith("[LOGO] ");
   if (!isLogo && !isAllowedLibraryFile(file.name)) return NextResponse.json({ error: "Tipo de arquivo não aceito." }, { status: 400 });
-  if (file.size <= 0 || file.size > LIBRARY_MAX_BYTES) return NextResponse.json({ error: "Arquivo vazio ou grande demais." }, { status: 400 });
+  if (file.size <= 0) return NextResponse.json({ error: "O arquivo chegou vazio (0 bytes). Se está no OneDrive/Google Drive, baixe-o antes de enviar." }, { status: 400 });
+  if (file.size > LIBRARY_MAX_BYTES) return NextResponse.json({ error: "Arquivo maior que 200 MB." }, { status: 400 });
   const meta = await readMeta(client.id, Object.fromEntries(data.entries()));
   if ("error" in meta) return NextResponse.json({ error: meta.error }, { status: 400 });
 

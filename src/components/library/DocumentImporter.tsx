@@ -40,6 +40,17 @@ type Row = {
 
 
 /** Envio direto ao Cloudflare R2: pede a URL assinada ao app e envia o arquivo com progresso. */
+/**
+ * Alguns arquivos chegam ao navegador com tamanho 0 (ex.: arquivos do OneDrive/Google Drive
+ * que estão só na nuvem). Tenta ler o conteúdo; se vier vazio, explica o que fazer.
+ */
+async function realFile(file: File): Promise<File> {
+  if (file.size > 0) return file;
+  const buf = await file.arrayBuffer().catch(() => null);
+  if (buf && buf.byteLength > 0) return new File([buf], file.name, { type: file.type, lastModified: file.lastModified });
+  throw new Error("O arquivo chegou vazio do computador. Se ele está no OneDrive/Google Drive, deixe-o disponível offline (baixe a pasta) e envie de novo.");
+}
+
 async function r2Upload(clientId: string, pathname: string, file: File, onProgress: (percentage: number) => void): Promise<{ url: string }> {
   const res = await fetch(`/api/clientes/${clientId}/documents/upload`, {
     method: "POST",
@@ -229,8 +240,15 @@ export function DocumentImporter({
     setRows((current) => current.map((r) => (r.include && r.status !== "ok" ? { ...r, ...patch } : r)));
   }
 
-  async function uploadOne(row: Row) {
-    update(row.key, { status: "enviando", progress: 0, error: undefined });
+  async function uploadOne(original: Row) {
+    update(original.key, { status: "enviando", progress: 0, error: undefined });
+    let row = original;
+    try {
+      row = { ...original, file: await realFile(original.file) };
+    } catch (error) {
+      update(original.key, { status: "erro", error: (error as Error).message });
+      return;
+    }
     const folderPath = row.path.includes("/") ? row.path.split("/").slice(0, -1).join("/") : "";
     const meta = {
       type: row.type,
@@ -283,11 +301,16 @@ export function DocumentImporter({
         );
         queueRef.current = run.catch(() => undefined);
         try {
-          const result = await run;
+          // Não deixa um laudo difícil travar a fila: depois de 90 s segue em frente
+          // (a leitura no servidor completa os dados depois).
+          const result = await Promise.race([
+            run,
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 90_000)),
+          ]);
           if (result.document) document = result.document;
           update(row.key, { auto: { state: result.state, message: result.message } });
         } catch {
-          update(row.key, { auto: { state: "aviso", message: "Não foi possível cadastrar o vaso automaticamente." } });
+          update(row.key, { auto: { state: "aviso", message: "Leitura demorou ou falhou no navegador; o servidor vai ler as datas e ligar ao vaso na página do cliente." } });
         }
       }
       onUploaded(document);
