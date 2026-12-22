@@ -107,7 +107,7 @@ export function DocumentImporter({
   const [clientId, setClientId] = useState(fixedClientId || "");
   const [rows, setRows] = useState<Row[]>([]);
   const [dragging, setDragging] = useState(false);
-  const [visibleToClient, setVisibleToClient] = useState(false);
+  const [visibleToClient, setVisibleToClient] = useState(true);
   const [autoRegister, setAutoRegister] = useState(true);
   const [ai, setAi] = useState<AiInfo>({ available: false, needsText: false });
   // TAG → vaso do cliente; uma fila garante que dois laudos do mesmo vaso não criem dois vasos.

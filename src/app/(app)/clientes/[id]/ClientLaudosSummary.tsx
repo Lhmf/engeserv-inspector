@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ExternalLink, FileText } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { PortalReleaseButton } from "@/components/library/PortalReleaseButton";
 
 export type LaudoSummaryRow = {
   id: string;
@@ -14,6 +16,7 @@ export type LaudoSummaryRow = {
   date: string;
   validUntil: string | null;
   count: number;
+  visible: boolean;
 };
 
 export type GeneratedReportRow = { id: string; reportNumber: string; tag: string; date: string };
@@ -39,12 +42,16 @@ export function ClientLaudosSummary({
   rows,
   totalLaudos,
   generated,
+  hiddenOnPortal = 0,
 }: {
   clientId: string;
   rows: LaudoSummaryRow[];
   totalLaudos: number;
   generated: GeneratedReportRow[];
+  hiddenOnPortal?: number;
 }) {
+  const router = useRouter();
+  const [showRelease] = useState(hiddenOnPortal > 0);
   const [showAll, setShowAll] = useState(false);
   const visible = showAll ? rows : rows.slice(0, INITIAL);
   const expired = rows.filter((r) => r.validUntil && new Date(r.validUntil).getTime() < Date.now()).length;
@@ -70,6 +77,11 @@ export function ClientLaudosSummary({
         </div>
       </div>
 
+      {showRelease && (
+        <div className="mt-3">
+          <PortalReleaseButton clientId={clientId} hidden={hiddenOnPortal} onDone={() => router.refresh()} />
+        </div>
+      )}
       {rows.length === 0 && generated.length === 0 ? (
         <p className="mt-3 text-sm text-slate-500">Nenhum laudo para este cliente. Envie os laudos pela biblioteca (tipo “Laudo”).</p>
       ) : (
@@ -95,6 +107,7 @@ export function ClientLaudosSummary({
                         {r.count > 1 ? ` · ${r.count} laudos` : ""}
                       </p>
                     </div>
+                    {!r.visible && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500" title="Não aparece no portal do cliente">Fora do portal</span>}
                     <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", v.cls)}>{v.label}</span>
                     <a href={r.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-navy hover:underline">
                       Abrir <ExternalLink className="h-3.5 w-3.5" />
