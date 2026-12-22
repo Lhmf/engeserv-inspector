@@ -34,7 +34,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
       return NextResponse.json({ error: "Caminho de arquivo inválido." }, { status: 400 });
     }
     if (!isAllowedLibraryFile(pathname)) return NextResponse.json({ error: "Tipo de arquivo não aceito." }, { status: 400 });
-    if (size <= 0 || size > LIBRARY_MAX_BYTES) return NextResponse.json({ error: "Arquivo vazio ou grande demais." }, { status: 400 });
+    if (size <= 0) return NextResponse.json({ error: "O arquivo chegou vazio (0 bytes) do computador. Se está no OneDrive/Google Drive, baixe-o antes de enviar." }, { status: 400 });
+    if (size > LIBRARY_MAX_BYTES) return NextResponse.json({ error: "Arquivo maior que 200 MB." }, { status: 400 });
     const dot = pathname.lastIndexOf(".");
     const key = dot > pathname.lastIndexOf("/") ? `${pathname.slice(0, dot)}-${randomSuffix()}${pathname.slice(dot)}` : `${pathname}-${randomSuffix()}`;
     try {

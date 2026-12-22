@@ -55,7 +55,11 @@ export function ClientLibrarySection({
     setLoading(true);
     setError("");
     try {
-      const res = await fetch(`/api/clientes/${clientId}/documents`, { cache: "no-store" });
+      let res = await fetch(`/api/clientes/${clientId}/documents`, { cache: "no-store" }).catch(() => null);
+      if (!res?.ok) {
+        await new Promise((r) => setTimeout(r, 1500));
+        res = await fetch(`/api/clientes/${clientId}/documents`, { cache: "no-store" });
+      }
       if (!res.ok) throw new Error();
       const data = await res.json();
       setDocuments(data.documents || []);

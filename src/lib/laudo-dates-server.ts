@@ -1,3 +1,4 @@
+import { ensurePdfPolyfills } from "@/lib/pdf-node-polyfill";
 /**
  * Análise no SERVIDOR dos PDFs de vaso (laudo, ART, prontuário) da biblioteca:
  * - lê o conteúdo (não só o título) e descobre o vaso pelas TAGs e nº de série
@@ -58,6 +59,7 @@ async function download(url: string, name: string): Promise<Uint8Array | null> {
 }
 
 async function pdfText(data: Uint8Array): Promise<string> {
+  ensurePdfPolyfills();
   const { PDFParse } = await import("pdf-parse");
   const parser = new PDFParse({ data });
   try {
