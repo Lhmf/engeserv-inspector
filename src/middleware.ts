@@ -6,11 +6,11 @@ import { COOKIE } from "@/lib/auth";
 // equipamentos etc. Roda no Edge Runtime, por isso usa jose
 // diretamente (nao pode importar Prisma aqui).
 
-const PUBLIC_PATHS = ["/login", "/cadastrar", "/esqueci-senha", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/admin/seed", "/api/admin/create-user", "/api/debug/bcrypt-test-v2", "/portal", "/portal/login", "/portal/dashboard", "/api/portal"];
+const PUBLIC_PATHS = ["/login", "/cadastrar", "/esqueci-senha", "/api/auth/login", "/api/auth/register", "/api/auth/forgot-password", "/api/admin/seed", "/api/admin/create-user", "/api/debug/bcrypt-test-v2", "/portal", "/portal/login", "/portal/dashboard", "/api/portal", "/api/webhooks"];
 
 // Assets públicos da PWA que NÃO exigem autenticação:
 // manifest, service worker, ícones, favicon e arquivos estáticos raiz.
-const PUBLIC_ASSETS = ["/manifest.json", "/sw.js", "/icons", "/favicon", "/screenshots", "/offline", "/pdfjs"];
+const PUBLIC_ASSETS = ["/manifest.json", "/sw.js", "/icons", "/favicon", "/screenshots", "/offline", "/pdfjs", "/monitor"];
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;

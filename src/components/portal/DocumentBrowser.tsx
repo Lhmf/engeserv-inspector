@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Download, ExternalLink, FileImage, FileSpreadsheet, FileText, FolderOpen, LayoutList, Layers, Search, ShieldCheck } from "lucide-react";
+import { Download, ExternalLink, FileImage, FileSpreadsheet, FileText, FolderOpen, Search, ShieldCheck } from "lucide-react";
 import type { PortalDocument } from "@/lib/portal-data";
 import { DOCUMENT_TYPE_COLOR, DOCUMENT_TYPE_LABEL, DOCUMENT_TYPES } from "@/lib/document-library";
 import { cn } from "@/lib/utils";
@@ -23,7 +23,6 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
   const [type, setType] = useState(DOCUMENT_TYPES.some((t) => t.value === initialType) ? initialType! : "");
   const [query, setQuery] = useState("");
   const [equipment, setEquipment] = useState("");
-  const [view, setView] = useState<"vasos" | "lista">(initialType ? "lista" : "vasos");
 
   const types = useMemo(() => DOCUMENT_TYPES.filter((t) => documents.some((d) => d.type === t.value)), [documents]);
   const equipments = useMemo(
@@ -40,6 +39,8 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
       .filter((d) => !equipment || d.equipment?.id === equipment || d.linkedEquipments.some((e) => e.id === equipment))
       .filter((d) => !q || [d.name, d.equipment?.tag, d.site, DOCUMENT_TYPE_LABEL[d.type]].some((v) => v?.toLowerCase().includes(q)));
   }, [documents, type, equipment, query]);
+  // Sem busca: só a organização por equipamento (Laudo | ART | Prontuário). A busca (ou ?tipo=) mostra os arquivos.
+  const showList = !!query.trim() || !!type;
   const showReports = (!type || type === "LAUDO") && !query && reports.filter((r) => !equipment || r.equipment?.id === equipment).length > 0;
 
   if (!documents.length && !reports.length) {
@@ -54,7 +55,7 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Buscar por nome, TAG, unidade…"
+            placeholder="Buscar arquivo: TAG, ART, prontuário, certificado, nome…"
             aria-label="Buscar documentos"
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pl-10 pr-4 text-sm outline-none transition focus:border-cyan-500 focus:ring-4 focus:ring-cyan-500/15"
           />
@@ -71,24 +72,14 @@ export function DocumentBrowser({ documents, reports, initialType }: { documents
         )}
       </div>
 
-      <div className="mt-3 inline-flex rounded-xl bg-white p-1 ring-1 ring-slate-200" role="tablist" aria-label="Organização">
-        {([["vasos", "Por equipamento", Layers], ["lista", "Todos os arquivos", LayoutList]] as const).map(([v, label, Icon]) => (
-          <button
-            key={v}
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-            className={cn("inline-flex min-h-9 items-center gap-2 rounded-lg px-3 text-sm font-medium transition", view === v ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100")}
-          >
-            <Icon className="h-4 w-4" aria-hidden="true" /> {label}
-          </button>
-        ))}
-      </div>
-
-      {view === "vasos" ? (
+      {!showList ? (
         <EquipmentFolders documents={documents} query={query} equipment={equipment} />
       ) : (
       <>
+      <p className="mt-4 text-sm font-medium text-slate-600">
+        {query.trim() ? `Arquivos encontrados para “${query.trim()}”` : "Arquivos"} ·{" "}
+        <button onClick={() => { setQuery(""); setType(""); }} className="text-cyan-700 hover:underline">voltar para a organização por equipamento</button>
+      </p>
       <div className="mt-3 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Tipo de documento">
         {[{ value: "", label: "Todos" }, ...types].map((t) => {
           const active = type === t.value;

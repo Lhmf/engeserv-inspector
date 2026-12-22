@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import {
+  CreditCard,
   Building2,
   Box,
   FileText,
@@ -33,6 +34,7 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/documentos", label: "Biblioteca", icon: FolderOpen },
   { href: "/validades", label: "Validades", icon: Calendar },
   { href: "/usuarios", label: "Usuários", icon: Users, rolesAllowed: ["ADMIN_MASTER", "GESTOR"] },
+  { href: "/assinaturas", label: "Assinaturas", icon: CreditCard, rolesAllowed: ["ADMIN_MASTER"] },
   { href: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 

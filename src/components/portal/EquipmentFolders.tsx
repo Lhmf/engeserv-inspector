@@ -118,7 +118,8 @@ function FolderCard({ folder, index }: { folder: Folder; index: number }) {
         <div>
           <h3 className="text-lg font-bold tracking-tight text-slate-900">{folder.tag}</h3>
           <p className="text-xs text-slate-500">
-            {folder.laudos.length + folder.arts.length + folder.prontuarios.length + folder.outros.length} documento(s)
+            {folder.laudos.length + folder.arts.length + folder.prontuarios.length} documento(s)
+            {folder.outros.length ? ` · +${folder.outros.length} outro(s) na busca` : ""}
           </p>
         </div>
         {set.length > 0 && (
@@ -138,31 +139,13 @@ function FolderCard({ folder, index }: { folder: Folder; index: number }) {
           <Slot key={s.key} label={s.label} tag={folder.tag} docs={folder[s.key]} />
         ))}
       </div>
-      {folder.outros.length > 0 && (
-        <div className="mt-2">
-          <button onClick={() => setShowOthers((v) => !v)} className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900" aria-expanded={showOthers}>
-            Outros documentos ({folder.outros.length}) <ChevronDown className={cn("h-3 w-3 transition", showOthers && "rotate-180")} />
-          </button>
-          {showOthers && (
-            <ul className="mt-1 divide-y divide-slate-100 rounded-xl bg-white ring-1 ring-slate-200">
-              {folder.outros.map((d) => (
-                <li key={d.id} className="flex items-center gap-2 px-3 py-1.5 text-sm">
-                  <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-semibold", DOCUMENT_TYPE_COLOR[d.type] || "bg-slate-100 text-slate-700")}>{DOCUMENT_TYPE_LABEL[d.type] || d.type}</span>
-                  <span className="min-w-0 flex-1 truncate text-slate-700" title={d.name}>{d.name}</span>
-                  <DocActions doc={d} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
     </motion.section>
   );
 }
 
 /** Documentos organizados por vaso: Laudo | ART | Prontuário de cada TAG, ARTs de frota e gerais. */
 export function EquipmentFolders({ documents, query, equipment }: { documents: PortalDocument[]; query: string; equipment: string }) {
-  const { folders, fleet, general } = useMemo(() => {
+  const { folders, fleet } = useMemo(() => {
     const map = new Map<string, Folder>();
     const folderFor = (e: { id: string; tag: string }) => {
       if (!map.has(e.id)) map.set(e.id, { id: e.id, tag: e.tag, laudos: [], arts: [], prontuarios: [], outros: [] });
@@ -184,7 +167,7 @@ export function EquipmentFolders({ documents, query, equipment }: { documents: P
       }
     }
     const folders = Array.from(map.values()).sort((a, b) => a.tag.localeCompare(b.tag, "pt-BR", { numeric: true }));
-    return { folders, fleet: documents.filter(isFleet), general };
+    return { folders, fleet: documents.filter(isFleet) };
   }, [documents]);
 
   const q = query.trim().toLowerCase();
@@ -193,7 +176,6 @@ export function EquipmentFolders({ documents, query, equipment }: { documents: P
     (f) => (!equipment || f.id === equipment) && (!q || f.tag.toLowerCase().includes(q) || [...f.laudos, ...f.arts, ...f.prontuarios, ...f.outros].some(matches)),
   );
   const visibleFleet = fleet.filter((d) => (!equipment || d.equipment?.id === equipment || d.linkedEquipments.some((e) => e.id === equipment)) && (!q || matches(d) || d.linkedEquipments.some((e) => e.tag.toLowerCase().includes(q))));
-  const visibleGeneral = equipment ? [] : general.filter((d) => !q || matches(d));
 
   return (
     <div className="mt-5 space-y-4">
@@ -219,22 +201,7 @@ export function EquipmentFolders({ documents, query, equipment }: { documents: P
         </section>
       )}
 
-      {visibleGeneral.length > 0 && (
-        <section className="rounded-2xl bg-white/70 p-4 ring-1 ring-slate-200/70">
-          <h3 className="font-semibold text-slate-900">Documentos gerais da empresa</h3>
-          <ul className="mt-2 divide-y divide-slate-100">
-            {visibleGeneral.map((d) => (
-              <li key={d.id} className="flex items-center gap-2 py-1.5 text-sm">
-                <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-semibold", DOCUMENT_TYPE_COLOR[d.type] || "bg-slate-100 text-slate-700")}>{DOCUMENT_TYPE_LABEL[d.type] || d.type}</span>
-                <span className="min-w-0 flex-1 truncate text-slate-700" title={d.name}>{d.name}</span>
-                <DocActions doc={d} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {!visible.length && !visibleFleet.length && !visibleGeneral.length && (
+      {!visible.length && !visibleFleet.length && (
         <p className="mt-8 text-center text-sm text-slate-500">Nenhum documento com esses filtros.</p>
       )}
     </div>

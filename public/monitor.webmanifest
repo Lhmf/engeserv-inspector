@@ -1,0 +1,19 @@
+{
+  "name": "EngeServ Monitor",
+  "short_name": "Monitor",
+  "description": "Monitoramento de equipamentos e conformidade NR-13: validade dos laudos, documentos e recomendações.",
+  "id": "/portal",
+  "start_url": "/portal/login",
+  "scope": "/portal",
+  "display": "standalone",
+  "background_color": "#071426",
+  "theme_color": "#071426",
+  "lang": "pt-BR",
+  "categories": ["business", "productivity"],
+  "icons": [
+    { "src": "/monitor/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/monitor/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/monitor/maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "/monitor/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { MonitorLogo } from "@/components/portal/MonitorLogo";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -124,9 +125,7 @@ export default function PortalLoginPage() {
         <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.035)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.035)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black,transparent_75%)]" aria-hidden="true" />
 
         <div className="relative flex items-center gap-2.5">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-500/30">
-            <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
-          </div>
+          <MonitorLogo className="h-10 w-10 shrink-0 drop-shadow-[0_8px_20px_rgba(34,211,238,0.35)]" />
           <p className="text-lg font-bold text-white">EngeServ Monitor</p>
         </div>
 
@@ -180,9 +179,7 @@ export default function PortalLoginPage() {
           className="w-full max-w-sm"
         >
           <div className="mb-8 flex items-center gap-2.5 lg:hidden">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-400 to-blue-600 shadow-lg shadow-cyan-500/30">
-              <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
-            </div>
+            <MonitorLogo className="h-10 w-10 shrink-0 drop-shadow-[0_8px_20px_rgba(34,211,238,0.35)]" />
             <div>
               <p className="text-lg font-bold text-slate-900">EngeServ Monitor</p>
               <p className="text-xs text-slate-500">Monitoramento de equipamentos</p>

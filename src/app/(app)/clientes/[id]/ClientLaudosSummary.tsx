@@ -77,6 +77,12 @@ export function ClientLaudosSummary({
         </div>
       </div>
 
+      {rows.some((r) => !r.validUntil) && (
+        <p className="mt-3 rounded-lg bg-blue-50 px-3 py-2 text-xs text-blue-800">
+          {rows.filter((r) => !r.validUntil).length} equipamento(s) com laudo sem vencimento aparecem como “Sem laudo” no portal. Abra a biblioteca abaixo e clique em
+          <b> “Ler laudos: vasos e vencimentos”</b> para o app ler a data e a próxima inspeção dentro de cada PDF.
+        </p>
+      )}
       {showRelease && (
         <div className="mt-3">
           <PortalReleaseButton clientId={clientId} hidden={hiddenOnPortal} onDone={() => router.refresh()} />
