@@ -7,6 +7,8 @@ import { DEMO_COMPANY_INFO, resolveCompanyInfoFromEnv } from '@/modules/report/c
 import { LIVE_PHOTOS_ORDER, livePhotos, signInspectionPhotos } from '@/modules/report/live-photos';
 import { assessTechnicalReportEmission, sanitizeForEmission } from '@/modules/report/safety/emission';
 
+export const maxDuration = 60;
+
 function parseJson(value: unknown) {
   if (typeof value !== 'string') return value;
   try { return JSON.parse(value); } catch { return null; }

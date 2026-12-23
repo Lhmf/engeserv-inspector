@@ -1,4 +1,6 @@
 import { r2Configured, r2KeyFromUrl, r2PresignView } from "@/lib/r2";
+import { BLOB_URL, rescueBlob } from "@/lib/blob-rescue";
+import { prisma } from "@/lib/prisma";
 
 /**
  * Fotos ATUAIS da inspeção para o laudo.
@@ -54,6 +56,19 @@ export async function signInspectionPhotos(dbPhotos: DbPhoto[] | undefined | nul
       return `${p.category}: ${(res as { status: number | string }).status}`;
     }),
   );
+  // Fotos presas no armazenamento antigo: tenta recuperar e copiar para o R2 agora.
+  const rescued: string[] = [];
+  if (r2Configured()) {
+    const started = Date.now();
+    for (const p of list.filter((x) => BLOB_URL.test(x.url))) {
+      if (Date.now() - started > 25_000) { rescued.push(`${p.category}: sem tempo, fica para a próxima`); break; }
+      const r = await rescueBlob(p.url).catch((e) => ({ error: (e as Error).message }));
+      if ("error" in r) { rescued.push(`${p.category}: falhou (${r.error})`); continue; }
+      await prisma.inspectionPhoto.update({ where: { id: p.id }, data: { url: r.url } });
+      p.url = r.url;
+      rescued.push(`${p.category}: recuperada (${r.how})`);
+    }
+  }
   if (r2Configured()) {
     for (const p of list) {
       const key = r2KeyFromUrl(p.url);
@@ -61,5 +76,5 @@ export async function signInspectionPhotos(dbPhotos: DbPhoto[] | undefined | nul
     }
   }
   const snap = Array.isArray((snapshot as { photos?: unknown[] } | null)?.photos) ? (snapshot as { photos: unknown[] }).photos.length : 0;
-  console.log("[LAUDO_FOTOS]", JSON.stringify({ reportId, fotosDaInspecao: list.length, copiaDoLaudo: snap, categorias: categories, enderecos: hosts, teste: probes }));
+  console.log("[LAUDO_FOTOS]", JSON.stringify({ reportId, fotosDaInspecao: list.length, copiaDoLaudo: snap, categorias: categories, enderecos: hosts, teste: probes, recuperacao: rescued }));
 }
