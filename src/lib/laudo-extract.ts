@@ -27,6 +27,7 @@ export type LaudoFieldKey =
   | "volumeLiters"
   | "insideDiameterMm"
   | "lengthMm"
+  | "totalLengthMm"
   | "orientation"
   | "headType"
   | "bodyMaterial"
@@ -64,7 +65,8 @@ export const LAUDO_FIELD_LABELS: Record<LaudoFieldKey, string> = {
   operatingTempC: "Temperatura de operação (°C)",
   volumeLiters: "Volume (litros)",
   insideDiameterMm: "Diâmetro interno (mm)",
-  lengthMm: "Comprimento (mm)",
+  lengthMm: "Comprimento entre soldas (mm)",
+  totalLengthMm: "Comprimento total (mm)",
   orientation: "Posição",
   headType: "Tipo de tampo",
   bodyMaterial: "Material do casco",
@@ -301,7 +303,8 @@ export function parseLaudoText(raw: string): LaudoExtraction {
     if (n !== null) put("volumeLiters", toLiters(n, volume[2]));
   }
   put("insideDiameterMm", length(text, ["Di[âa]metro\\s+interno", "Di[âa]metro"]));
-  put("lengthMm", length(text, ["Comprimento\\s+entre\\s+soldas", "Comprimento"]));
+  put("lengthMm", length(text, ["Comprimento\\s+entre\\s+soldas", "Comprimento(?!\\s+total)"]));
+  put("totalLengthMm", length(text, ["Comprimento\\s+total"]));
   put("originalThicknessMm", length(text, ["Espessura\\s+nominal\\s+do\\s+(?:casco|costado)", "Espessura\\s+do\\s+(?:casco|costado)"]));
   put("headNominalThicknessMm", length(text, ["Espessura\\s+nominal\\s+dos?\\s+tampos?", "Espessura\\s+dos?\\s+tampos?"]));
   put("minThicknessMm", length(text, ["Espessura\\s+m[íi]nima\\s+(?:admiss[íi]vel|requerida|calculada)", "Espessura\\s+m[íi]nima"]));

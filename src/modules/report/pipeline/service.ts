@@ -889,6 +889,7 @@ export class InspectionReportPipeline {
                                           riskGroup: equipment.riskGroup ?? undefined,
                                           nr13Category: equipment.nr13Category ?? undefined,
                                           lengthMm: equipment.lengthMm ?? undefined,
+                                          totalLengthMm: equipment.totalLengthMm ?? undefined,
                                           insideDiameterMm: equipment.insideDiameterMm ?? undefined,
                                           orientation: equipment.orientation ?? undefined,
                                           jointType: equipment.jointType ?? undefined,

@@ -42,6 +42,7 @@ const ExtractionSchema = z.object({
   volumeLiters: num,
   insideDiameterMm: num,
   lengthMm: num.describe("Comprimento entre soldas (costado) em mm"),
+  totalLengthMm: num.describe("Comprimento total do vaso em mm"),
   orientation: z.enum(["Horizontal", "Vertical"]).nullable(),
   headType: z.enum(["Semieliptico", "Semiesferico", "Torisferico", "Plano", "Cone"]).nullable(),
   bodyMaterial: str,

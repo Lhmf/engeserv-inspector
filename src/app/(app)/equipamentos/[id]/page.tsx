@@ -155,7 +155,8 @@ export default async function EquipamentoDetailPage({
           <DataItem label="Tipo Tampa" value={equipment.headType} />
           <DataItem label="Posição" value={equipment.orientation} />
           <DataItem label="Diâmetro interno" value={equipment.insideDiameterMm ? `${equipment.insideDiameterMm} mm` : undefined} />
-          <DataItem label="Comprimento" value={equipment.lengthMm ? `${equipment.lengthMm} mm` : undefined} />
+          <DataItem label="Comprimento entre soldas" value={equipment.lengthMm ? `${equipment.lengthMm} mm` : undefined} />
+          <DataItem label="Comprimento total" value={equipment.totalLengthMm ? `${equipment.totalLengthMm} mm` : undefined} />
           <DataItem label="Tipo de união" value={equipment.jointType} />
           <DataItem label="Local de instalação" value={equipment.installationLocation} />
           <DataItem label="Último teste hidrostático" value={equipment.lastHydroTestDate ? formatDate(equipment.lastHydroTestDate) : undefined} />

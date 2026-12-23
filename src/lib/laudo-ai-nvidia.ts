@@ -44,7 +44,7 @@ export const NVIDIA_MAX_TEXT_CHARS = 120_000;
 
 const NUMBER_FIELDS = new Set<LaudoFieldKey>([
   "manufactureYear", "designPressureBar", "designTempC", "mawpBar", "hydroTestPressureBar", "operatingPressureBar",
-  "operatingTempC", "volumeLiters", "insideDiameterMm", "lengthMm", "originalThicknessMm", "headNominalThicknessMm",
+  "operatingTempC", "volumeLiters", "insideDiameterMm", "lengthMm", "totalLengthMm", "originalThicknessMm", "headNominalThicknessMm",
   "minThicknessMm", "riskGroup",
 ]);
 const ENUMS: Partial<Record<LaudoFieldKey, string[]>> = {
@@ -61,7 +61,7 @@ const JSON_SHAPE = `Responda SOMENTE com um objeto JSON (sem texto antes ou depo
   "designPressureBar": número, "designTempC": número, "mawpBar": número (PMTA em bar),
   "hydroTestPressureBar": número (bar), "lastHydroTestDate": "aaaa-mm-dd",
   "operatingPressureBar": número, "operatingTempC": número, "volumeLiters": número,
-  "insideDiameterMm": número, "lengthMm": número, "orientation": "Horizontal" | "Vertical",
+  "insideDiameterMm": número, "lengthMm": número, "totalLengthMm": número, "orientation": "Horizontal" | "Vertical",
   "headType": "Semieliptico" | "Semiesferico" | "Torisferico" | "Plano" | "Cone",
   "bodyMaterial": string, "headMaterial": string, "originalThicknessMm": número,
   "headNominalThicknessMm": número, "minThicknessMm": número, "fluidType": string,

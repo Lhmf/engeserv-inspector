@@ -44,6 +44,7 @@ export interface EquipmentData {
   nr13Category?: string;                // Categoria (I a V) - manual por enquanto
   // --- Campos estruturais usados no laudo oficial ---
   lengthMm?: number;                    // Comprimento entre soldas
+  totalLengthMm?: number;               // Comprimento total do vaso
   insideDiameterMm?: number;            // Diâmetro interno
   orientation?: string;                 // Horizontal, vertical...
   jointType?: string;                   // Tipo de união predominante

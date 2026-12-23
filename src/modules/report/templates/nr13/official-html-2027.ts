@@ -448,7 +448,7 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
     volume_litros: number(equipment.volumeLiters, 0),
     opera_vacuo: equipment.operatesUnderVacuum ? 'SIM' : 'NÃO',
     comprimento_soldas: number(equipment.lengthMm, 0),
-    comprimento_total: '-',
+    comprimento_total: number(equipment.totalLengthMm, 0),
     formato: value(equipment.orientation),
     diametro_interno: number(equipment.insideDiameterMm, 0),
     tipo_tampos: value(equipment.headType),

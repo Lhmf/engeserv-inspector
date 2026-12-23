@@ -82,6 +82,7 @@ const BLOCKS: Block[] = [
       { key: "orientation", label: "Posição", kind: "select", options: opts("Horizontal", "Vertical") },
       { key: "insideDiameterMm", label: "Diâmetro interno", kind: "decimal", unit: "mm" },
       { key: "lengthMm", label: "Comprimento entre soldas", kind: "decimal", unit: "mm" },
+      { key: "totalLengthMm", label: "Comprimento total", kind: "decimal", unit: "mm" },
       { key: "volumeLiters", label: "Volume", kind: "decimal", unit: "litros", forReport: true },
       { key: "headType", label: "Tipo de tampo", kind: "select", options: opts("Semieliptico", "Semiesferico", "Torisferico", "Plano", "Cone") },
       { key: "jointType", label: "Tipo de união", kind: "select", options: opts("Soldada", "Rebitada", "Flangeada", "Parafusada") },

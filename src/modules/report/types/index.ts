@@ -109,6 +109,7 @@ export interface EquipmentInfo {
   volumeLiters?: number;
   headType?: string;
   lengthMm?: number;
+  totalLengthMm?: number;
   insideDiameterMm?: number;
   orientation?: string;
   jointType?: string;
