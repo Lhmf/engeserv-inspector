@@ -27,7 +27,7 @@ export function RestorePhotosButton({ inspectionId, onDone }: { inspectionId: st
         form.append("file", blob instanceof File ? blob : new File([blob], f.name.replace(/\.\w+$/, "") + ".jpg", { type: "image/jpeg" }));
         const res = await fetch(`/api/inspections/${inspectionId}/photos/restore?index=${i}`, { method: "POST", body: form });
         const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(`Foto ${i + 1} (${f.name}): ${data.error || "falha no envio"}`);
+        if (!res.ok) throw new Error(`Foto ${i + 1} (${f.name}): ${data.error || `falha no envio (código ${res.status})`}`);
       }
       onDone();
       alert("Pronto: as 10 fotos foram repostas no laudo.");

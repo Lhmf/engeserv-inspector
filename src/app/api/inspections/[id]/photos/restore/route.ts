@@ -41,7 +41,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const category = RESTORE_SEQUENCE[index];
   const storage = await getStorage();
   const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-  const result = await storage.upload(file, `inspections/${id}/${String(index + 1).padStart(2, "0")}-${category.toLowerCase()}-${Date.now()}.${ext}`);
+  let result;
+  try {
+    result = await storage.upload(file, `inspections/${id}/${String(index + 1).padStart(2, "0")}-${category.toLowerCase()}-${Date.now()}.${ext}`);
+  } catch (e) {
+    console.error("[FOTOS_REPOSTAS_ERRO]", id, index + 1, (e as Error).message);
+    return NextResponse.json({ error: (e as Error).message }, { status: 502 });
+  }
 
   if (index === 0) {
     await prisma.inspectionPhoto.deleteMany({ where: { inspectionId: id, category: { in: [...new Set(RESTORE_SEQUENCE)] as any } } });
