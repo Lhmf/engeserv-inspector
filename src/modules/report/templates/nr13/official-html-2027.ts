@@ -36,6 +36,16 @@ const ANNEX_PLACEHOLDER = `data:image/svg+xml;base64,${Buffer.from(
     '</g></svg>',
 ).toString('base64')}`;
 
+/** Espaco reservado menor da ultima pagina (o resto da folha fica para a assinatura). */
+const ANNEX_PLACEHOLDER_SMALL = `data:image/svg+xml;base64,${Buffer.from(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="564" viewBox="0 0 900 564">' +
+    '<rect x="8" y="8" width="884" height="548" fill="#f8fafc" stroke="#94a3b8" stroke-width="6" stroke-dasharray="18 12"/>' +
+    '<g fill="#64748b" font-family="Arial" text-anchor="middle">' +
+    '<text x="450" y="270" font-size="40" font-weight="700">ANEXAR DOCUMENTO</text>' +
+    '<text x="450" y="320" font-size="26">Imagem (PNG/JPG) da ultima pagina do documento</text>' +
+    '</g></svg>',
+).toString('base64')}`;
+
 /**
  * Anexos do modelo 2027 que recebem documentos externos (imagens).
  * Um documento entra no anexo quando o nome/descricao cita "Anexo II" etc.
@@ -54,6 +64,9 @@ const ANNEX_MATCHERS: Record<string, RegExp[]> = {
  * Separa numero, bairro e CEP quando o cadastro do cliente guarda o endereco
  * inteiro numa linha so ("Rua X, 123 - Bairro, 12345-678").
  */
+/** Caixa alta (padrão das tabelas de identificação e classificação do modelo). */
+const upper = (v: unknown) => (v === null || v === undefined ? v : String(v).toLocaleUpperCase('pt-BR'));
+
 export function splitClientAddress(address: unknown) {
   let rest = String(address || '').replace(/\s+/g, ' ').trim();
   const out = { street: '', number: '', district: '', zip: '' };
@@ -395,19 +408,19 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
 
     // equipamento
     equipamento_descricao: value(equipment.description || typeLabel(equipment.type)),
-    fabricante: value(equipment.manufacturer),
+    fabricante: value(upper(equipment.manufacturer)),
     numero_serie: value(equipment.serialNumber),
     data_fabricacao: value(equipment.manufactureDate || equipment.manufactureYear),
-    codigo_projeto: value(equipment.designCode),
-    local_instalacao: value(equipment.installationLocation || equipment.siteName),
-    norma: value(equipment.nr, 'NR-13'),
+    codigo_projeto: value(upper(equipment.designCode)),
+    local_instalacao: value(upper(equipment.installationLocation || equipment.siteName)),
+    norma: value(upper(equipment.nr), 'NR-13'),
     fluido: value(String(equipment.fluidType || '').toUpperCase()),
-    fluido_classificacao: value(equipment.fluidType),
+    fluido_classificacao: value(upper(equipment.fluidType)),
     tipo_fluido: value(equipment.fluidType),
-    classe: value(equipment.fluidClass),
-    grupo: value(equipment.riskGroup),
+    classe: value(upper(equipment.fluidClass)),
+    grupo: value(upper(equipment.riskGroup)),
     categoria: value(equipment.nr13Category),
-    categoria_v: value(equipment.nr13Category),
+    categoria_v: value(upper(equipment.nr13Category)),
     potencial_risco: value(equipment.nr13Category),
 
     // datas
@@ -454,7 +467,7 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
 
     // inspecao
     subtitulo_inspecao: inspectionLabel(inspectionData.inspection?.type),
-    tipo_vaso: [equipment.orientation, equipment.headType].filter(Boolean).join(' ') || '-',
+    tipo_vaso: upper([equipment.orientation, equipment.headType].filter(Boolean).join(' ')) || '-',
     tipo_inspecao: 'INSPEÇÃO EXTERNA E INTERNA',
     exame_visual_externo: 'SIM',
     exame_interno: 'SIM',
@@ -652,17 +665,26 @@ export function renderOfficialNr13Html2027(report: TechnicalReport, company?: Co
       const images = annexImages(documents, id);
       const pages = images.length ? images : [ANNEX_PLACEHOLDER];
       return pages
-        .map((url, index) => {
+        .map((pageUrl, index) => {
+          let url = pageUrl;
           let page = section;
           // Bloco de assinatura do responsavel: so na ultima pagina do anexo,
           // com a imagem encurtada para nao invadir a assinatura.
+          // Na ultima pagina o anexo fica menor, na parte de cima (como no modelo),
+          // deixando espaco livre para a assinatura digital ou manual.
           if (page.includes('data-assinatura-final')) {
-            page = index === pages.length - 1
-              ? page.replace(
-                '{{imagem_anexo}}" x="34.0" y="124.0" width="527.0" height="640.0"',
-                '{{imagem_anexo}}" x="34.0" y="124.0" width="527.0" height="512.0"',
-              )
-              : page.replace(/<g data-assinatura-final="1">[\s\S]*?<\/g>/, '');
+            if (index === pages.length - 1) {
+              // Varias paginas: a ultima (ex.: ART 2/2) mostra a parte de cima da folha.
+              // Uma pagina so: a folha inteira, reduzida.
+              const fit = images.length > 1 ? 'xMidYMin slice' : 'xMidYMin meet';
+              page = page.replace(
+                '{{imagem_anexo}}" x="34.0" y="124.0" width="527.0" height="640.0" preserveAspectRatio="xMidYMid meet"',
+                `{{imagem_anexo}}" x="34.0" y="124.0" width="527.0" height="330.0" preserveAspectRatio="${fit}"`,
+              );
+              if (!images.length) url = ANNEX_PLACEHOLDER_SMALL;
+            } else {
+              page = page.replace(/<g data-assinatura-final="1">[\s\S]*?<\/g>/, '');
+            }
           }
           return page.split('{{imagem_anexo}}').join(url);
         })
