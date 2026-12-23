@@ -8,6 +8,11 @@ import { r2Configured, r2KeyFromUrl, r2PresignView } from "@/lib/r2";
  * (Vercel Blob suspenso, fotos já migradas para o R2). Por isso o laudo usa a
  * lista atual da inspeção sempre que ela existir.
  */
+/** Arquivo no armazenamento antigo (Vercel Blob), que foi suspenso: não abre mais. */
+export function isLostBlobUrl(url: string) {
+  return r2Configured() && /\.blob\.vercel-storage\.com\//.test(url);
+}
+
 export const LIVE_PHOTOS_ORDER = [{ order: 'asc' as const }, { createdAt: 'asc' as const }];
 
 type DbPhoto = { id: string; inspectionId: string; url: string; category: string; caption: string | null; order: number; createdAt: Date; uploadedById: string };
@@ -16,7 +21,9 @@ export function livePhotos(dbPhotos: DbPhoto[] | undefined | null) {
   return (dbPhotos || []).map((photo) => ({
     id: photo.id,
     inspectionId: photo.inspectionId,
-    url: photo.url,
+    // Foto que ficou no Vercel Blob suspenso não abre mais (403): o laudo mostra o
+    // espaço "adicionar imagem" no lugar de uma imagem quebrada.
+    url: isLostBlobUrl(photo.url) ? '' : photo.url,
     category: photo.category,
     caption: photo.caption ?? undefined,
     order: photo.order,

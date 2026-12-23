@@ -574,7 +574,11 @@ export function DocumentsPanel({
         <ul className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
           {documents.map((d) => (
             <li key={d.id} className="flex items-center gap-3 p-2">
-              <img src={d.url} alt={d.caption || "Documento"} className="h-12 w-12 rounded border border-slate-200 object-cover" />
+              {/\.blob\.vercel-storage\.com\//.test(d.url) ? (
+                <span className="flex h-12 w-12 items-center justify-center rounded border-2 border-dashed border-rose-300 bg-rose-50 text-center text-[9px] font-semibold leading-tight text-rose-700" title="Ficou no armazenamento antigo e não abre mais. Apague e envie de novo.">Perdido</span>
+              ) : (
+                <img src={d.url} alt={d.caption || "Documento"} className="h-12 w-12 rounded border border-slate-200 object-cover" />
+              )}
               <span className="flex-1 text-sm text-slate-700">
                 <FileText className="mr-1 inline h-4 w-4 text-slate-400" />
                 {d.caption || "Documento"}
