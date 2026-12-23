@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { isClientLogoDocument } from '@/lib/client-logo';
 import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { DEMO_COMPANY_INFO, resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
+import { LIVE_PHOTOS_ORDER, livePhotos } from '@/modules/report/live-photos';
 import { assessTechnicalReportEmission, sanitizeForEmission } from '@/modules/report/safety/emission';
 
 function parseJson(value: unknown) {
@@ -23,7 +24,7 @@ export async function GET(
   const report = await prisma.technicalReport.findUnique({
     where: { id },
     include: {
-      inspection: { include: { equipment: { include: { client: { include: { documents: true } } } } } },
+      inspection: { include: { photos: { orderBy: LIVE_PHOTOS_ORDER }, equipment: { include: { client: { include: { documents: true } } } } } },
     },
   });
 
@@ -45,6 +46,7 @@ export async function GET(
   }
 
   const inspectionData = parseJson(report.inspectionData) || {};
+  const currentPhotos = livePhotos((report.inspection as any).photos);
 
   // O laudo guarda um snapshot do equipamento/cliente no momento da geração.
   // Mesclamos com o cadastro ATUAL para que alterações recentes apareçam.
@@ -109,6 +111,7 @@ export async function GET(
     },
     inspectionData: {
       ...inspectionData,
+      ...(currentPhotos.length ? { photos: currentPhotos } : {}),
       fieldChecklist: inspectionData.fieldChecklist || (report.inspection as any).fieldChecklist || {},
     },
     engineeringResults: parseJson(report.engineeringResults) || { calculations: [], normativeReferences: [], formulaVersions: {} },
@@ -128,6 +131,7 @@ export async function GET(
     nextInspection: parseJson(report.nextInspection) || {},
     attachments: {
       ...(parseJson(report.attachments) || {}),
+      ...(currentPhotos.length ? { photos: [] } : {}),
       // Documentos anexados na inspeção + documentos do cadastro do cliente.
       documents: [
         ...(Array.isArray(parseJson(report.attachments)?.documents) ? parseJson(report.attachments).documents : []),

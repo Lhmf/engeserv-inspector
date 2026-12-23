@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, canIssueFinalReport } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { isClientLogoDocument } from '@/lib/client-logo';
+import { LIVE_PHOTOS_ORDER, livePhotos } from '@/modules/report/live-photos';
 import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { renderHtmlToPdf } from '@/modules/report/pdf/server-renderer';
 import { resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
@@ -35,6 +36,7 @@ export async function GET(
               },
             },
             inspector: true,
+            photos: { orderBy: LIVE_PHOTOS_ORDER },
           },
         },
       },
@@ -158,6 +160,7 @@ export async function GET(
 // ============================================================
 
 function parseTechnicalReport(raw: any): TechnicalReport {
+  const currentPhotos = livePhotos(raw?.inspection?.photos);
   const parseJson = (value: any) => {
     if (value === null || value === undefined) return value;
     if (typeof value === 'string') {
@@ -326,7 +329,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
         responsibleTechnicalName: clientData.responsibleTechnicalName || client.responsibleTechnicalName,
       },
       measurements: inspectionData.measurements || [],
-      photos: inspectionData.photos || attachments.photos || [],
+      photos: currentPhotos.length ? currentPhotos : inspectionData.photos || attachments.photos || [],
       measurementStats: inspectionData.measurementStats || {
         count: 0,
         minThicknessMm: 0,
@@ -383,7 +386,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
       acceptanceCriteria: nextInspection.acceptanceCriteria || 'Conforme NR-13',
     },
     attachments: {
-      photos: attachments.photos || inspectionData.photos || [],
+      photos: currentPhotos.length ? [] : attachments.photos || inspectionData.photos || [],
       // Documentos anexados na inspeção + documentos do cadastro do cliente.
       documents: [...(Array.isArray(attachments.documents) ? attachments.documents : []), ...clientDocuments.map((document: any) => ({
         id: document.id,
