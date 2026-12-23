@@ -242,7 +242,7 @@
 </style>
 <script>
 /* Ajusta textos variaveis: se o valor passar da largura disponivel (data-maxw), comprime para caber. */
-document.addEventListener('DOMContentLoaded', function () {
+function fitTexts() {
   document.querySelectorAll('text[data-maxw]').forEach(function (t) {
     var max = parseFloat(t.getAttribute('data-maxw'));
     if (t.hasAttribute('data-stretch')) return;
@@ -325,6 +325,12 @@ document.addEventListener('DOMContentLoaded', function () {
       d.style.lineHeight = (size * 1.23) + 'px';
     }
   });
+  document.documentElement.setAttribute('data-fitted', '1');
+}
+/* Mede depois que as fontes carregam (senão a medida sai com a fonte errada). */
+document.addEventListener('DOMContentLoaded', function () {
+  var ready = document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve();
+  ready.then(fitTexts, fitTexts);
 });
 </script>
 </head>

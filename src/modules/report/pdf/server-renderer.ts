@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import puppeteer from 'puppeteer-core';
 import chromium from '@sparticuz/chromium';
+import { PDF_EMBEDDED_FONTS_CSS } from './embedded-fonts';
 
 function localChromePath() {
   const candidates = [
@@ -27,7 +28,14 @@ export async function renderHtmlToPdf(html: string): Promise<Uint8Array> {
 
   try {
     const page = await browser.newPage();
-    await page.setContent(html, { waitUntil: 'domcontentloaded' });
+    // Fontes embutidas (o servidor não tem Calibri/Arial/Tahoma).
+    const withFonts = html.includes('</head>')
+      ? html.replace('</head>', `<style>${PDF_EMBEDDED_FONTS_CSS}</style></head>`)
+      : `<style>${PDF_EMBEDDED_FONTS_CSS}</style>${html}`;
+    await page.setContent(withFonts, { waitUntil: 'load' });
+    // Espera as fontes e o ajuste dos textos nas caixas (script do modelo).
+    await page.evaluate(() => (document as any).fonts?.ready);
+    await page.waitForFunction(() => document.documentElement.getAttribute('data-fitted') === '1' || !document.querySelector('text[data-maxw]'), { timeout: 8000 }).catch(() => undefined);
     await page.evaluate(async () => {
       const images = Array.from(document.images);
       await Promise.all(images.map((image) => image.complete
