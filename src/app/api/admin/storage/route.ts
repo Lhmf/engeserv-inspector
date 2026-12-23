@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { r2ConfigProblem, r2Configured, r2Diagnose, r2Put } from "@/lib/r2";
+import { r2ConfigProblem, r2Configured, r2Diagnose } from "@/lib/r2";
+import { rescueBlob } from "@/lib/blob-rescue";
 
 /**
  * Cópia dos arquivos antigos (Vercel Blob) para o Cloudflare R2.
@@ -41,17 +42,8 @@ export async function GET(req: Request) {
   return NextResponse.json({ r2: r2Configured(), problem: r2ConfigProblem(), blob: Boolean(process.env.BLOB_READ_WRITE_TOKEN), pending: await counts() });
 }
 
-/** Chave no R2 = mesmo caminho que o arquivo tinha no Blob. */
-function keyFromBlobUrl(url: string) {
-  return decodeURIComponent(new URL(url).pathname.replace(/^\/+/, ""));
-}
-
 async function copy(url: string): Promise<{ url: string; key: string } | { error: string }> {
-  const res = await fetch(url).catch(() => null);
-  if (!res?.ok) return { error: res ? `Blob respondeu ${res.status}` : "Blob fora do ar" };
-  const key = keyFromBlobUrl(url);
-  const body = await res.arrayBuffer();
-  return { url: await r2Put(key, body, res.headers.get("content-type") || "application/octet-stream"), key };
+  return rescueBlob(url);
 }
 
 export async function POST() {
