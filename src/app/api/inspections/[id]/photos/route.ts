@@ -127,7 +127,7 @@ export async function DELETE(
 
   const photo = await prisma.inspectionPhoto.findFirst({
     where: { id: photoId, inspectionId: id },
-    select: { id: true, uploadedById: true, inspection: { select: { status: true, inspectorId: true } } },
+    select: { id: true, url: true, uploadedById: true, inspection: { select: { status: true, inspectorId: true } } },
   });
   if (!photo) {
     return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });
@@ -141,7 +141,11 @@ export async function DELETE(
   if (!canDelete) {
     return NextResponse.json({ error: "Sem permissão para remover esta foto." }, { status: 403 });
   }
-  if (photo.inspection.status !== "EM_ANDAMENTO" && photo.inspection.status !== "REJEITADA") {
+  // Gestor/administrador corrigem fotos a qualquer momento; foto presa no
+  // armazenamento antigo (Vercel Blob suspenso) pode sempre ser removida.
+  const manager = session.role === "GESTOR" || session.role === "ADMIN_MASTER";
+  const lost = /\.blob\.vercel-storage\.com\//.test(photo.url);
+  if (!manager && !lost && photo.inspection.status !== "EM_ANDAMENTO" && photo.inspection.status !== "REJEITADA") {
     return NextResponse.json({ error: "A inspeção já foi enviada; não é possível remover fotos." }, { status: 409 });
   }
 
