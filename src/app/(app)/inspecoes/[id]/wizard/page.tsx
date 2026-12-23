@@ -56,6 +56,9 @@ import {
   Save,
 } from "lucide-react";
 
+/** Fotos que ficaram no Vercel Blob (suspenso): não abrem mais. */
+const LOST_PHOTO = /\.blob\.vercel-storage\.com\//;
+
 const STEPS = [
   { id: 1, title: "Início", description: "Vaso, tipo e exames", icon: FileText },
   { id: 2, title: "Fotos", description: "Fotos obrigatórias do laudo", icon: Camera },
@@ -1016,12 +1019,21 @@ function PhotoCategoryDropZone({
             <div className="flex flex-wrap justify-center gap-1.5">
               {photos.slice(0, 4).map((p) => (
                 <div key={p.id} className="relative">
-                  <img
-                    src={p.url}
-                    alt={`${label} ${p.caption ?? ""}`}
-                    loading="lazy"
-                    className="h-14 w-14 rounded-lg border border-slate-200 object-cover"
-                  />
+                  {LOST_PHOTO.test(p.url) ? (
+                    <span
+                      className="flex h-14 w-14 items-center justify-center rounded-lg border-2 border-dashed border-rose-300 bg-rose-50 px-1 text-center text-[10px] font-semibold leading-tight text-rose-700"
+                      title="Esta foto ficou no armazenamento antigo e não abre mais. Apague e envie de novo."
+                    >
+                      Foto perdida
+                    </span>
+                  ) : (
+                    <img
+                      src={p.url}
+                      alt={`${label} ${p.caption ?? ""}`}
+                      loading="lazy"
+                      className="h-14 w-14 rounded-lg border border-slate-200 object-cover"
+                    />
+                  )}
                   <button
                     type="button"
                     onClick={() => onDelete(p.id)}
@@ -1040,6 +1052,11 @@ function PhotoCategoryDropZone({
               )}
             </div>
             <p className="mt-2 text-xs font-medium text-slate-600">{photos.length} foto(s)</p>
+            {photos.some((p) => LOST_PHOTO.test(p.url)) && (
+              <p className="mt-1 text-xs font-medium text-rose-700">
+                {photos.filter((p) => LOST_PHOTO.test(p.url)).length} foto(s) ficaram no armazenamento antigo e não abrem mais: apague e envie de novo.
+              </p>
+            )}
           </div>
         )}
       </div>
