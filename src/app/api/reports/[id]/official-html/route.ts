@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { isClientLogoDocument } from '@/lib/client-logo';
 import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { DEMO_COMPANY_INFO, resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
-import { LIVE_PHOTOS_ORDER, livePhotos } from '@/modules/report/live-photos';
+import { LIVE_PHOTOS_ORDER, livePhotos, signInspectionPhotos } from '@/modules/report/live-photos';
 import { assessTechnicalReportEmission, sanitizeForEmission } from '@/modules/report/safety/emission';
 
 function parseJson(value: unknown) {
@@ -46,6 +46,7 @@ export async function GET(
   }
 
   const inspectionData = parseJson(report.inspectionData) || {};
+  await signInspectionPhotos((report.inspection as any).photos, report.id, inspectionData);
   const currentPhotos = livePhotos((report.inspection as any).photos);
 
   // O laudo guarda um snapshot do equipamento/cliente no momento da geração.
