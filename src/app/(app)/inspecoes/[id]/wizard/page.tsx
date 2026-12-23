@@ -422,6 +422,7 @@ export default function InspectionWizardPage() {
           return;
         }
 
+        const alreadyApproved = inspection?.status === "APROVADA" || inspection?.status === "AGUARDANDO_APROVACAO";
         const blocking = inspectionPendencies({ inspection, photos, measurements, fieldData }).filter((p) => p.level === "erro");
         if (blocking.length) throw new Error(blocking.map((p) => p.text).join("\n"));
 
@@ -434,8 +435,8 @@ export default function InspectionWizardPage() {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            status: "AGUARDANDO_APROVACAO",
-            completedAt: new Date().toISOString(),
+            // Inspeção já aprovada: só grava as correções (o laudo usa os dados atuais).
+            ...(alreadyApproved ? {} : { status: "AGUARDANDO_APROVACAO", completedAt: new Date().toISOString() }),
             type: selectedType,
             notes: notes || null,
             fieldChecklist,
@@ -450,7 +451,7 @@ export default function InspectionWizardPage() {
         }
 
         await clearDraft(inspectionId);
-        router.push(`/inspecoes/${inspectionId}?enviada=1`);
+        router.push(alreadyApproved ? `/inspecoes/${inspectionId}` : `/inspecoes/${inspectionId}?enviada=1`);
       } catch (e: any) {
         alert(e.message);
       } finally {
@@ -1248,7 +1249,7 @@ function StepReview({
             {saving ? (
               <><Loader2 className="w-4 h-4 animate-spin mr-2" />Enviando...</>
             ) : (
-              <><Send className="w-4 h-4 mr-2" />Enviar para Aprovação</>
+              <><Send className="w-4 h-4 mr-2" />{inspection?.status === "APROVADA" || inspection?.status === "AGUARDANDO_APROVACAO" ? "Salvar correções" : "Enviar para Aprovação"}</>
             )}
           </Button>
           <Button
