@@ -147,6 +147,7 @@ model Equipment {
   deviceData             Json?
   headType               String? // ex: "Semieliptico", "Semiesferico", "Torisferico"
   lengthMm               Float? // comprimento entre soldas
+  totalLengthMm          Float? // comprimento total do vaso
   insideDiameterMm       Float? // diâmetro interno
   orientation            String? // vertical, horizontal ou outra
   jointType              String? // tipo de união predominante

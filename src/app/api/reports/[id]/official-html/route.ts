@@ -57,7 +57,7 @@ export async function GET(
     'designCode', 'designPressureBar', 'designTempC', 'operatingPressureBar', 'operatingTempC',
     'mawpBar', 'hydroTestPressureBar', 'originalThicknessMm', 'minThicknessMm', 'headType',
     'headMaterial', 'bodyMaterial', 'headNominalThicknessMm', 'volumeLiters', 'corrosionAllowanceMm',
-    'jointEfficiency', 'fluidType', 'fluidClass', 'riskGroup', 'nr13Category', 'lengthMm',
+    'jointEfficiency', 'fluidType', 'fluidClass', 'riskGroup', 'nr13Category', 'lengthMm', 'totalLengthMm',
     'insideDiameterMm', 'orientation', 'jointType', 'installationLocation',
   ] as const;
   const equipment: Record<string, any> = {

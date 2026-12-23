@@ -19,7 +19,7 @@ export type AutoResult = { state: "ok" | "aviso"; message: string; document?: un
 export const compactTag = (tag: string) => tag.toUpperCase().replace(/[^A-Z0-9]/g, "");
 
 const POSITIVE: LaudoFieldKey[] = [
-  "designPressureBar", "mawpBar", "hydroTestPressureBar", "volumeLiters", "insideDiameterMm", "lengthMm",
+  "designPressureBar", "mawpBar", "hydroTestPressureBar", "volumeLiters", "insideDiameterMm", "lengthMm", "totalLengthMm",
   "originalThicknessMm", "headNominalThicknessMm", "minThicknessMm",
 ];
 

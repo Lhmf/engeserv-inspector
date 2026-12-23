@@ -148,7 +148,7 @@ export const NR13_2027_REPORT_FIELDS: ReportFieldGroup[] = [
     title: 'Complementos do cadastro',
     description: 'Dados que o cadastro de cliente/equipamento ainda não guarda.',
     fields: [
-      { key: 'comprimento_total', label: 'Comprimento total do vaso (mm)' },
+      { key: 'comprimento_total', label: 'Comprimento total do vaso (mm) – só se diferente da ficha do vaso' },
       { key: 'cliente_numero', label: 'Cliente – número do endereço' },
       { key: 'cliente_bairro', label: 'Cliente – bairro' },
       { key: 'cliente_cep', label: 'Cliente – CEP' },

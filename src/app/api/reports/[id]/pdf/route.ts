@@ -73,7 +73,7 @@ export async function GET(
     const dbEquipment: any = (technicalReport.inspection as any)?.equipment;
     if (dbEquipment) {
       const equipmentAny: any = report.equipment;
-      for (const field of ['tag', 'artNumber', 'type', 'description', 'manufacturer', 'manufactureYear', 'serialNumber', 'designCode', 'designPressureBar', 'designTempC', 'operatingPressureBar', 'operatingTempC', 'mawpBar', 'hydroTestPressureBar', 'originalThicknessMm', 'minThicknessMm', 'headType', 'headMaterial', 'bodyMaterial', 'headNominalThicknessMm', 'volumeLiters', 'corrosionAllowanceMm', 'jointEfficiency', 'fluidType', 'fluidClass', 'riskGroup', 'nr13Category', 'lengthMm', 'insideDiameterMm', 'orientation', 'jointType', 'installationLocation']) {
+      for (const field of ['tag', 'artNumber', 'type', 'description', 'manufacturer', 'manufactureYear', 'serialNumber', 'designCode', 'designPressureBar', 'designTempC', 'operatingPressureBar', 'operatingTempC', 'mawpBar', 'hydroTestPressureBar', 'originalThicknessMm', 'minThicknessMm', 'headType', 'headMaterial', 'bodyMaterial', 'headNominalThicknessMm', 'volumeLiters', 'corrosionAllowanceMm', 'jointEfficiency', 'fluidType', 'fluidClass', 'riskGroup', 'nr13Category', 'lengthMm', 'totalLengthMm', 'insideDiameterMm', 'orientation', 'jointType', 'installationLocation']) {
         const item = dbEquipment[field];
         if (item !== null && item !== undefined && item !== '') equipmentAny[field] = item;
       }
@@ -240,6 +240,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
       volumeLiters: equipmentData.volumeLiters || equip.volumeLiters,
       headType: equipmentData.headType || equip.headType,
       lengthMm: equipmentData.lengthMm || equip.lengthMm,
+      totalLengthMm: equipmentData.totalLengthMm || equip.totalLengthMm,
       insideDiameterMm: equipmentData.insideDiameterMm || equip.insideDiameterMm,
       orientation: equipmentData.orientation || equip.orientation,
       jointType: equipmentData.jointType || equip.jointType,
@@ -295,6 +296,7 @@ function parseTechnicalReport(raw: any): TechnicalReport {
         volumeLiters: equipmentData.volumeLiters || equip.volumeLiters,
         headType: equipmentData.headType || equip.headType,
         lengthMm: equipmentData.lengthMm || equip.lengthMm,
+      totalLengthMm: equipmentData.totalLengthMm || equip.totalLengthMm,
         insideDiameterMm: equipmentData.insideDiameterMm || equip.insideDiameterMm,
         orientation: equipmentData.orientation || equip.orientation,
         jointType: equipmentData.jointType || equip.jointType,

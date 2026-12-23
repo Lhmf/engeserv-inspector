@@ -55,6 +55,7 @@ export const equipmentDataSchema = z.object({
   orientation: text,
   insideDiameterMm: positive,
   lengthMm: positive,
+  totalLengthMm: positive,
   volumeLiters: positive,
   headType: text,
   jointType: text,
