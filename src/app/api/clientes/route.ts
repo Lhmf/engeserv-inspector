@@ -9,6 +9,11 @@ const clientSchema = z.object({
   cnpj: z.string().optional(),
   tradeName: z.string().max(120).optional(),
   address: z.string().optional(),
+  addressNumber: z.string().max(20).optional().nullable(),
+  neighborhood: z.string().max(120).optional().nullable(),
+  zipCode: z.string().max(12).optional().nullable(),
+  city: z.string().max(120).optional().nullable(),
+  state: z.string().max(2).optional().nullable(),
   contactName: z.string().optional(),
   contactPhone: z.string().optional(),
   contactEmail: z.string().email("Email inválido.").optional().or(z.literal("")),
@@ -53,6 +58,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  const { addressNumber, neighborhood, zipCode, city, state } = parsed.data;
   const { companyName, name, cnpj, tradeName, address, contactName, contactPhone, contactEmail, responsibleId, latitude, longitude } = parsed.data;
   const finalCompanyName = companyName || name || "";
 
@@ -81,6 +87,11 @@ export async function POST(req: NextRequest) {
       cnpj,
       tradeName: tradeName?.trim() || null,
       address,
+      addressNumber: addressNumber?.trim() || null,
+      neighborhood: neighborhood?.trim() || null,
+      zipCode: zipCode?.trim() || null,
+      city: city?.trim() || null,
+      state: state?.trim().toUpperCase() || null,
       contactName,
       contactPhone,
       contactEmail,

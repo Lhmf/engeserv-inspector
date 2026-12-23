@@ -5,6 +5,7 @@ import { CLIENT_LOGO_PREFIX } from "@/lib/client-logo";
 import { ClientLogoPanel } from "./ClientLogoPanel";
 import { ClientSitesPanel } from "./ClientSitesPanel";
 import { ClientLocationPanel } from "./ClientLocationPanel";
+import { ClientAddressPanel } from "./ClientAddressPanel";
 import { ClientLibrarySection } from "./ClientLibrarySection";
 import { ClientSubscriptionBadge } from "./ClientSubscriptionBadge";
 import { ClientLaudosSummary, type LaudoSummaryRow } from "./ClientLaudosSummary";
@@ -23,7 +24,7 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
     prisma.client.findUnique({
       where: { id: params.id },
       select: {
-        id: true, companyName: true, cnpj: true, active: true, address: true, city: true, state: true, latitude: true, longitude: true,
+        id: true, companyName: true, cnpj: true, active: true, address: true, addressNumber: true, neighborhood: true, zipCode: true, city: true, state: true, latitude: true, longitude: true,
         sites: { orderBy: { name: "asc" }, select: { id: true, name: true, address: true, active: true } },
         equipments: {
           where: { active: true },
@@ -109,6 +110,17 @@ export default async function ClientDetailPage({ params }: { params: { id: strin
         canDeleteAny={session?.role === "ADMIN_MASTER" || session?.role === "GESTOR"}
         currentUserId={session?.userId || ""}
         isAdmin={session?.role === "ADMIN_MASTER"}
+      />
+      <ClientAddressPanel
+        clientId={client.id}
+        initial={{
+          address: client.address || "",
+          addressNumber: client.addressNumber || "",
+          neighborhood: client.neighborhood || "",
+          zipCode: client.zipCode || "",
+          city: client.city || "",
+          state: client.state || "",
+        }}
       />
       <ClientLocationPanel
         clientId={client.id}

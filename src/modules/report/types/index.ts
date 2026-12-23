@@ -79,6 +79,9 @@ export interface ClientInfo {
   logoUrl?: string;               // Logo do cliente (usada no laudo)
   cnpj: string;
   address: string;
+  addressNumber?: string;
+  neighborhood?: string;
+  zipCode?: string;
   city: string;
   state: string;
   contactName?: string;

@@ -97,7 +97,10 @@ model Client {
   companyName  String
   tradeName    String? // nome fantasia
   cnpj         String?
-  address      String?
+  address      String? // rua / logradouro
+  addressNumber String?
+  neighborhood String? // bairro
+  zipCode      String? // CEP
   city         String?
   state        String?
   // Localização no mapa (graus decimais, WGS84)
