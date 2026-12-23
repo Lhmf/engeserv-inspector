@@ -132,6 +132,14 @@ export async function r2PresignDownload(key: string, filename: string, expiresSe
   return signed.url;
 }
 
+/** Link assinado para EXIBIR (imagem no laudo), sem forçar download. Funciona mesmo com o bucket privado. */
+export async function r2PresignView(key: string, expiresSeconds = 3600): Promise<string> {
+  const url = new URL(objectUrl(key));
+  url.searchParams.set("X-Amz-Expires", String(expiresSeconds));
+  const signed = await aws().sign(url.toString(), { method: "GET", aws: { signQuery: true } });
+  return signed.url;
+}
+
 /** Sufixo aleatório para não sobrescrever arquivos com o mesmo nome. */
 export function randomSuffix() {
   return Math.random().toString(36).slice(2, 10);

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSession, canIssueFinalReport } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import { isClientLogoDocument } from '@/lib/client-logo';
-import { LIVE_PHOTOS_ORDER, livePhotos } from '@/modules/report/live-photos';
+import { LIVE_PHOTOS_ORDER, livePhotos, signInspectionPhotos } from '@/modules/report/live-photos';
 import { normalizeNr13Layout, renderNr13Layout } from '@/modules/report/templates/nr13/layouts';
 import { renderHtmlToPdf } from '@/modules/report/pdf/server-renderer';
 import { resolveCompanyInfoFromEnv } from '@/modules/report/company-info';
@@ -45,6 +45,7 @@ export async function GET(
     if (!technicalReport) {
       return NextResponse.json({ error: 'Laudo não encontrado.' }, { status: 404 });
     }
+    await signInspectionPhotos((technicalReport.inspection as any).photos, technicalReport.id, technicalReport.inspectionData);
 
     // Parse JSON fields and build TechnicalReport domain object
     // Wrap in try/catch to handle incomplete inspection data gracefully
