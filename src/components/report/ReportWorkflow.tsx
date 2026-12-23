@@ -196,7 +196,16 @@ export function ReportWorkflow({ report, activePanel, onPanelChange, onAction }:
                           </div>
                         )}
                         {stepStatus === "current" && report.identification.status === "PUBLISHED" && (
-                          <p className="mt-3 border-t border-slate-200 pt-3 text-sm text-blue-800">Laudo já publicado. Para alterar, crie uma nova versão.</p>
+                          <div className="mt-3 border-t border-slate-200 pt-3 text-sm text-blue-800">
+                            <p>Laudo publicado: travado para edição.</p>
+                            <button
+                              onClick={() => onAction("reopen-draft")}
+                              className="mt-2 inline-flex min-h-11 items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2 text-sm font-medium text-amber-800 transition-colors hover:bg-amber-100 active:scale-95"
+                            >
+                              <RotateCcw className="w-4 h-4" />
+                              Reabrir para correção
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>

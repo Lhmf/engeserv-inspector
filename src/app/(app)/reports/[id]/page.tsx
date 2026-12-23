@@ -317,8 +317,28 @@ export default function ReportPage() {
           // action format: "complete-stepId" or "skip-stepId"
           const [type, stepId] = action.split("-");
           if (!technicalReportId || !stepId || workflowAction.loading) return;
+          if (type === "reopen") {
+            const reason = window.prompt("Reabrir o laudo publicado para correção. Motivo (fica no histórico):", "Correção de fotos");
+            if (!reason || !reason.trim()) return;
+            setWorkflowAction({ loading: true, stepId: "draft" });
+            try {
+              const res = await fetch(`/api/reports/${technicalReportId}`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ status: "DRAFT", action: "reopen", stepId: "draft", reason: reason.trim() }),
+              });
+              const data = await res.json().catch(() => ({}));
+              if (!res.ok) throw new Error(data.error || "Não foi possível reabrir o laudo.");
+              await loadReport();
+            } catch (e: any) {
+              setExportError({ message: e.message });
+            } finally {
+              setWorkflowAction({ loading: false, stepId: null });
+            }
+            return;
+          }
           if (report?.identification?.status === "PUBLISHED") {
-            setExportError({ message: "Este laudo já foi publicado. Para alterar, crie uma nova versão." });
+            setExportError({ message: "Este laudo já foi publicado. Um administrador pode reabri-lo em \"Reabrir para correção\"." });
             return;
           }
     
