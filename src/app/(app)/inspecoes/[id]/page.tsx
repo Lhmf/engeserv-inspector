@@ -565,7 +565,7 @@ export default function InspectionDetailPage() {
 
           {/* Photos Tab */}
           {activeTab === "photos" && (
-            <PhotoGallery photos={inspection.photos} equipmentTag={inspection.equipment.tag} />
+            <PhotoGallery photos={inspection.photos} equipmentTag={inspection.equipment.tag} inspectionId={inspection.id} canReplace={canApprove} onReplaced={loadInspection} />
           )}
 
           {/* Measurements Tab */}
@@ -807,7 +807,25 @@ function StatBox({
   );
 }
 
-function PhotoGallery({ photos, equipmentTag }: { photos: Inspection["photos"]; equipmentTag: string }) {
+function PhotoGallery({ photos, equipmentTag, inspectionId, canReplace, onReplaced }: { photos: Inspection["photos"]; equipmentTag: string; inspectionId: string; canReplace: boolean; onReplaced: () => void }) {
+  const [replacing, setReplacing] = useState<string | null>(null);
+  const isLost = (url: string) => /\.blob\.vercel-storage\.com\//.test(url);
+  const lostCount = photos.filter((p) => isLost(p.url)).length;
+  async function replace(photoId: string, file: File) {
+    setReplacing(photoId);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch(`/api/inspections/${inspectionId}/photos?photoId=${photoId}`, { method: "PATCH", body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Falha ao trocar a foto.");
+      onReplaced();
+    } catch (e: any) {
+      alert(e.message);
+    } finally {
+      setReplacing(null);
+    }
+  }
   if (photos.length === 0) {
     return (
       <EmptyState
@@ -842,17 +860,28 @@ function PhotoGallery({ photos, equipmentTag }: { photos: Inspection["photos"]; 
         ))}
       </div>
 
+      {lostCount > 0 && (
+        <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">
+          <b>{lostCount} foto(s)</b> ficaram no armazenamento antigo e não abrem mais.
+          {canReplace ? " Clique em \"Trocar foto\" em cada uma e escolha o arquivo no computador: ela entra no mesmo lugar do laudo." : " Peça a um gestor ou administrador para trocá-las."}
+        </div>
+      )}
+
       {/* Grid */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {photos.map((photo) => (
           <div key={photo.id} className="group rounded-xl border border-slate-200 overflow-hidden bg-white">
             <div className="relative aspect-[4/3] overflow-hidden">
-              <img
-                src={photo.url}
-                alt={photo.caption || photo.category}
-                className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                loading="lazy"
-              />
+              {isLost(photo.url) ? (
+                <div className="flex h-full w-full items-center justify-center bg-rose-50 text-sm font-semibold text-rose-700">Foto perdida</div>
+              ) : (
+                <img
+                  src={photo.url}
+                  alt={photo.caption || photo.category}
+                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  loading="lazy"
+                />
+              )}
               <div className="absolute top-2 left-2">
                 <Badge variant="outline" className="text-xs gap-1">
                   <Camera className="w-3 h-3" />
@@ -875,6 +904,23 @@ function PhotoGallery({ photos, equipmentTag }: { photos: Inspection["photos"]; 
               <p className="text-xs text-slate-500 mt-1">
                 Por {photo.uploadedBy.name} • {formatDate(photo.createdAt)}
               </p>
+              {canReplace && (
+                <label className={cn("mt-2 inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold", isLost(photo.url) ? "bg-rose-600 text-white hover:bg-rose-700" : "border border-slate-300 text-slate-700 hover:bg-slate-50")}>
+                  {replacing === photo.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Camera className="h-3.5 w-3.5" />}
+                  {replacing === photo.id ? "Enviando..." : "Trocar foto"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    disabled={!!replacing}
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      e.target.value = "";
+                      if (f) replace(photo.id, f);
+                    }}
+                  />
+                </label>
+              )}
             </div>
           </div>
         ))}

@@ -148,3 +148,38 @@ export async function DELETE(
   await prisma.inspectionPhoto.delete({ where: { id: photo.id } });
   return NextResponse.json({ ok: true });
 }
+
+/**
+ * Troca o arquivo de uma foto (mesma categoria e posição no laudo).
+ * Gestor e administrador podem trocar a qualquer momento, inclusive depois de
+ * enviada/aprovada (ex.: foto que ficou presa no armazenamento antigo).
+ */
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getSession();
+  if (!session) return NextResponse.json({ error: "Não autenticado." }, { status: 401 });
+  const { id } = await params;
+  const photoId = new URL(req.url).searchParams.get("photoId");
+  if (!photoId) return NextResponse.json({ error: "Informe a foto." }, { status: 400 });
+  const photo = await prisma.inspectionPhoto.findFirst({
+    where: { id: photoId, inspectionId: id },
+    select: { id: true, category: true, inspection: { select: { status: true, inspectorId: true } } },
+  });
+  if (!photo) return NextResponse.json({ error: "Foto não encontrada." }, { status: 404 });
+  const manager = session.role === "GESTOR" || session.role === "ADMIN_MASTER";
+  const open = photo.inspection.status === "EM_ANDAMENTO" || photo.inspection.status === "REJEITADA";
+  if (!manager && !(open && photo.inspection.inspectorId === session.userId)) {
+    return NextResponse.json({ error: "Só gestor ou administrador troca fotos de inspeção já enviada." }, { status: 403 });
+  }
+  if (!storageConfigured()) return NextResponse.json({ error: "Armazenamento não configurado." }, { status: 503 });
+  const form = await req.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) return NextResponse.json({ error: "Envie a foto." }, { status: 400 });
+  const uploadError = validatePhotoUpload(file);
+  if (uploadError) return NextResponse.json({ error: uploadError }, { status: 400 });
+  const storage = await getStorage();
+  const ext = file.name.split(".").pop() || "jpg";
+  const result = await storage.upload(file, `inspections/${id}/${photo.category.toLowerCase()}-${Date.now()}-troca.${ext}`);
+  const updated = await prisma.inspectionPhoto.update({ where: { id: photo.id }, data: { url: result.url } });
+  console.log("[FOTO_TROCADA]", session.email, id, photo.category);
+  return NextResponse.json({ photo: updated });
+}
