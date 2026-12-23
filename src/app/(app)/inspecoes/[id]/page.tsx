@@ -673,9 +673,16 @@ function StatusActionPanel({
         ? "Abra o laudo para revisar, preencher os dados do laudo, assinar e publicar."
         : "Gere o laudo a partir dos dados desta inspeção.";
       actions = reportId ? (
-        <Link href={`/reports/${reportId}`} className={cn(btn, "bg-navy text-white hover:bg-navy/90")}>
-          <Eye className="h-4 w-4" /> Abrir laudo
-        </Link>
+        <>
+          {canApprove && (
+            <Link href={`/inspecoes/${inspection.id}/wizard`} className={cn(btn, "border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100")}>
+              <Edit className="h-4 w-4" /> Corrigir inspeção (dados, fotos, anexos)
+            </Link>
+          )}
+          <Link href={`/reports/${reportId}`} className={cn(btn, "bg-navy text-white hover:bg-navy/90")}>
+            <Eye className="h-4 w-4" /> Abrir laudo
+          </Link>
+        </>
       ) : (
         <button disabled={busy} onClick={() => act(() => generateReport(inspection.id))} className={cn(btn, "bg-navy text-white hover:bg-navy/90")}>
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileOutput className="h-4 w-4" />} Gerar laudo

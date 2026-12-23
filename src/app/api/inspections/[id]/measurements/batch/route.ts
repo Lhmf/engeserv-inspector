@@ -50,7 +50,9 @@ export async function POST(
   if (!canEditMeasurements) {
     return NextResponse.json({ error: "Sem permissão para alterar medições." }, { status: 403 });
   }
-  if (inspection.status !== "EM_ANDAMENTO") {
+  // Gestor/administrador corrigem medições mesmo depois de enviada/aprovada.
+  const manager = session.role === "GESTOR" || session.role === "ADMIN_MASTER";
+  if (!manager && inspection.status !== "EM_ANDAMENTO" && inspection.status !== "REJEITADA") {
     return NextResponse.json({ error: "A inspeção não está aberta para medições." }, { status: 409 });
   }
 
