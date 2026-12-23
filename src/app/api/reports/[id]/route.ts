@@ -65,9 +65,18 @@ export async function PATCH(
     UNDER_REVIEW: ["APPROVED", "REJECTED", "DRAFT"],
     APPROVED: ["PUBLISHED", "UNDER_REVIEW"],
     REJECTED: ["DRAFT", "UNDER_REVIEW"],
-    PUBLISHED: ["ARCHIVED"],
+    // Reabrir para correção (só administrador; fica no histórico).
+    PUBLISHED: ["ARCHIVED", "DRAFT"],
     ARCHIVED: [],
   };
+
+  const reopening = existing.status === "PUBLISHED" && status === "DRAFT";
+  if (reopening && session.role !== "ADMIN_MASTER") {
+    return NextResponse.json({ error: "Só o administrador pode reabrir um laudo publicado." }, { status: 403 });
+  }
+  if (reopening && !String(body.reason || "").trim()) {
+    return NextResponse.json({ error: "Informe o motivo da reabertura." }, { status: 400 });
+  }
 
   if (!validTransitions[existing.status]?.includes(status)) {
     return NextResponse.json(
@@ -128,7 +137,7 @@ export async function PATCH(
     authorId: session.userId,
     authorName: session.name,
     authorRole: session.role === "ADMIN_MASTER" ? "MANAGER" : session.role === "GESTOR" ? "ENGINEER" : "INSPECTOR",
-    changes: `${actionLabel}: ${stepNameMap[stepId] || stepId} -> ${status}`,
+    changes: reopening ? `Laudo publicado reaberto para correção: ${String(body.reason).trim().slice(0, 300)}` : `${actionLabel}: ${stepNameMap[stepId] || stepId} -> ${status}`,
     status,
     action: action === "skip" ? "SKIPPED" : "COMPLETED",
     previousVersion: newVersion - 1,
