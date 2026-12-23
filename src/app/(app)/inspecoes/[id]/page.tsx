@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { RestorePhotosButton } from "@/components/inspection/RestorePhotosButton";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { DeleteButton } from "@/components/DeleteButton";
 import { inspectionDeleteText } from "@/lib/inspection-delete-text";
@@ -811,31 +812,6 @@ function PhotoGallery({ photos, equipmentTag, inspectionId, canReplace, onReplac
   const [replacing, setReplacing] = useState<string | null>(null);
   const isLost = (url: string) => /\.blob\.vercel-storage\.com\//.test(url);
   const lostCount = photos.filter((p) => isLost(p.url)).length;
-  const [restoring, setRestoring] = useState<string | null>(null);
-  async function restoreAll(list: File[]) {
-    const files = [...list].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }));
-    if (files.length !== 10) {
-      alert(`Escolha as 10 fotos de uma vez (você escolheu ${files.length}). Ordem: 1 vista geral/desenho, 2 vaso no local, 3 placa, 4 e 5 válvula, 6 e 7 manômetro, 8 esquema do ultrassom, 9 menor espessura do casco, 10 menor espessura dos tampos.`);
-      return;
-    }
-    if (!confirm("As fotos atuais do laudo serão substituídas por estas 10, na ordem do nome dos arquivos. Continuar?")) return;
-    try {
-      for (let i = 0; i < files.length; i++) {
-        setRestoring(`Enviando ${i + 1} de ${files.length}...`);
-        const form = new FormData();
-        form.append("file", files[i]);
-        const res = await fetch(`/api/inspections/${inspectionId}/photos/restore?index=${i}`, { method: "POST", body: form });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(`Foto ${i + 1} (${files[i].name}): ${data.error || "falha no envio"}`);
-      }
-      onReplaced();
-      alert("Pronto: as 10 fotos foram repostas no laudo.");
-    } catch (e: any) {
-      alert(e.message);
-    } finally {
-      setRestoring(null);
-    }
-  }
   async function replace(photoId: string, file: File) {
     setReplacing(photoId);
     try {
@@ -851,7 +827,7 @@ function PhotoGallery({ photos, equipmentTag, inspectionId, canReplace, onReplac
       setReplacing(null);
     }
   }
-  if (photos.length === 0) {
+  if (photos.length === 0 && !canReplace) {
     return (
       <EmptyState
         title="Nenhuma foto cadastrada"
@@ -885,17 +861,7 @@ function PhotoGallery({ photos, equipmentTag, inspectionId, canReplace, onReplac
         ))}
       </div>
 
-      {canReplace && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-          <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-navy px-4 py-2 font-semibold text-white hover:bg-navy/90">
-            {restoring ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
-            {restoring || "Repor as 10 fotos do laudo"}
-            <input type="file" accept="image/*" multiple className="hidden" disabled={!!restoring}
-              onChange={(e) => { const f = Array.from(e.target.files || []); e.target.value = ""; if (f.length) restoreAll(f); }} />
-          </label>
-          <span>Escolha as 10 fotos juntas, numeradas na ordem do laudo (1 a 10).</span>
-        </div>
-      )}
+      {canReplace && <RestorePhotosButton inspectionId={inspectionId} onDone={onReplaced} />}
 
       {lostCount > 0 && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">

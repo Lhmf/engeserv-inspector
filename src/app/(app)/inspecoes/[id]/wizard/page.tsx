@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Badge } from "@/components/ui/Badge";
 import { CameraCapture, compressImage } from "@/components/CameraCapture";
+import { RestorePhotosButton } from "@/components/inspection/RestorePhotosButton";
 import { useOnline } from "@/lib/useOnline";
 import { normalizeRecommendations, serializeRecommendations } from "@/lib/inspection-normalization";
 import { missingRequiredFieldMeasurementPoints } from "@/modules/report/measurements/field-requirements";
@@ -867,6 +868,14 @@ function StepPhotos({ inspectionId, photos, setPhotos, offlinePhotos, onEnqueueP
 
   return (
     <div className="space-y-6">
+      <RestorePhotosButton
+        inspectionId={inspectionId}
+        onDone={async () => {
+          const res = await fetch(`/api/inspections/${inspectionId}`);
+          const data = await res.json().catch(() => ({}));
+          if (data?.inspection?.photos) setPhotos(data.inspection.photos);
+        }}
+      />
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-slate-800">Fotos do laudo</h3>
