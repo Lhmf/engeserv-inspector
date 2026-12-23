@@ -95,11 +95,18 @@ export function r2KeyFromUrl(url: string): string | null {
 }
 
 export async function r2Put(key: string, body: Blob | ArrayBuffer | Uint8Array, contentType: string): Promise<string> {
-  const res = await aws().fetch(objectUrl(key), {
+  // O R2 exige o tamanho (Content-Length): Blob/File virariam envio em
+  // pedaços sem tamanho e o R2 responde 411. Envia os bytes de uma vez.
+  const bytes = body instanceof Uint8Array ? body : new Uint8Array(body instanceof ArrayBuffer ? body : await body.arrayBuffer());
+  // Assina e envia os bytes direto (sem objeto Request), para o tamanho ir junto.
+  const signed = await aws().sign(objectUrl(key), {
     method: "PUT",
-    body: body as BodyInit,
+    body: bytes as BodyInit,
     headers: { "Content-Type": contentType || "application/octet-stream" },
   });
+  const headers = new Headers(signed.headers);
+  headers.set("Content-Length", String(bytes.byteLength));
+  const res = await fetch(signed.url, { method: "PUT", headers, body: bytes as BodyInit, cache: "no-store" });
   if (!res.ok) throw new Error(`Falha ao gravar no armazenamento (${res.status}).`);
   return r2PublicUrl(key);
 }
