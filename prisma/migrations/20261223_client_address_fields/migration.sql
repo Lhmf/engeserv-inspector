@@ -1,0 +1,3 @@
+ALTER TABLE "clients" ADD COLUMN IF NOT EXISTS "addressNumber" TEXT;
+ALTER TABLE "clients" ADD COLUMN IF NOT EXISTS "neighborhood" TEXT;
+ALTER TABLE "clients" ADD COLUMN IF NOT EXISTS "zipCode" TEXT;

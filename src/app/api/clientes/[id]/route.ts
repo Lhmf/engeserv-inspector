@@ -9,6 +9,11 @@ const clienteUpdateSchema = z.object({
   cnpj: z.string().optional(),
   tradeName: z.string().max(120).optional().nullable(),
   address: z.string().optional(),
+  addressNumber: z.string().max(20).optional().nullable(),
+  neighborhood: z.string().max(120).optional().nullable(),
+  zipCode: z.string().max(12).optional().nullable(),
+  city: z.string().max(120).optional().nullable(),
+  state: z.string().max(2).optional().nullable(),
   contactName: z.string().optional(),
   contactPhone: z.string().optional(),
   contactEmail: z.string().email("Email inválido.").optional(),
@@ -66,6 +71,8 @@ export async function PUT(
     );
   }
 
+  const { addressNumber, neighborhood, zipCode, city, state } = parsed.data;
+  const opt = (v: string | null | undefined, up = false) => (v === undefined ? undefined : (up ? v?.trim().toUpperCase() : v?.trim()) || null);
   const { companyName, cnpj, tradeName, address, contactName, contactPhone, contactEmail, responsibleId, active } = parsed.data;
 
   // Verifica se cliente existe
@@ -101,6 +108,11 @@ export async function PUT(
       cnpj: cnpj ? cnpj.replace(/\D/g, "") : null,
       tradeName: tradeName === undefined ? undefined : tradeName?.trim() || null,
       address,
+      addressNumber: opt(addressNumber),
+      neighborhood: opt(neighborhood),
+      zipCode: opt(zipCode),
+      city: opt(city),
+      state: opt(state, true),
       contactName,
       contactPhone,
       contactEmail,

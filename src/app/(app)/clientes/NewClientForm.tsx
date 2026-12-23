@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { LocationPicker } from "@/components/map/LocationPicker";
+import { AddressFields, EMPTY_ADDRESS, type AddressValue } from "@/components/client/AddressFields";
 import type { LatLng } from "@/components/map/geo";
 
 export default function NewClientForm({ embedded = false, onCancel }: { embedded?: boolean; onCancel?: () => void }) {
@@ -11,7 +12,8 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
   const [name, setName] = useState("");
   const [cnpj, setCnpj] = useState("");
   const [tradeName, setTradeName] = useState("");
-  const [address, setAddress] = useState("");
+  const [addr, setAddr] = useState<AddressValue>(EMPTY_ADDRESS);
+
   const [location, setLocation] = useState<LatLng | null>(null);
   const [contactName, setContactName] = useState("");
   const [contactPhone, setContactPhone] = useState("");
@@ -48,7 +50,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
       const payload: Record<string, any> = { name };
       if (cnpj) payload.cnpj = cnpj;
       if (tradeName) payload.tradeName = tradeName;
-      if (address) payload.address = address;
+      for (const [k, v] of Object.entries(addr)) if (v.trim()) payload[k] = v.trim();
       if (location) {
         payload.latitude = location.lat;
         payload.longitude = location.lng;
@@ -76,7 +78,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
       setName("");
       setCnpj("");
       setTradeName("");
-      setAddress("");
+      setAddr(EMPTY_ADDRESS);
       setLocation(null);
       setContactName("");
       setContactPhone("");
@@ -163,14 +165,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
         </div>
 
         <div className="lg:col-span-4">
-          <label className="mb-1 block text-sm font-medium text-slate-700">Endereço</label>
-          <textarea
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            rows={2}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-brand focus:outline-none focus:ring-1 focus:ring-brand"
-            placeholder="Rua, número, bairro, cidade, UF, CEP"
-          />
+          <AddressFields value={addr} onChange={setAddr} />
         </div>
 
         <div className="lg:col-span-4">
@@ -178,7 +173,7 @@ export default function NewClientForm({ embedded = false, onCancel }: { embedded
           <p className="mb-2 text-xs text-slate-500">
             Opcional. Marca o cliente no mapa do dashboard. Use o endereço acima, um link do Google Maps ou o GPS no local.
           </p>
-          <LocationPicker value={location} onChange={setLocation} defaultQuery={address.replace(/\s+/g, " ").trim()} />
+          <LocationPicker value={location} onChange={setLocation} defaultQuery={[addr.address, addr.addressNumber, addr.city, addr.state].filter(Boolean).join(", ")} />
         </div>
 
         <div className="lg:col-span-4 border-t pt-6">
